@@ -1,0 +1,7 @@
+CREATE TABLE IF NOT EXISTS teachers (hash TEXT PRIMARY KEY, expires INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS seats (
+ id TEXT PRIMARY KEY, hash TEXT UNIQUE NOT NULL, expires INTEGER NOT NULL,
+ draft TEXT, pending TEXT, version TEXT, published TEXT, published_at INTEGER,
+ updated INTEGER NOT NULL, calls INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS exhibition ON seats(published_at DESC) WHERE published IS NOT NULL;

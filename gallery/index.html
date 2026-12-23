@@ -16,6 +16,12 @@
       <small>SW MIRAE　/　GALLERY</small>
       <h1>작품 전시관</h1>
       <p>작품을 열고 직접 연주하고, 그리고, 실험해 보세요.</p>
+      <p style="margin-top: 14px"><a class="action" href="../studio/">코딩 스튜디오 열기 →</a></p>
+      <section id="students" hidden style="margin-top: 40px">
+        <h2>학생 작품</h2>
+        <div class="grid"></div>
+      </section>
+      <h2 id="instructors" hidden style="margin-top: 40px">강사 작품</h2>
       <div class="filters" aria-label="작품 분야" role="group"></div>
       <div class="grid"></div>
       <noscript>작품을 보려면 자바스크립트를 켜 주세요.</noscript>
@@ -33,7 +39,7 @@
       <script src="catalog.js"></script>
       <script>
         const filters = document.querySelector('.filters'),
-          grid = document.querySelector('.grid');
+          grid = document.querySelector('main > .grid');
         for (const item of works) {
           const card = document.querySelector('#entry').content.firstElementChild.cloneNode(true);
           card.href = item.url;
@@ -63,6 +69,26 @@
           filters.append(b);
         }
         filter();
+        fetch('https://swmirae-studio.donguk9805.workers.dev/api/gallery', { cache: 'no-store' })
+          .then((r) => r.json())
+          .then(({ items }) => {
+            if (!items?.length) return;
+            const students = document.getElementById('students');
+            students.hidden = document.getElementById('instructors').hidden = false;
+            for (const [i, entry] of items.entries()) {
+              const card = document.createElement('a');
+              card.className = 'card copy';
+              card.href = '../studio/?view=' + encodeURIComponent(entry.id);
+              card.style.background = ['#dbecff', '#ffecc3', '#dff7ed'][i % 3];
+              const title = document.createElement('h2');
+              title.textContent = entry.title;
+              const label = document.createElement('small');
+              label.textContent = 'STUDENT　/　작품 열기 ↗';
+              card.append(label, title);
+              students.querySelector('.grid').append(card);
+            }
+          })
+          .catch(() => {});
       </script>
     </main>
   </body>
