@@ -103,8 +103,8 @@ function preview(frame, code) {
 }
 function start() {
   const code = $('code'),
-    title = $('title'),
-    frame = $('editor').querySelector('iframe');
+    title = $('title');
+  let frame = $('editor').querySelector('iframe');
   title.value = '우주 퀴즈 카드';
   code.value = `<style>
 body{color:white;background:radial-gradient(ellipse at 85% 15%,#514998 0,transparent 50%),linear-gradient(150deg,#141a48,#21275e 70%,#373676);min-height:100vh;display:grid;align-items:center;font-family:system-ui,sans-serif}
@@ -139,7 +139,13 @@ details p{margin:16px 0 0 37px;color:#ffedba}
   let rendered = '';
   const run = () => {
     rendered = code.value;
-    preview(frame, rendered);
+    // A frame restored from a hidden tab can retain a non-rendering document in Chrome.
+    const next = document.createElement('iframe');
+    next.title = frame.title;
+    next.setAttribute('sandbox', '');
+    preview(next, rendered);
+    frame.replaceWith(next);
+    frame = next;
   };
   const workspace = $('editor').querySelector('.workspace'),
     stage = frame.parentElement,
@@ -148,8 +154,8 @@ details p{margin:16px 0 0 37px;color:#ffedba}
     $('showPreview').setAttribute('aria-pressed', !editing);
     $('showCode').setAttribute('aria-pressed', editing);
     stage.hidden = editing;
-    if (!editing && rendered !== code.value) run();
     source.hidden = !editing;
+    if (!editing && rendered !== code.value) run();
     $('phone').disabled = editing;
   }
   const historyBack = [],
@@ -227,7 +233,6 @@ details p{margin:16px 0 0 37px;color:#ffedba}
     return saved !== JSON.stringify(project());
   }
   saved = JSON.stringify(project());
-  run();
   window.onbeforeunload = (e) => {
     if (dirty()) {
       e.preventDefault();
@@ -318,8 +323,8 @@ details p{margin:16px 0 0 37px;color:#ffedba}
       title.value = s.draft.title;
       code.value = s.draft.code;
       saved = JSON.stringify(project());
-      run();
     }
+    run();
     $('undo').disabled = true;
     $('save').disabled = $('submit').disabled = false;
     $('ai').hidden = !s.ai;
@@ -410,7 +415,7 @@ details p{margin:16px 0 0 37px;color:#ffedba}
       throw Error('작품이 길어요. 코드를 줄인 뒤 다시 요청해 주세요.');
     prompt.value = '';
     $('clearChat').disabled = true;
-    say(request, 'mine');
+    const sent = say(request, 'mine');
     const pending = say('작품을 살펴보고 있어요', 'waiting');
     try {
       const result = await api('ai', {
@@ -440,14 +445,8 @@ details p{margin:16px 0 0 37px;color:#ffedba}
     } catch (e) {
       pending.remove();
       if (!lesson) return;
-      const issue = say(
-        e instanceof TypeError ? '연결이 끊겼어요. 인터넷 연결을 확인해 주세요.' : e.message,
-        'failed',
-      );
-      action(issue, '요청 다시 쓰기', () => {
-        prompt.value = request;
-        prompt.focus();
-      });
+      sent.remove();
+      say(e instanceof TypeError ? '연결이 끊겼어요. 인터넷 연결을 확인해 주세요.' : e.message, 'failed');
       bottom();
     } finally {
       $('clearChat').disabled = false;
