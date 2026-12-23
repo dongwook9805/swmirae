@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>스티커 랩 | SW미래 작품 전시관</title>
+<link rel="stylesheet" href="../style.css">
+<style>
+.panel{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px;align-items:center}
+#preview{background:radial-gradient(#ad93ed 1px,transparent 1.5px) 0 0/16px 16px,#e3daff;display:grid;place-items:center;border-radius:16px;padding:9%}
+canvas{display:block;width:100%;height:auto;transform:rotate(-6deg);filter:drop-shadow(0 8px 2px #51217126)}
+fieldset{border:0;padding:0;margin:0 0 20px}
+legend,label{font-weight:750;display:block;padding:0 0 8px}
+fieldset button{padding:10px 0;flex:1}
+[aria-pressed=true]{outline:3px solid #212547;outline-offset:1px}
+input,.action{width:100%}
+input{border:1px solid #aeb8cc;border-radius:10px;padding:12px;margin-bottom:20px}
+@media(max-width:720px){.panel{grid-template-columns:1fr}#preview{padding:18px}canvas{max-width:225px}}
+</style></head><body>
+<nav><a href="../">← 작품 전시관</a><a href="../../">학원 홈</a></nav>
+<main class="tool"><small>STICKER LAB　/　이동욱 강사</small>
+<h1>스티커 랩</h1><p>표정과 배경을 고르고, 꽃에 담고 싶은 한마디를 적어 보세요.</p>
+<div class="panel"><div id="preview"><canvas width="960" height="960" aria-label="꽃 스티커 미리보기"></canvas></div>
+<div>
+<fieldset><legend>표정</legend><div class="line" id="faces"></div></fieldset>
+<fieldset><legend>배경</legend><div class="line" id="colors"></div></fieldset>
+<label for="message">한마디 · 최대 14자</label><input id="message" value="오늘도 활짝!" maxlength="14" autocomplete="off">
+<a class="action" id="save" download="flower.png">PNG로 저장 ↓</a>
+</div></div>
+</main>
+<script>
+const canvas=document.querySelector('canvas'),c=canvas.getContext('2d');
+const message=document.getElementById('message');
+const palette=['#ffe880','#ffc9db','#9eefdb'];
+let face=0,color=0;
+function circle(x,y,r,fill){
+  c.fillStyle=fill;
+  c.beginPath();c.arc(x,y,r,0,2*Math.PI);c.fill();
+}
+function arc(x,y,r,start,end){
+  c.beginPath();c.arc(x,y,r,start*Math.PI,end*Math.PI);c.stroke();
+}
+function draw(){
+  c.clearRect(0,0,960,960);
+  c.fillStyle=palette[color];
+  c.beginPath();c.roundRect(15,15,930,930,142);c.fill();
+  c.strokeStyle='#242142';c.lineWidth=14;c.lineCap='round';c.stroke();
+  for(let i=0;i<10;i++){
+    const angle=i*Math.PI/5;
+    circle(480+218*Math.cos(angle),376+218*Math.sin(angle),107,'white');
+  }
+  circle(480,376,214,'white');
+  circle(480,376,178,'#ff9258');
+  for(const x of [410,550]){
+    if(face===2 || (face===1 && x===550))arc(x,366,24,1.1,1.9);
+    else circle(x,352,18,'#242142');
+    circle(x===410?362:598,414,24,'#ff6568');
+  }
+  if(face===2)circle(480,430,32,'#242142');
+  else arc(480,383,66,.16,.84);
+  c.fillStyle='#242142';c.textAlign='center';c.textBaseline='middle';
+  c.font='900 112px "Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+  c.fillText(message.value,480,810,798);
+  document.getElementById('save').href=canvas.toDataURL('image/png');
+}
+function choices(id,labels,select){
+  const group=document.getElementById(id);
+  labels.forEach((name,i)=>{
+    const button=document.createElement('button');
+    button.textContent=name;
+    if(id==='colors')button.style.background=palette[i];
+    button.setAttribute('aria-pressed',i===0);
+    button.onclick=()=>{
+      for(const other of group.children)other.setAttribute('aria-pressed',other===button);
+      select(i);draw();
+    };
+    group.append(button);
+  });
+}
+choices('faces',['방긋','윙크','하품'],i=>face=i);
+choices('colors',['레몬','분홍','민트'],i=>color=i);
+message.oninput=draw;
+draw();
+</script></body></html>
