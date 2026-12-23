@@ -1,22 +1,69 @@
 <!doctype html>
-<html lang="ko"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>작품 전시관 | SW미래영재컴퓨터학원</title>
-<link rel="stylesheet" href="style.css">
-</head><body>
-<nav><a href="../"><strong>S<i>W</i></strong> 미래영재컴퓨터학원</a><a href="../">학원 홈 ↗</a></nav>
-<main>
-<small>SW MIRAE　/　GALLERY</small>
-<h1>작품 전시관</h1>
-<p>작품을 열고 직접 바꿔 보세요. 리듬을 만들고, 나만의 스티커를 저장할 수 있어요.</p>
-<div class="grid">
-<!-- 작품 추가 시 아래 카드 하나를 복사하고 경로, 미리보기, 설명, 공개 동의를 받은 별명을 교체합니다. -->
-<a class="card" href="beat/">
-<img src="beat/preview.png" alt="네 가지 소리로 구성한 리듬 편집 화면">
-<div class="copy"><h2>비트박스</h2><p>칸을 켜고 끄면서 여덟 칸의 리듬을 연주해요.</p>
-<div class="line"><span class="credit">이동욱 강사</span><b>연주하기 →</b></div></div></a>
-<a class="card" href="sticker/">
-<img src="sticker/preview.png" alt="활짝 웃는 꽃과 응원 문구가 담긴 스티커">
-<div class="copy"><h2>스티커 랩</h2><p>꽃의 표정과 색을 고르고 친구에게 전할 말을 적어요.</p>
-<div class="line"><span class="credit">이동욱 강사</span><b>만들기 →</b></div></div></a>
-</div></main></body></html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>작품 전시관 | SW미래영재컴퓨터학원</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <nav>
+      <a href="../"
+        ><strong>S<i>W</i></strong> 미래영재컴퓨터학원</a
+      ><a href="../">학원 홈 ↗</a>
+    </nav>
+    <main>
+      <small>SW MIRAE　/　GALLERY</small>
+      <h1>작품 전시관</h1>
+      <p>작품을 열고 직접 연주하고, 그리고, 실험해 보세요.</p>
+      <div class="filters" aria-label="작품 분야" role="group"></div>
+      <div class="grid"></div>
+      <noscript>작품을 보려면 자바스크립트를 켜 주세요.</noscript>
+      <template id="entry"
+        ><a class="card"
+          ><img alt="" loading="lazy" />
+          <div class="copy">
+            <small></small>
+            <h2></h2>
+            <p></p>
+            <div class="line"><span class="credit"></span><b>열어 보기 →</b></div>
+          </div></a
+        ></template
+      >
+      <script src="catalog.js"></script>
+      <script>
+        const filters = document.querySelector('.filters'),
+          grid = document.querySelector('.grid');
+        for (const item of works) {
+          const card = document.querySelector('#entry').content.firstElementChild.cloneNode(true);
+          card.href = item.url;
+          if (grid.children.length < 3) card.querySelector('img').loading = 'eager';
+          card.querySelector('img').src = item.image;
+          card.querySelector('small').textContent = item.category;
+          card.querySelector('h2').textContent = item.title;
+          card.querySelector('p').textContent = item.description;
+          card.querySelector('.credit').textContent = item.author;
+          grid.append(card);
+        }
+        const categories = ['전체', '디자인', '음악', '과학', '수학·공학'];
+        function filter() {
+          const category = categories.find((c) => encodeURIComponent(c) === location.hash.slice(1)) || '전체';
+          for (const b of filters.children) b.setAttribute('aria-pressed', b.dataset.category === category);
+          works.forEach((w, i) => (grid.children[i].hidden = category !== '전체' && category !== w.category));
+        }
+        for (const category of categories) {
+          const b = document.createElement('button');
+          b.dataset.category = category;
+          b.textContent =
+            category + ' ' + works.filter((w) => category === '전체' || w.category === category).length;
+          b.onclick = () => {
+            history.replaceState(null, '', '#' + encodeURIComponent(category));
+            filter();
+          };
+          filters.append(b);
+        }
+        filter();
+      </script>
+    </main>
+  </body>
+</html>
