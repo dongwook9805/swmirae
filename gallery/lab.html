@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>SW미래 작품 전시관</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <nav><a href="./">← 작품 전시관</a><a href="../">학원 홈</a></nav>
+    <main class="tool">
+      <small></small>
+      <h1>작품을 찾을 수 없어요</h1>
+      <p id="intro"></p>
+      <div class="panel" hidden>
+        <canvas id="stage" width="840" height="480"></canvas>
+        <div id="controls"></div>
+        <p id="feedback" role="status"></p>
+      </div>
+    </main>
+    <script src="catalog.js"></script>
+    <script src="shared.js"></script>
+    <script src="design.js"></script>
+    <script src="music.js"></script>
+    <script src="science.js"></script>
+    <script src="math.js"></script>
+    <script>
+      const work = works.find((w) => w.id === new URLSearchParams(location.search).get('work'));
+      if (work && apps[work.id]) {
+        document.title = work.title + ' | SW미래 작품 전시관';
+        document.querySelector('small').textContent = work.category + '　/　' + work.author;
+        document.querySelector('h1').textContent = work.title;
+        document.querySelector('#intro').textContent = work.description;
+        document.querySelector('.panel').hidden = false;
+        stage.setAttribute('aria-label', work.title + ' 실습 화면');
+        apps[work.id]();
+      }
+    </script>
+  </body>
+</html>
