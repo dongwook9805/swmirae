@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 540">
+  <defs>
+    <linearGradient id="blue" x1=".2" y1=".04" x2=".64" y2="1">
+      <stop stop-color="#7feaff"/><stop offset=".3" stop-color="#4a9aff"/><stop offset=".78" stop-color="#2459ef"/><stop offset="1" stop-color="#1436bc"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2=".8" y2=".6">
+      <stop stop-color="#fff6ad"/><stop offset=".8" stop-color="#ffcf39"/><stop offset="1" stop-color="#ffac27"/>
+    </linearGradient>
+    <path id="spark" d="M0-18Q2-2 15 0Q2 2 0 18Q-2 2-15 0Q-2-2 0-18"/>
+    <clipPath id="sphere"><circle r="141"/></clipPath>
+  </defs>
+  <g fill="#90bcff">
+    <circle cx="55" cy="126" r="2"/><circle cx="173" cy="77" r="3"/><circle cx="272" cy="109" r="2"/>
+    <circle cx="47" cy="289" r="2"/><circle cx="156" cy="430" r="3"/><circle cx="226" cy="476" r="2"/>
+    <circle cx="380" cy="61" r="2"/><circle cx="457" cy="371" r="3"/><circle cx="482" cy="284" r="2"/>
+    <circle cx="410" cy="464" r="2"/><circle cx="484" cy="72" r="2"/><circle cx="75" cy="480" r="2"/>
+  </g>
+  <g fill="none" stroke="#365183" stroke-width="1.5">
+    <circle cx="270" cy="270" r="194" stroke-dasharray="4 8"/>
+    <ellipse transform="translate(270 270) rotate(54)" rx="290" ry="151"/>
+  </g>
+  <g fill="#ffe064">
+    <use href="#spark" transform="translate(117 94) scale(1.35)"/>
+    <use href="#spark" transform="translate(430 327)"/>
+    <use href="#spark" transform="translate(70 424) scale(.7)"/>
+  </g>
+  <g fill="white">
+    <use href="#spark" transform="translate(320 80) scale(.7)"/>
+    <use href="#spark" transform="translate(226 441) scale(.6)"/>
+    <use href="#spark" transform="translate(95 244) scale(.86)"/>
+    <use href="#spark" transform="translate(478 157) scale(.7)"/>
+    <use href="#spark" transform="translate(370 439) scale(1.28)"/>
+  </g>
+  <g transform="translate(270 270) rotate(-19)">
+    <ellipse rx="226" ry="59" stroke="url(#gold)" stroke-width="24" fill="none"/>
+    <circle r="141" fill="url(#blue)"/>
+    <g clip-path="url(#sphere)">
+      <path d="M-165-30C-110-124 -40-91 36-111S154-163 180-97" stroke="#c2faff" stroke-width="11" fill="none" opacity=".42"/>
+      <path d="M-147 63Q-78 128 18 107T173 69V158H-165" fill="#122da8" opacity=".55"/>
+      <path d="M-163-44Q-111-7-123 18T-165 20M118-98Q153-28 84 41T112 123L173 41V-67" fill="#163fbf" opacity=".35"/>
+      <g fill="#fff" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="14">
+        <path d="m-44-47-35 26 35 25M44-47l35 26L44 4M13-60-13 17" fill="none"/>
+      </g>
+    </g>
+    <path d="M-226 0a226 59 0 0 0 452 0" stroke="url(#gold)" stroke-width="24" fill="none"/>
+    <path d="M-226 19a232 69 0 0 0 452 0" stroke="#ffd453" stroke-width="2" fill="none"/>
+  </g>
+  <g transform="translate(409 115) rotate(29)">
+    <path d="M-8 17Q-12 32 0 47Q12 32 8 17" fill="#ffb626"/>
+    <path d="M-5 17Q-7 28 0 36Q7 28 5 17" fill="#fff2a4"/>
+    <path d="M-8-5Q-27 4-25 28L-9 18H9L25 28Q27 4 8-5" fill="#ff8c58"/>
+    <path d="M0-44Q-22-26-12 18H12Q22-26 0-44" fill="#fff"/>
+    <path d="M0-44Q-8-36-11-26H11Q8-36 0-44" fill="#ff8c58"/>
+    <circle cy="-9" r="8" fill="#142960" stroke="#75bfff" stroke-width="3"/>
+  </g>
+  <circle cx="125" cy="364" r="15" fill="#ff955e"/>
+  <path d="M113 355a15 15 0 0 0 24 18q-23 3-24-18" fill="#df5a44"/>
+</svg>
