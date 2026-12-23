@@ -1,0 +1,11 @@
+name = "swmirae-studio"
+main = "worker.mjs"
+compatibility_date = "2026-06-01"
+workers_dev = true
+preview_urls = false
+[observability]
+enabled = false
+[[d1_databases]]
+binding = "DB"
+database_name = "swmirae-studio"
+database_id = "cca79b63-75d4-46a1-976a-ae481ee0de61"
