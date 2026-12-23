@@ -1,0 +1,164 @@
+[hidden] {
+  display: none !important;
+}
+main {
+  padding: 38px 0 100px;
+}
+h1 {
+  font-size: clamp(32px, 5vw, 46px);
+}
+.top,
+.row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 14px 0;
+}
+.top {
+  justify-content: space-between;
+  margin-top: 0;
+}
+.row span,
+.box span,
+#manual {
+  font-size: 14px;
+  color: #53647d;
+}
+button {
+  padding: 10px 16px;
+  font-size: 15px;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+input,
+textarea {
+  padding: 12px;
+  border: 1px solid #cbd4e2;
+  border-radius: 10px;
+  min-width: 0;
+  font: inherit;
+}
+#login {
+  padding: 16px;
+  background: #e4edfd;
+  border-radius: 16px;
+}
+#key {
+  width: 210px;
+}
+#login span {
+  flex: 1;
+  min-width: 210px;
+}
+.box input,
+textarea {
+  width: 100%;
+  display: block;
+  margin-top: 8px;
+}
+label {
+  font-weight: bold;
+}
+.workspace {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  margin-top: 18px;
+}
+.box,
+article {
+  background: white;
+  padding: 20px;
+  border-radius: 20px;
+  border: 1px solid #d9e0eb;
+  min-width: 0;
+}
+#code,
+.dark {
+  background: #122040;
+  color: #e6f3ff;
+}
+#code {
+  font:
+    15px/1.6 ui-monospace,
+    monospace;
+  resize: vertical;
+  height: 330px;
+  white-space: pre-wrap;
+}
+#undo {
+  margin-left: auto;
+}
+iframe {
+  width: 100%;
+  display: block;
+  border: 0;
+  border-radius: 14px;
+  height: 380px;
+  margin: 16px 0;
+  background: #edf2fa;
+}
+#viewer iframe {
+  height: 68vh;
+  background: white;
+}
+#manual {
+  margin: 12px 0;
+  font-weight: bold;
+}
+#notice {
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 14px 20px;
+  background: #102452;
+  color: white;
+  border-radius: 16px;
+  width: max-content;
+  max-width: 94%;
+}
+#state {
+  font-size: 16px;
+  color: #245bda;
+}
+article,
+#codes:not(:empty) {
+  margin: 16px 0;
+  padding: 20px;
+  background: white;
+  border-radius: 15px;
+  overflow-wrap: anywhere;
+}
+pre {
+  max-height: 280px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#codes p {
+  font: 16px/2 monospace;
+}
+@media (max-width: 800px) {
+  .workspace {
+    grid-template-columns: 1fr;
+  }
+  .box {
+    padding: 14px;
+  }
+  button {
+    padding: 10px;
+  }
+  #code {
+    height: 240px;
+  }
+  iframe {
+    height: 310px;
+  }
+  #key {
+    flex: 1;
+  }
+}
