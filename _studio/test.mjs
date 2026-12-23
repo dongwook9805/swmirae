@@ -119,6 +119,11 @@ test('6 seats, draft isolation, review snapshots, cost gates and removal', async
     await call('start', admin, { ai: true }, 403);
     lesson = (await call('start', admin, { ai: true, verified: true })).lesson;
     assert.equal((await call('load', seats[1].code)).ai, true);
+    for (const prompt of ['내 이름은 예시야', '가상초등학교', '우리 집 주소', '예시로 123', '가상중학교']) {
+      await call('ai', seats[1].code, { ...d, prompt }, 400);
+      await call('ai', seats[1].code, { prompt: '꾸며 줘', code: '<p>' + prompt + '</p>' }, 400);
+    }
+    assert.equal(calls, 0);
     for (let i = 0; i < 15; i++)
       assert.equal((await call('ai', seats[1].code, { ...d, prompt: 'test' })).code, d.code);
     assert.equal(calls, 45);

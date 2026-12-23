@@ -35,6 +35,20 @@ async function generate(env, seat, body, db, lessonHash) {
   check(ready(env) && seat.ai === 1, '현재 AI 요청은 닫혀 있어요.', 403);
   const prompt = content(body.prompt, 900),
     code = content(body.code, 10000);
+  // Screen both fields before sending even a moderation request. This is not a substitute for ZDR.
+  for (const value of [prompt, code]) {
+    const raw = value.normalize('NFKC').replace(/[\u200B-\u200F\uFEFF]/g, '');
+    const compact = raw.replace(/\s+/g, '');
+    check(
+      !/(?:실명|성명|내이름|제이름|저는[가-힣]{2,4}입니다|이름[:=]|[가-힣]{2,}(?:초등학교|중학교|고등학교)|\d학년\d반|우리집|집주소|거주지|[가-힣]{2,}(?:로|길)\d+|\d+동\d+호|전화번호|생년월일|mynameis|homeaddress|@(?:[a-z0-9-]+\.)+[a-z]+|01[016789][.()-]?\d{3,4}[.()-]?\d{4}|\d{6}-?[1-4]\d{6})/i.test(
+        compact,
+      ) &&
+        !/(?:^|[>\s:])[김이박최정강조윤장임한오서신권황안송전홍유고문손양배백허남심노하곽성차주우구나민진지엄채원천방공현함변염여추도소석선설마길연위표명기반왕금옥육인맹제모탁국어은편용][가-힣]{1,3}(?=입니다|이에요|예요)/u.test(
+          raw,
+        ),
+      '이름, 학교, 주소 등 개인정보를 요청과 코드에서 빼 주세요.',
+    );
+  }
   const ticket = token();
   const reserved = await db(
     `INSERT INTO generations(seat,ticket,until_ms)
@@ -123,9 +137,9 @@ async function handle(req, env, path) {
   check(Number(req.headers.get('content-length') || 99999) <= 50000);
   const key = req.headers.get('Authorization')?.match(/^Bearer ([a-f0-9]{32})$/)?.[1];
   check(key, '개인 입장 코드를 확인하세요.', 401);
-  const hash = await digest(key),
-    now = Date.now();
+  const hash = await digest(key);
   const body = await req.json();
+  const now = Date.now();
   if (['desk', 'start', 'stop', 'open', 'publish', 'hide', 'remove'].includes(path)) {
     check(
       await db('SELECT 1 FROM teachers WHERE hash=? AND expires>?', hash, now).first(),

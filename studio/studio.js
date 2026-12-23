@@ -32,6 +32,7 @@ async function api(path, data = {}, credential = key) {
     credential
       ? {
           method: 'POST',
+          signal: path === 'status' ? AbortSignal.timeout(7000) : undefined,
           headers: { Authorization: 'Bearer ' + credential, 'Content-Type': 'application/json' },
           body: JSON.stringify(lesson ? { ...data, lesson } : data),
         }
@@ -176,7 +177,7 @@ details {background:#fff2; padding:16px; border-radius:16px; margin:12px 0}
     const token = $('key').value.trim();
     if (!/^[a-f0-9]{32}$/.test(token)) throw Error('개인 입장 코드를 확인하세요.');
     const s = await api('load', { lesson: entry }, token);
-    if (s.draft && dirty() && !confirm('저장된 작품으로 연습 내용을 바꿀까요?')) return;
+
     key = token;
     lesson = entry;
     $('lesson').value = '';
@@ -185,7 +186,35 @@ details {background:#fff2; padding:16px; border-radius:16px; margin:12px 0}
     const left = s.ends - Date.now();
     if (left > 300000) setTimeout(() => notice('수업이 5분 후에 끝나요. 지금 저장하세요.'), left - 300000);
     if (left > 0) setTimeout(lock, left);
-    setInterval(() => api('status').catch(() => {}), 15000);
+    let checking = false;
+    function pause() {
+      $('editor').hidden = true;
+      $('reconnect').hidden = false;
+    }
+    async function verify() {
+      if (checking || !lesson) return;
+      checking = true;
+      try {
+        const current = await api('status');
+        if (!lesson || current.ends !== s.ends) return lock();
+        $('editor').hidden = false;
+        $('reconnect').hidden = true;
+      } catch {
+        if (lesson) pause();
+      } finally {
+        checking = false;
+      }
+    }
+    setInterval(verify, 15000);
+    window.addEventListener('offline', pause);
+    window.addEventListener('online', verify);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) {
+        pause();
+        verify();
+      }
+    });
+    $('retry').onclick = verify;
     $('key').value = '';
     $('login').hidden = true;
     $('exit').hidden = false;
