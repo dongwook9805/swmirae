@@ -186,8 +186,8 @@ details {background:#fff2; padding:16px; border-radius:16px; margin:12px 0}
     notice('실행 결과를 확인하세요. 이전 코드로 되돌릴 수 있어요.');
   });
 }
-async function desk() {
-  const { rows } = await api('desk');
+async function desk(before) {
+  const { rows, next } = await api('desk', { before });
   const list = $('list');
   list.replaceChildren();
   if (!rows.length) list.append(el('p', '아직 발급한 자리가 없어요.'));
@@ -201,13 +201,13 @@ async function desk() {
           id.slice(0, 6) +
           ' · ' +
           (row.pending ? '제출됨' : '대기') +
-          (row.published ? ' · 전시 중' : ''),
+          (row.liveTitle ? ' · 전시 중' : ''),
       ),
     );
     const pending = JSON.parse(row.pending),
-      live = JSON.parse(row.published);
+      live = row.liveTitle;
     if (live) {
-      item.append(el('p', '공개본 · ' + live.title));
+      item.append(el('p', '공개본 · ' + live));
       action(item, '전시 내리기', async () => {
         await api('hide', { id });
         await desk();
@@ -239,6 +239,8 @@ async function desk() {
     });
     list.append(item);
   }
+  if (next) action(list, '이전 자리 보기', () => desk(next));
+  if (before) action(list, '처음으로', () => desk());
 }
 async function init() {
   if (!teacher && !view) return start();

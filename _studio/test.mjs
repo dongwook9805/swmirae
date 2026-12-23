@@ -75,6 +75,10 @@ test('6 seats, draft isolation, review snapshots, cost gates and removal', async
   await call('view/' + id, null, {}, 404);
   await call('remove', admin, { id });
   await call('load', code, {}, 401);
+  for (let i = 0; i < 4; i++) await call('open', admin);
+  const firstPage = await call('desk', admin);
+  assert.equal(firstPage.rows.length, 24);
+  assert((await call('desk', admin, { before: firstPage.next })).rows.some((s) => s.id === seats[1].id));
   const original = globalThis.fetch;
   try {
     let calls = 0;

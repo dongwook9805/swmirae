@@ -77,7 +77,7 @@ async function handle(req, env, path) {
   if (req.method === 'GET') {
     if (path === 'gallery') {
       const { results } = await env.DB.prepare(
-        "SELECT id,json_extract(published,'$.title') AS title FROM seats WHERE published IS NOT NULL ORDER BY updated DESC LIMIT 100",
+        "SELECT id,json_extract(published,'$.title') AS title FROM seats WHERE published IS NOT NULL ORDER BY published_at DESC LIMIT 100",
       ).all();
       return { items: results };
     }
@@ -99,14 +99,15 @@ async function handle(req, env, path) {
       '강사 인증이 필요해요.',
       401,
     );
-    if (path === 'desk')
-      return {
-        rows: (
-          await env.DB.prepare(
-            'SELECT id,expires,updated,pending,version,published FROM seats ORDER BY updated DESC LIMIT 120',
-          ).all()
-        ).results,
-      };
+    if (path === 'desk') {
+      const before = body.before ?? Number.MAX_SAFE_INTEGER;
+      check(Number.isSafeInteger(before));
+      const { results } = await db(
+        "SELECT rowid AS cursor,id,expires,updated,pending,version,json_extract(published, '$.title') AS liveTitle FROM seats WHERE rowid < ? ORDER BY rowid DESC LIMIT 25",
+        before,
+      ).all();
+      return { rows: results.slice(0, 24), next: results.length > 24 ? results[23].cursor : null };
+    }
     if (path === 'open') {
       const codes = Array.from({ length: 6 }, token);
       const rows = await Promise.all(
@@ -132,13 +133,15 @@ async function handle(req, env, path) {
     if (path === 'publish') {
       check(body.consent === true && typeof body.version === 'string', '동의와 검토가 필요해요.');
       const r = await db(
-        'UPDATE seats SET published=pending,pending=NULL,version=NULL,updated=? WHERE id=? AND version=? AND pending IS NOT NULL',
+        'UPDATE seats SET published_at=?,published=pending,pending=NULL,version=NULL,updated=? WHERE id=? AND version=? AND pending IS NOT NULL',
+        now,
         now,
         body.id,
         body.version,
       ).run();
       check(r.meta.changes === 1, '제출본이 바뀌었어요. 다시 확인하세요.', 409);
-    } else if (path === 'hide') await db('UPDATE seats SET published=NULL WHERE id=?', body.id).run();
+    } else if (path === 'hide')
+      await db('UPDATE seats SET published=NULL,published_at=NULL WHERE id=?', body.id).run();
     else await db('DELETE FROM seats WHERE id=?', body.id).run();
     return { ok: true };
   }
@@ -158,16 +161,19 @@ async function handle(req, env, path) {
   if (path === 'ai') return generate(env, seat, body, db);
   check(['submit', 'save'].includes(path));
   const data = project(body);
-  if (path === 'submit')
-    await db(
-      'UPDATE seats SET draft=?,pending=?,version=?,updated=? WHERE id=?',
-      data,
-      data,
-      token(),
-      now,
-      seat.id,
-    ).run();
-  else await db('UPDATE seats SET draft=?,updated=? WHERE id=?', data, now, seat.id).run();
+  const write =
+    path === 'submit'
+      ? db(
+          'UPDATE seats SET draft=?,pending=?,version=?,updated=? WHERE id=? AND expires>?',
+          data,
+          data,
+          token(),
+          now,
+          seat.id,
+          now,
+        )
+      : db('UPDATE seats SET draft=?,updated=? WHERE id=? AND expires>?', data, now, seat.id, now);
+  check((await write.run()).meta.changes === 1, '자리가 만료되었어요. 코드를 내려받으세요.', 409);
   return { ok: true };
 }
 export default {
