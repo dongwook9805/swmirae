@@ -20,8 +20,7 @@ h1 {
   margin-top: 0;
 }
 .row span,
-.box span,
-#manual {
+.box span {
   font-size: 14px;
   color: #53647d;
 }
@@ -50,12 +49,6 @@ textarea {
 label {
   font-weight: bold;
 }
-.workspace {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 18px;
-  margin-top: 18px;
-}
 .box,
 article {
   background: white;
@@ -63,22 +56,6 @@ article {
   border-radius: 20px;
   border: 1px solid #d9e0eb;
   min-width: 0;
-}
-#code,
-.dark {
-  background: #122040;
-  color: #e6f3ff;
-}
-#code {
-  font:
-    15px/1.6 ui-monospace,
-    monospace;
-  resize: vertical;
-  height: 330px;
-  white-space: pre-wrap;
-}
-#undo {
-  margin-left: auto;
 }
 iframe {
   width: 100%;
@@ -93,10 +70,6 @@ iframe {
   height: 68vh;
   background: white;
 }
-#manual {
-  margin: 12px 0;
-  font-weight: bold;
-}
 #notice {
   position: fixed;
   bottom: 16px;
@@ -108,10 +81,6 @@ iframe {
   border-radius: 16px;
   width: max-content;
   max-width: 94%;
-}
-#state {
-  font-size: 16px;
-  color: #245bda;
 }
 article,
 #codes:not(:empty) {
@@ -131,17 +100,11 @@ pre {
   font: 16px/2 monospace;
 }
 @media (max-width: 800px) {
-  .workspace {
-    grid-template-columns: 1fr;
-  }
   .box {
     padding: 14px;
   }
   button {
     padding: 10px;
-  }
-  #code {
-    height: 240px;
   }
   iframe {
     height: 310px;
@@ -181,8 +144,7 @@ pre {
   display: block;
   margin: 10px 0;
 }
-#liveState,
-#until {
+#liveState {
   font-size: 15px;
   color: #234bb0;
   background: #edf3ff;
@@ -215,16 +177,6 @@ pre {
 #conceal {
   color: #112249;
 }
-#ai .hint {
-  font-size: 14px;
-  margin: 5px 0 10px;
-}
-#ask {
-  margin-top: 10px;
-}
-#prompt {
-  height: 84px;
-}
 #teacher .lessonPanel .row {
   margin-bottom: 0;
 }
@@ -243,9 +195,6 @@ pre {
 #codes p {
   font-size: 15px;
   word-break: break-all;
-}
-#editor .box:has(#ai:not([hidden])) iframe {
-  height: 290px;
 }
 #login {
   display: grid;
