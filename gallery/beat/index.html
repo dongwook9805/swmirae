@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>비트박스 | SW미래 작품 전시관</title>
+<link rel="stylesheet" href="../style.css">
+<style>
+#board{background:#101733;color:white;padding:clamp(10px,4vw,40px)}
+#pads{display:grid;grid-template-columns:1.4fr repeat(8,1fr);gap:clamp(3px,1vw,10px);align-items:center;text-align:center;margin:24px 0;font-weight:bold}
+#pads button{background:#2b3659;aspect-ratio:1;padding:0;border-radius:18%;touch-action:manipulation}
+#pads [aria-pressed=true]{background:var(--tone);box-shadow:inset 0 -4px #0002}
+#pads .now{box-shadow:0 0 0 2px white}
+#play{background:#71f1d4;color:#101733;min-width:96px}
+input{width:60%;accent-color:#71f1d4}
+#board small{color:#89ffe1}
+@media(max-width:480px){#pads{font-size:13px}#board small{font-size:11px}#board{padding:20px 10px}}
+</style></head><body>
+<nav><a href="../">← 작품 전시관</a><a href="../../">학원 홈</a></nav>
+<main class="tool"><small>BEAT BOX　/　이동욱 강사</small>
+<h1>비트박스</h1><p>재생을 누르고 칸을 바꿔 보세요. 색이 켜진 칸에서만 소리가 나요.</p>
+<div id="board" class="panel">
+<div class="line"><small>●　BEAT BOX</small><button id="play">▶ 재생</button></div>
+<div id="pads"></div>
+<label class="line">속도 <input id="tempo" type="range" min="60" max="180" value="104"><output id="bpm">104 BPM</output></label>
+</div>
+<div class="line"><button id="clear">모두 끄기</button><button id="restore">기본 리듬</button></div>
+<p id="status" role="status"></p></main>
+<script>
+const el = id => document.getElementById(id);
+const tracks = [
+  ['쿵','#71f1d4',[1,4,5]], ['짝','#ff936f',[3,7]],
+  ['칙','#b49aff',[1,2,4,6,7,8]], ['톡','#ffdc66',[2,5,8]]
+];
+const pads = el('pads');
+for (let i=0;i<=8;i++) {
+  const label=document.createElement('span');
+  label.textContent=i||'';
+  pads.append(label);
+}
+const rows=tracks.map(([name,tone])=>{
+  const label=document.createElement('span');
+  label.textContent=name;
+  pads.append(label);
+  return Array.from({length:8},(_,i)=>{
+    const b=document.createElement('button');
+    b.style.setProperty('--tone',tone);
+    b.setAttribute('aria-label',name+' '+(i+1)+'번');
+    b.onclick=()=>b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');
+    pads.append(b);
+    return b;
+  });
+});
+function setPattern(clear=false){
+  rows.forEach((row,r)=>row.forEach((b,i)=>b.setAttribute('aria-pressed',!clear && tracks[r][2].includes(i+1))));
+}
+setPattern();
+el('restore').onclick=()=>setPattern();
+el('clear').onclick=()=>setPattern(true);
+el('tempo').oninput=()=>el('bpm').value=el('tempo').value+' BPM';
+let ctx,noise,timer,step=0;
+function hit(r){
+  const t=ctx.currentTime, gain=ctx.createGain();
+  const duration=[.24,.13,.055,.16][r];
+  let source;
+  if(r===1||r===2){
+    source=ctx.createBufferSource();
+    source.buffer=noise;
+    const filter=ctx.createBiquadFilter();
+    filter.type='highpass';
+    filter.frequency.value=r===1?1300:6700;
+    source.connect(filter).connect(gain);
+  }else{
+    source=ctx.createOscillator();
+    source.frequency.setValueAtTime(r===0?165:840,t);
+    source.frequency.exponentialRampToValueAtTime(r===0?45:520,t+duration*.55);
+    source.connect(gain);
+  }
+  gain.gain.setValueAtTime([.37,.18,.13,.12][r],t);
+  gain.gain.exponentialRampToValueAtTime(.0001,t+duration);
+  gain.connect(ctx.destination);
+  source.start(t);
+  source.stop(t+duration);
+}
+function tick(){
+  rows.forEach((row,r)=>{
+    row.forEach((b,i)=>b.classList.toggle('now',i===step));
+    if(row[step].getAttribute('aria-pressed')==='true')hit(r);
+  });
+  step=(step+1)%8;
+  timer=setTimeout(tick,30000/Number(el('tempo').value));
+}
+function stop(){
+  clearTimeout(timer);
+  timer=null;
+  step=0;
+  pads.querySelectorAll('.now').forEach(b=>b.classList.remove('now'));
+  el('play').textContent='▶ 재생';
+}
+el('play').onclick=async()=>{
+  if(timer)return stop();
+  el('play').disabled=true;
+  try{
+    if(!ctx){
+      ctx=new AudioContext();
+      noise=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*.2),ctx.sampleRate);
+      const data=noise.getChannelData(0);
+      for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
+    }
+    await ctx.resume();
+    el('status').textContent='';
+    if(!document.hidden){el('play').textContent='■ 정지';tick();}
+  }catch{stop();el('status').textContent='소리를 켤 수 없어요. 브라우저의 오디오 설정을 확인해 주세요.';}
+  finally{el('play').disabled=false;}
+};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+</script></body></html>
