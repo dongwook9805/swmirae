@@ -30,8 +30,9 @@ test('6 seats, draft isolation, review snapshots, cost gates and removal', async
     createHash('sha256').update(admin).digest('hex'),
     Date.now() + 60000,
   );
+  let lesson;
   async function call(path, key, data = {}, status = 200) {
-    const body = JSON.stringify(data);
+    const body = JSON.stringify({ lesson, ...data });
     const res = await worker.fetch(
       new Request(
         'https://test/api/' + path,
@@ -57,9 +58,32 @@ test('6 seats, draft isolation, review snapshots, cost gates and removal', async
   assert.equal(seats.length, 6);
   const { code, id } = seats[0],
     d = { title: 'v1', code: '<b>test</b>' };
+  await call('load', code, {}, 401);
+  await call('start', code, {}, 401);
+  await call('start', admin, { ai: true, verified: true }, 403);
+  const first = await call('start', admin);
+  lesson = first.lesson;
+  assert.match(lesson, /^[A-HJ-NP-Z2-9]{8}$/);
+  assert.equal(first.ai, false);
+  assert((await call('status', code)).ends === first.ends);
+  assert.equal((await call('desk', admin)).session.lesson, undefined);
+  for (const path of ['load', 'save', 'submit', 'ai', 'status']) {
+    await call(path, code, { ...d, lesson: undefined }, 401);
+    await call(path, code, { ...d, lesson: 'ZZZZZZZ' + (lesson.endsWith('A') ? 'B' : 'A') }, 401);
+  }
   await Promise.all(seats.map((s, i) => call('save', s.code, { ...d, title: 'test' + i })));
   for (const [i, s] of seats.entries()) assert.equal((await call('load', s.code)).draft.title, 'test' + i);
   await call('desk', code, {}, 401);
+  await call('stop', code, { ends: first.ends }, 401);
+  await call('stop', admin, { ends: first.ends });
+  await call('load', code, {}, 401);
+  const second = await call('start', admin);
+  assert.notEqual(second.lesson, lesson);
+  await call('save', code, d, 401);
+  lesson = second.lesson;
+  assert.equal((await call('load', code)).draft.title, 'test0');
+  lesson = (await call('start', admin)).lesson;
+  await call('status', code, { lesson: second.lesson }, 401);
   await call('ai', code, d, 403);
   await call('submit', code, d);
   const snapshot = async () => (await call('desk', admin)).rows.find((s) => s.id === id).version;
@@ -90,11 +114,44 @@ test('6 seats, draft isolation, review snapshots, cost gates and removal', async
           : { status: 'completed', output: [{ content: [{ type: 'output_text', text: d.code }] }] },
       );
     };
-    Object.assign(env, { STUDENT_AI: 'enabled', MINOR_SAFEGUARDS: 'verified', OPENAI_API_KEY: 'mock' });
-    for (let i = 0; i < 10; i++)
+    Object.assign(env, { STUDENT_AI: 'enabled', OPENAI_API_KEY: 'mock' });
+    await call('ai', seats[1].code, { ...d, prompt: 'test' }, 403);
+    await call('start', admin, { ai: true }, 403);
+    lesson = (await call('start', admin, { ai: true, verified: true })).lesson;
+    assert.equal((await call('load', seats[1].code)).ai, true);
+    for (const prompt of ['내 이름은 예시야', '가상초등학교', '우리 집 주소', '예시로 123', '가상중학교']) {
+      await call('ai', seats[1].code, { ...d, prompt }, 400);
+      await call('ai', seats[1].code, { prompt: '꾸며 줘', code: '<p>' + prompt + '</p>' }, 400);
+    }
+    assert.equal(calls, 0);
+    for (let i = 0; i < 15; i++)
       assert.equal((await call('ai', seats[1].code, { ...d, prompt: 'test' })).code, d.code);
-    await call('ai', seats[1].code, { ...d, prompt: 'test' }, 429);
-    assert.equal(calls, 30);
+    assert.equal(calls, 45);
+    const request = { ...d, prompt: 'test' };
+    const generate = globalThis.fetch;
+    let unblock, entered;
+    const begun = new Promise((resolve) => {
+      entered = resolve;
+    });
+    globalThis.fetch = async (url) => {
+      entered();
+      await new Promise((resolve) => {
+        unblock = resolve;
+      });
+      return generate(url);
+    };
+    const inflight = call('ai', seats[1].code, request, 401);
+    await begun;
+    await call('ai', seats[1].code, request, 409);
+    await call('stop', admin, { ends: (await call('desk', admin)).session.ends });
+    unblock();
+    await inflight;
+    assert.equal(calls, 46);
+    assert.equal(db.prepare('SELECT count(*) AS n FROM generations').get().n, 0);
+    lesson = (await call('start', admin, { ai: true, verified: true })).lesson;
+    db.exec('UPDATE lesson SET ends=0');
+    await call('ai', seats[1].code, request, 401);
+    assert.equal((await call('desk', admin)).session, null);
   } finally {
     globalThis.fetch = original;
   }

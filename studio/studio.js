@@ -3,6 +3,18 @@ const base = 'https://swmirae-studio.donguk9805.workers.dev/api/';
 const $ = (id) => document.getElementById(id);
 const teacher = location.hash.startsWith('#teacher=');
 const view = new URLSearchParams(location.search).get('view');
+let lesson = '',
+  session = null,
+  currentCode = '',
+  currentEnds = 0;
+const time = (ends) =>
+  new Date(ends).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Seoul' });
+function lock() {
+  key = lesson = '';
+  window.onbeforeunload = null;
+  $('editor').hidden = true;
+  location.replace('./?closed');
+}
 let key = teacher ? location.hash.slice(9) : '',
   saved = '',
   previous = null,
@@ -20,13 +32,17 @@ async function api(path, data = {}, credential = key) {
     credential
       ? {
           method: 'POST',
+          signal: path === 'status' ? AbortSignal.timeout(7000) : undefined,
           headers: { Authorization: 'Bearer ' + credential, 'Content-Type': 'application/json' },
-          body: JSON.stringify(data),
+          body: JSON.stringify(lesson ? { ...data, lesson } : data),
         }
       : {},
   );
   const out = await r.json();
-  if (!r.ok) throw Error(out.error);
+  if (!r.ok) {
+    if (r.status === 401 && lesson) lock();
+    throw Error(out.error);
+  }
   return out;
 }
 function on(b, fn) {
@@ -35,7 +51,10 @@ function on(b, fn) {
     try {
       await fn();
     } catch (e) {
-      notice(e.message);
+      if (b.id === 'join') {
+        $('loginError').textContent = e.message;
+        $('loginError').hidden = false;
+      } else notice(e.message);
     } finally {
       b.disabled = false;
     }
@@ -139,12 +158,63 @@ details {background:#fff2; padding:16px; border-radius:16px; margin:12px 0}
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   };
+  $('login').hidden = false;
+  if (new URLSearchParams(location.search).has('closed')) {
+    notice('수업이 종료됐어요. 다음 수업에서 다시 만나요!');
+    history.replaceState(null, '', location.pathname);
+  }
+  for (const id of ['lesson', 'key']) {
+    $(id).onkeydown = (e) => {
+      if (e.key === 'Enter') $('join').click();
+    };
+    $(id).oninput = () => {
+      $('loginError').hidden = true;
+    };
+  }
   on($('join'), async () => {
+    const entry = $('lesson').value.trim().toUpperCase();
+    if (!/^[A-HJ-NP-Z2-9]{8}$/.test(entry)) throw Error('오늘의 수업 코드 8자리를 확인하세요.');
     const token = $('key').value.trim();
     if (!/^[a-f0-9]{32}$/.test(token)) throw Error('개인 입장 코드를 확인하세요.');
-    const s = await api('load', {}, token);
-    if (s.draft && dirty() && !confirm('저장된 작품으로 연습 내용을 바꿀까요?')) return;
+    const s = await api('load', { lesson: entry }, token);
+
     key = token;
+    lesson = entry;
+    $('lesson').value = '';
+    $('editor').hidden = false;
+    $('until').textContent = time(s.ends) + ' 수업 종료';
+    const left = s.ends - Date.now();
+    if (left > 300000) setTimeout(() => notice('수업이 5분 후에 끝나요. 지금 저장하세요.'), left - 300000);
+    if (left > 0) setTimeout(lock, left);
+    let checking = false;
+    function pause() {
+      $('editor').hidden = true;
+      $('reconnect').hidden = false;
+    }
+    async function verify() {
+      if (checking || !lesson) return;
+      checking = true;
+      try {
+        const current = await api('status');
+        if (!lesson || current.ends !== s.ends) return lock();
+        $('editor').hidden = false;
+        $('reconnect').hidden = true;
+      } catch {
+        if (lesson) pause();
+      } finally {
+        checking = false;
+      }
+    }
+    setInterval(verify, 15000);
+    window.addEventListener('offline', pause);
+    window.addEventListener('online', verify);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) {
+        pause();
+        verify();
+      }
+    });
+    $('retry').onclick = verify;
     $('key').value = '';
     $('login').hidden = true;
     $('exit').hidden = false;
@@ -179,15 +249,33 @@ details {background:#fff2; padding:16px; border-radius:16px; margin:12px 0}
     });
   on($('ask'), async () => {
     const original = code.value;
-    notice('수정안을 만드는 동안 테스트할 내용을 생각해 보세요.');
-    const result = await api('ai', { prompt: $('prompt').value, code: original });
-    if (original !== code.value && !confirm('편집 중인 코드를 AI 수정안으로 바꿀까요?')) return;
-    update(result.code);
-    notice('실행 결과를 확인하세요. 이전 코드로 되돌릴 수 있어요.');
+    if (!$('prompt').value.trim()) throw Error('바꾸고 싶은 부분을 적어 보세요.');
+    $('ask').textContent = '수정안 만드는 중…';
+    try {
+      notice('수정안을 만드는 동안 테스트할 내용을 생각해 보세요.');
+      const result = await api('ai', { prompt: $('prompt').value, code: original });
+      if (original !== code.value && !confirm('편집 중인 코드를 AI 수정안으로 바꿀까요?')) return;
+      update(result.code);
+      notice('실행 결과를 확인하세요. 이전 코드로 되돌릴 수 있어요.');
+    } finally {
+      $('ask').textContent = '수정안 받기';
+    }
   });
 }
 async function desk(before) {
-  const { rows, next } = await api('desk', { before });
+  const { rows, next, session: active, ready } = await api('desk', { before });
+  session = active;
+  if (active?.ends !== currentEnds) currentCode = '';
+  $('current').hidden = !currentCode;
+  $('classCode').textContent = currentCode;
+  $('controlsAI').hidden = !ready;
+  $('aiUnavailable').hidden = ready;
+  $('liveState').textContent = active
+    ? (active.ai ? 'AI 수업' : '직접 코딩') + ' · ' + time(active.ends) + ' 종료'
+    : '입장 닫힘';
+  $('stop').hidden = !active;
+  $('start').textContent = active ? '새 수업 코드 발급' : '수업 코드 발급';
+  $('start').disabled = false;
   const list = $('list');
   list.replaceChildren();
   if (!rows.length) list.append(el('p', '아직 발급한 자리가 없어요.'));
@@ -246,18 +334,73 @@ async function init() {
   if (!teacher && !view) return start();
   $('editor').hidden = true;
   if (teacher) {
-    $('teacher').hidden = false;
+    $('useAI').onchange = () => {
+      $('requirements').hidden = !$('useAI').checked;
+      $('verified').checked = false;
+    };
+    $('conceal').onclick = () => {
+      $('classCode').hidden = !$('classCode').hidden;
+      $('conceal').textContent = $('classCode').hidden ? '다시 보기' : '가리기';
+    };
+    on($('start'), async () => {
+      const ai = !$('controlsAI').hidden && $('useAI').checked;
+      if (ai && !$('verified').checked) throw Error('학생 보호 조건을 먼저 확인해 주세요.');
+      if (
+        !confirm(
+          (session ? '이전 수업이 종료되고 미저장 내용은 사라져요. ' : '') +
+            (ai ? '사용량에 따라 비용이 발생하는 AI 수업' : '직접 코딩 수업') +
+            '을 120분간 열까요?',
+        )
+      )
+        return;
+      if (
+        $('codes').childElementCount &&
+        !confirm('개인 코드를 모두 전달했나요? 발급 목록이 가려지고 다시 볼 수 없어요.')
+      )
+        return;
+      $('codes').replaceChildren();
+      const result = await api('start', { ai, verified: $('verified').checked });
+      currentCode = result.lesson;
+      currentEnds = result.ends;
+      session = result;
+      $('current').hidden = $('classCode').hidden = $('stop').hidden = false;
+      $('classCode').textContent = currentCode;
+      $('conceal').textContent = '가리기';
+      $('useAI').checked = false;
+      $('useAI').onchange();
+      setTimeout(
+        () => {
+          if (currentEnds === result.ends) desk().catch((e) => notice(e.message));
+        },
+        Math.max(0, result.ends - Date.now() + 500),
+      );
+      await desk();
+    });
+    on($('stop'), async () => {
+      if (!session || !confirm('학생들이 모두 저장했나요? 종료하면 입장이 닫히고 미저장 내용이 사라져요.'))
+        return;
+      await api('stop', { ends: session.ends });
+      await desk();
+    });
     $('logout').onclick = () => location.replace('./');
     on($('refresh'), desk);
     on($('open'), async () => {
-      if (!confirm('새 자리 6개를 만들까요? 이전 입장 코드는 다시 표시할 수 없어요.')) return;
+      if (!confirm('새 학생용 개인 코드 6개를 만들까요? 기존 학생은 지난번 개인 코드를 쓰세요.')) return;
       const { seats } = await api('open');
       $('codes').replaceChildren();
-      for (const s of seats) $('codes').append(el('p', s.id.slice(0, 6) + ' · ' + s.code));
+      for (const s of seats) {
+        const row = el('p', s.id.slice(0, 6) + ' · ' + s.code + ' ');
+        action(row, '복사', async () => {
+          await navigator.clipboard.writeText(s.code);
+          notice('개인 코드 하나를 복사했어요.');
+        });
+        $('codes').append(row);
+      }
       action($('codes'), '코드 가리기', () => $('codes').replaceChildren());
       await desk();
     });
     await desk();
+    $('teacher').hidden = false;
   } else {
     $('viewer').hidden = false;
     if (!/^[a-f0-9]{32}$/.test(view)) throw Error('잘못된 주소예요.');
@@ -267,3 +410,7 @@ async function init() {
   }
 }
 init().catch((e) => notice(e.message));
+
+window.addEventListener('pageshow', (e) => {
+  if (e.persisted) location.reload();
+});

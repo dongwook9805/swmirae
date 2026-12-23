@@ -6,11 +6,11 @@
     <meta name="referrer" content="no-referrer" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src https://swmirae-studio.donguk9805.workers.dev; frame-src 'self' about:; img-src data:; base-uri 'none'; form-action 'none'"
+      content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src https://swmirae-studio.donguk9805.workers.dev; frame-src 'self' about:; img-src 'self' data:; base-uri 'none'; form-action 'none'"
     />
     <title>코딩 스튜디오 | SW미래영재컴퓨터학원</title>
     <link rel="stylesheet" href="../gallery/style.css" />
-    <link rel="stylesheet" href="studio.css" />
+    <link rel="stylesheet" href="studio.css?v=class1" />
   </head>
   <body>
     <nav>
@@ -19,23 +19,63 @@
       ><a href="../gallery/">작품 전시관 ↗</a>
     </nav>
     <main>
-      <section id="editor">
+      <section id="login" hidden aria-labelledby="entryHeading">
+        <div class="entry-sky" aria-hidden="true">
+          <img src="entry.svg" alt="" width="540" height="540" />
+        </div>
+        <div class="entry-form">
+          <small>SW MIRAE STUDIO</small>
+          <h1 id="entryHeading">수업 입장</h1>
+          <p>회원가입 없이 내 작품을 이어서 만들 수 있어요.</p>
+          <label for="lesson">오늘의 수업 코드</label>
+          <input
+            type="text"
+            id="lesson"
+            placeholder="선생님이 알려 준 8자리 코드"
+            maxlength="8"
+            autocomplete="off"
+            autocapitalize="characters"
+            spellcheck="false"
+            required
+          />
+          <label for="key">개인 코드</label>
+          <input
+            type="password"
+            id="key"
+            placeholder="내 개인 코드 붙여넣기"
+            maxlength="32"
+            autocomplete="off"
+            spellcheck="false"
+            required
+          />
+          <p role="alert" hidden id="loginError"></p>
+          <button id="join" type="button" class="action">
+            입장하기
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path
+                d="M4 12h16m-7-7 7 7-7 7"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </button>
+          <p class="entry-tip">개인 코드는 나만 사용해요. 잊었다면 선생님께 알려 주세요.</p>
+        </div>
+      </section>
+      <section class="box" id="reconnect" hidden role="status">
+        <h2>수업 연결을 확인하고 있어요</h2>
+        <p>연결이 돌아오면 수업을 이어갈 수 있어요.</p>
+        <button id="retry">다시 연결</button>
+      </section>
+      <section id="editor" hidden>
         <div class="top">
           <div>
             <small>SW MIRAE　 /　 STUDIO</small>
             <h1>내 작품 만들기</h1>
           </div>
-          <button id="exit" hidden>수업 나가기</button>
-        </div>
-        <div id="login" class="row">
-          <input
-            type="password"
-            autocomplete="off"
-            id="key"
-            placeholder="개인 입장 코드"
-            aria-label="개인 입장 코드"
-          /><button class="action" id="join">입장하기</button>
-          <span>코드 없이도 이 화면에서 연습할 수 있어요. 입장하면 저장한 작품이 열려요.</span>
+          <div class="row"><strong id="until"></strong><button id="exit" hidden>수업 나가기</button></div>
         </div>
         <p id="state"></p>
         <div class="workspace">
@@ -56,9 +96,13 @@
             <strong>미리보기</strong>
             <iframe title="작품 미리보기" sandbox=""></iframe>
             <div id="ai" hidden>
-              <label for="prompt">AI에게 요청하기</label
-              ><textarea maxlength="280" id="prompt" placeholder="카드를 밤하늘처럼 꾸며 줘"></textarea
-              ><button id="ask">수정안 받기</button>
+              <label for="prompt">AI에게 요청하기</label>
+              <p class="hint">
+                요청과 현재 코드가 OpenAI로 전송돼요. 이름, 학교, 사진, 연락처는 넣지 마세요. 답이 이상하면
+                선생님께 알려 주세요.
+              </p>
+              <textarea maxlength="280" id="prompt" placeholder="카드를 밤하늘처럼 꾸며 줘"></textarea
+              ><button class="action" id="ask">수정안 받기</button>
             </div>
             <div id="manual">직접 코딩 모드 · AI 연결 꺼짐</div>
             <span>실명이나 연락처는 적지 마세요. 스크립트와 외부 파일은 실행되지 않아요.</span>
@@ -78,16 +122,54 @@
       <section id="teacher" hidden>
         <small>TEACHER　 /　 CLASSROOM</small>
         <h1>수업 관리</h1>
-        <p>입장 코드는 발급 직후 한 번만 보여요. 학생별로 하나씩 전달하세요. 코드 유효기간은 70일입니다.</p>
-        <div class="row">
-          <button id="open" class="action">6인 수업 코드 발급</button><button id="refresh">새로고침</button
-          ><button id="logout">닫기</button>
+        <div class="lessonPanel">
+          <div class="top">
+            <h2>오늘의 수업</h2>
+            <strong id="liveState" role="status">확인 중</strong>
+          </div>
+          <p>수업은 120분 후에 닫혀요. 새 코드를 발급하면 이전 수업이 바로 종료돼요.</p>
+          <div id="current" hidden>
+            <span>학생에게 알려 줄 수업 코드</span><strong id="classCode"></strong
+            ><button id="conceal">가리기</button>
+          </div>
+          <div id="controlsAI" hidden>
+            <label><input type="checkbox" id="useAI" /> 이번 수업에 유료 AI 사용</label>
+            <div id="requirements" hidden>
+              <p>횟수와 금액 상한 없이 요청량에 따라 과금됩니다. 학생의 요청과 코드가 OpenAI에 전송됩니다.</p>
+              <label
+                ><input id="verified" type="checkbox" /> 보호자 동의, 연령별 개인정보 보호 요건과 수업 중
+                지도·신고 절차를 확인했습니다.</label
+              >
+              <p>
+                개인정보 입력은 금지합니다. 만 13세 미만 또는 해당 동의 연령 미만의 개인정보는 데이터
+                미보존(ZDR) 적용 전 전송할 수 없습니다.
+              </p>
+            </div>
+          </div>
+          <p class="hint" id="aiUnavailable" hidden>
+            직접 코딩 수업만 가능해요. 유료 AI는 서버 설정 후 사용할 수 있어요.
+          </p>
+          <div class="row">
+            <button class="action" id="start" disabled>수업 코드 발급</button>
+            <button id="stop" hidden>수업 종료</button>
+          </div>
         </div>
+        <div class="top">
+          <h2>개인 코드와 제출 작품</h2>
+          <div class="row">
+            <button id="open">개인 코드 6개 발급</button><button id="refresh">새로고침</button
+            ><button id="logout">나가기</button>
+          </div>
+        </div>
+        <p>
+          첫 수업에서만 발급하세요. 학생별 개인 코드는 70일 동안 같은 작품을 여는 열쇠예요. 화면 공유를 끄고
+          한 명씩 전달하세요.
+        </p>
         <div id="codes"></div>
         <div id="list"></div>
       </section>
       <div id="notice" role="status" hidden></div>
     </main>
-    <script src="studio.js"></script>
+    <script src="studio.js?v=class1"></script>
   </body>
 </html>
