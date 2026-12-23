@@ -129,6 +129,44 @@ test('6 seats, draft isolation, review snapshots, cost gates and removal', async
     assert.equal(calls, 45);
     const request = { ...d, prompt: 'test' };
     const generate = globalThis.fetch;
+    const chat = { ...request, chat: true, history: 'not sent' };
+    const answer = { reply: '태그로 글자를 굵게 만들 수 있어요.', code: null };
+    const edited = { reply: '제목을 추가했어요.', code: '<h1>우주</h1>' };
+    const moderation = [];
+    let output = JSON.stringify(answer),
+      rejectOutput = false;
+    globalThis.fetch = async (url, options) => {
+      const body = JSON.parse(options.body);
+      if (url.endsWith('moderations')) {
+        moderation.push(body.input);
+        return Response.json({ results: [{ flagged: rejectOutput && body.input.includes(edited.reply) }] });
+      }
+      assert.equal(body.text.format.type, 'json_schema');
+      assert.equal(body.text.format.strict, true);
+      assert.deepEqual(body.text.format.schema.properties.code.type, ['string', 'null']);
+      assert.equal(body.store, false);
+      assert.equal(body.max_output_tokens, 2200);
+      assert.deepEqual(JSON.parse(body.input), { prompt: request.prompt, code: d.code });
+      return Response.json({
+        status: 'completed',
+        output: [{ content: [{ type: 'output_text', text: output }] }],
+      });
+    };
+    assert.deepEqual(await call('ai', seats[1].code, chat), answer);
+    assert.equal(moderation.at(-1), answer.reply);
+    output = JSON.stringify(edited);
+    assert.deepEqual(await call('ai', seats[1].code, chat), edited);
+    assert.equal(moderation.at(-1), edited.reply + '\n' + edited.code);
+    rejectOutput = true;
+    await call('ai', seats[1].code, chat, 400);
+    for (output of ['bad json', JSON.stringify({ reply: 'hi' }), JSON.stringify({ ...edited, code: 42 })])
+      await call('ai', seats[1].code, chat, 502);
+    for (output of [
+      JSON.stringify({ ...edited, reply: '  ' }),
+      JSON.stringify({ ...edited, code: 'x'.repeat(10001) }),
+    ])
+      await call('ai', seats[1].code, chat, 400);
+    assert.equal(db.prepare('SELECT count(*) AS n FROM generations').get().n, 0);
     let unblock, entered;
     const begun = new Promise((resolve) => {
       entered = resolve;

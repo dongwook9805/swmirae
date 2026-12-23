@@ -17,7 +17,6 @@ function lock() {
 }
 let key = teacher ? location.hash.slice(9) : '',
   saved = '',
-  previous = null,
   timer;
 if (teacher) history.replaceState(null, '', location.pathname);
 function notice(s) {
@@ -108,28 +107,122 @@ function start() {
     frame = $('editor').querySelector('iframe');
   title.value = '우주 퀴즈 카드';
   code.value = `<style>
-body {background:#172655; color:white; padding:28px}
-h1 {color:#ffdb78}
-details {background:#fff2; padding:16px; border-radius:16px; margin:12px 0}
+body{color:white;background:radial-gradient(ellipse at 85% 15%,#514998 0,transparent 50%),linear-gradient(150deg,#141a48,#21275e 70%,#373676);min-height:100vh;display:grid;align-items:center;font-family:system-ui,sans-serif}
+main{width:min(80%,630px);margin:35px auto;position:relative}
+header{position:relative;padding:32px 0}
+small{color:#ffe489;font-weight:bold;letter-spacing:3px;font-size:13px}
+h1{font-size:clamp(30px,6vw,54px);margin:10px 0 0;letter-spacing:-.06em}
+p{color:#d6defe;font-size:16px;margin:5px 0}
+.planet{position:absolute;right:6%;top:17%;width:22%;aspect-ratio:1;border-radius:50%;background:linear-gradient(#ffed98,#ffab6e 42%,#ff8069 43% 56%,#ffae77 57% 65%,#f47370 66%);transform:rotate(-22deg);box-shadow:inset -9px -12px 0 #862b6938,0 0 60px #ff92714a}
+.planet:before{content:"";position:absolute;inset:34% -32%;border:7px solid #ffe9a7;border-top-color:transparent;border-radius:50%}
+.planet:after{content:"✦";color:#ffe69a;position:absolute;left:-30%;top:-17%;font-size:24px;text-shadow:170px 36px white,-16px 130px #ffecad,115px 190px #bcc9ff}
+details{background:#ffffff12;border:1px solid #ffffff38;border-radius:18px;margin:13px 0;padding:20px 24px}
+summary{cursor:pointer;display:flex;align-items:center;gap:16px;font-weight:bold}
+summary:after{content:"+";margin-left:auto;font-size:22px}
+details[open] summary:after{content:"−"}
+b{color:#ffdf8a;font:700 16px monospace}
+details p{margin:16px 0 0 37px;color:#ffedba}
+@media(max-width:520px){main{width:90%;margin:14px auto}header{padding:12px 0}details{padding:13px;font-size:15px}p{font-size:14px}.planet:after{display:none}}
 </style>
-<h1>✦ 우주 탐험대</h1>
-<p>질문을 눌러 정답을 발견해 봐!</p>
-<details>
-  <summary>태양에 가장 가까운 행성은?</summary>
-  수성이야!
-</details>
-<details>
-  <summary>붉은 행성의 이름은?</summary>
-  화성이야!
-</details>`;
+<main>
+<header>
+<div class="planet"></div>
+<small>✦ SPACE QUIZ</small>
+<h1>우주 탐험대</h1>
+<p>질문을 눌러 정답을 확인해 봐!</p>
+</header>
+<details><summary><b>01</b>태양에 가장 가까운 행성은?</summary><p>수성이야. 태양 주위를 88일 만에 한 바퀴 돌아.</p></details>
+<details><summary><b>02</b>붉은 행성의 이름은?</summary><p>화성이야. 표면에 붉은 산화 철이 많아.</p></details>
+<details><summary><b>03</b>태양계에서 가장 큰 행성은?</summary><p>목성이야. 줄무늬가 보이는 거대한 행성이지.</p></details>
+</main>`;
   const project = () => ({ title: title.value, code: code.value });
-  const run = () => preview(frame, code.value);
-  function update(value) {
-    previous = code.value;
-    code.value = value;
-    $('undo').disabled = false;
-    run();
+  let rendered = '';
+  const run = () => {
+    rendered = code.value;
+    preview(frame, rendered);
+  };
+  const workspace = $('editor').querySelector('.workspace'),
+    stage = frame.parentElement,
+    source = code.parentElement;
+  function showCode(editing) {
+    $('showPreview').setAttribute('aria-pressed', !editing);
+    $('showCode').setAttribute('aria-pressed', editing);
+    stage.hidden = editing;
+    if (!editing && rendered !== code.value) run();
+    source.hidden = !editing;
+    $('phone').disabled = editing;
   }
+  const historyBack = [],
+    historyForward = [];
+  let editStart = null,
+    editTimer,
+    liveTimer;
+  function buttons() {
+    $('undo').disabled = !historyBack.length;
+    $('redo').disabled = !historyForward.length;
+  }
+  function refresh() {
+    buttons();
+    if (!stage.hidden) run();
+    $('state').textContent = dirty() ? '저장 전' : '';
+  }
+  function remember(value) {
+    if (historyBack.at(-1) !== value) historyBack.push(value);
+    if (historyBack.length > 40) historyBack.shift();
+    historyForward.length = 0;
+  }
+  function finishEdit() {
+    clearTimeout(editTimer);
+    if (editStart !== null && editStart !== code.value) remember(editStart);
+    editStart = null;
+    buttons();
+  }
+  function update(value) {
+    finishEdit();
+    if (value !== code.value) remember(code.value);
+    code.value = value;
+    refresh();
+  }
+  code.addEventListener('beforeinput', () => {
+    if (editStart === null) editStart = code.value;
+  });
+  code.oninput = () => {
+    clearTimeout(editTimer);
+    editTimer = setTimeout(finishEdit, 600);
+    $('state').textContent = dirty() ? '저장 전' : '';
+  };
+  title.oninput = () => {
+    $('state').textContent = dirty() ? '저장 전' : '';
+  };
+  code.onblur = finishEdit;
+  $('showCode').onclick = () => showCode(true);
+  $('showPreview').onclick = () => showCode(false);
+  $('run').onclick = () => {
+    if (stage.hidden) showCode(false);
+    else run();
+  };
+  $('phone').onclick = () => $('phone').setAttribute('aria-pressed', stage.classList.toggle('narrow'));
+  $('expand').onclick = () => {
+    const large = workspace.classList.toggle('large');
+    $('expand').setAttribute('aria-pressed', large);
+    $('expand').title = large ? '원래 크기로' : '크게 보기';
+    $('expand').setAttribute('aria-label', $('expand').title);
+    $('ai').inert = large;
+    if (workspace.classList.contains('manualMode')) source.inert = large;
+    $('editor').querySelector('.projectbar').inert = large;
+  };
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && workspace.classList.contains('large')) $('expand').click();
+  });
+  function move(from, to) {
+    finishEdit();
+    if (!from.length) return;
+    to.push(code.value);
+    code.value = from.pop();
+    refresh();
+  }
+  $('undo').onclick = () => move(historyBack, historyForward);
+  $('redo').onclick = () => move(historyForward, historyBack);
   function dirty() {
     return saved !== JSON.stringify(project());
   }
@@ -141,14 +234,17 @@ details {background:#fff2; padding:16px; border-radius:16px; margin:12px 0}
       e.returnValue = true;
     }
   };
-  $('undo').onclick = () => update(previous);
-  $('run').onclick = run;
   $('color').onclick = () =>
     update(
       code.value + '\n<style>body{background:hsl(' + Math.floor(Math.random() * 360) + ' 58% 24%)}</style>',
     );
   $('add').onclick = () => {
-    update(code.value + '\n<details><summary>새 질문</summary>정답을 적어 보세요.</details>');
+    const extra = '\n<details><summary>새 질문</summary>정답을 적어 보세요.</details>';
+    update(
+      code.value.includes('</main>')
+        ? code.value.replace('</main>', extra + '\n</main>')
+        : code.value + extra,
+    );
     code.scrollTop = code.scrollHeight;
   };
   $('download').onclick = () => {
@@ -224,13 +320,30 @@ details {background:#fff2; padding:16px; border-radius:16px; margin:12px 0}
       saved = JSON.stringify(project());
       run();
     }
-    previous = null;
     $('undo').disabled = true;
     $('save').disabled = $('submit').disabled = false;
     $('ai').hidden = !s.ai;
-    $('manual').hidden = s.ai;
-    $('state').textContent =
-      '입장 완료' + (s.pending ? ' · 검토 대기' : '') + (s.visible ? ' · 전시 중' : '');
+    if (!s.ai) {
+      $('canvas').before(source);
+      source.hidden = false;
+      workspace.classList.add('manualMode');
+      $('editor').querySelector('.switcher').hidden = true;
+      code.addEventListener('input', () => {
+        clearTimeout(liveTimer);
+        liveTimer = setTimeout(run, 250);
+      });
+    }
+    if (s.draft) {
+      $('hello').textContent = '저장한 작품을 불러왔어. 오늘은 어떤 부분을 바꿔 볼까?';
+      for (const [i, text] of [
+        '작품의 색을 바꿔 줘',
+        '글자를 더 읽기 쉽게 해 줘',
+        '지금 코드를 설명해 줘',
+      ].entries()) {
+        $('suggestions').children[i].querySelector('span').textContent = text;
+      }
+    }
+    $('state').textContent = s.pending ? '검토 대기' : s.visible ? '전시 중' : s.draft ? '저장됨' : '';
   });
   $('exit').onclick = () => {
     if (!dirty() || confirm('저장하지 않은 변경 사항을 버릴까요?')) {
@@ -244,21 +357,100 @@ details {background:#fff2; padding:16px; border-radius:16px; margin:12px 0}
       if (cmd === 'submit' && !confirm('작품에 개인정보가 없나요? 지금 버전을 선생님께 제출할까요?')) return;
       await api(cmd, data);
       saved = JSON.stringify(data);
-      $('state').textContent = cmd === 'save' ? '개인 저장 완료' : '제출 완료 · 검토 대기';
-      notice($('state').textContent);
+      const status = cmd === 'save' ? '개인 저장 완료' : '제출 완료 · 검토 대기';
+      $('state').textContent = dirty() ? '저장 전' : status;
+      notice(dirty() ? status + ' · 방금 바꾼 부분은 다시 저장해 주세요.' : status);
     });
+  const prompt = $('prompt'),
+    feed = $('feed'),
+    messages = $('messages');
+  function bottom() {
+    feed.scrollTop = feed.scrollHeight;
+  }
+  function say(text, kind = '') {
+    const turn = el('div', '');
+    turn.className = 'turn ' + kind;
+    if (kind !== 'mine') {
+      const name = el('div', 'AI 도우미');
+      name.className = 'speaker';
+      name.prepend($('ai').querySelector('.intro .buddy').cloneNode(true));
+      turn.append(name);
+    }
+    const body = el('p', text);
+    body.className = 'bubble';
+    turn.append(body);
+    messages.append(turn);
+    bottom();
+    return turn;
+  }
+  $('clearChat').onclick = () => {
+    if (messages.childElementCount && confirm('현재 화면의 대화만 지울까요? 작품은 그대로 남아요.'))
+      messages.replaceChildren();
+  };
+  for (const b of $('suggestions').children)
+    b.onclick = () => {
+      prompt.value = b.querySelector('span').textContent;
+      prompt.focus();
+    };
+  prompt.onkeydown = (e) => {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) {
+      e.preventDefault();
+      if (!$('ask').disabled) $('ask').click();
+    }
+  };
   on($('ask'), async () => {
-    const original = code.value;
-    if (!$('prompt').value.trim()) throw Error('바꾸고 싶은 부분을 적어 보세요.');
-    $('ask').textContent = '수정안 만드는 중…';
+    const original = code.value,
+      request = prompt.value.trim();
+    if (!request) {
+      prompt.focus();
+      return;
+    }
+
+    if (new TextEncoder().encode(original).length > 10000)
+      throw Error('작품이 길어요. 코드를 줄인 뒤 다시 요청해 주세요.');
+    prompt.value = '';
+    $('clearChat').disabled = true;
+    say(request, 'mine');
+    const pending = say('작품을 살펴보고 있어요', 'waiting');
     try {
-      notice('수정안을 만드는 동안 테스트할 내용을 생각해 보세요.');
-      const result = await api('ai', { prompt: $('prompt').value, code: original });
-      if (original !== code.value && !confirm('편집 중인 코드를 AI 수정안으로 바꿀까요?')) return;
+      const result = await api('ai', {
+        chat: true,
+        prompt: request,
+        code: original.trim() ? original : '<main></main>',
+      });
+      pending.remove();
+      if (!lesson) return;
+      if (result.code === null) {
+        say(result.reply);
+        return;
+      }
+      if (original !== code.value && !confirm('직접 편집한 코드를 AI 수정안으로 바꿀까요?')) {
+        say('지금 편집 중인 작품을 그대로 두었어요.');
+        return;
+      }
       update(result.code);
-      notice('실행 결과를 확인하세요. 이전 코드로 되돌릴 수 있어요.');
+      showCode(false);
+      const turn = say(result.reply || '수정한 작품을 미리보기에서 확인해 봐.');
+      action(turn, '수정 전으로 되돌리기', () => {
+        if (code.value !== result.code && !confirm('이 요청 직전 모습으로 돌아갈까요?')) return;
+        update(original);
+        showCode(false);
+      });
+      bottom();
+    } catch (e) {
+      pending.remove();
+      if (!lesson) return;
+      const issue = say(
+        e instanceof TypeError ? '연결이 끊겼어요. 인터넷 연결을 확인해 주세요.' : e.message,
+        'failed',
+      );
+      action(issue, '요청 다시 쓰기', () => {
+        prompt.value = request;
+        prompt.focus();
+      });
+      bottom();
     } finally {
-      $('ask').textContent = '수정안 받기';
+      $('clearChat').disabled = false;
     }
   });
 }

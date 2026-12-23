@@ -10,7 +10,8 @@
     />
     <title>코딩 스튜디오 | SW미래영재컴퓨터학원</title>
     <link rel="stylesheet" href="../gallery/style.css" />
-    <link rel="stylesheet" href="studio.css?v=class1" />
+    <link rel="stylesheet" href="studio.css?v=chat1" />
+    <link rel="stylesheet" href="workspace.css?v=chat1" />
   </head>
   <body>
     <nav>
@@ -69,49 +70,357 @@
         <p>연결이 돌아오면 수업을 이어갈 수 있어요.</p>
         <button id="retry">다시 연결</button>
       </section>
-      <section id="editor" hidden>
-        <div class="top">
-          <div>
-            <small>SW MIRAE　 /　 STUDIO</small>
-            <h1>내 작품 만들기</h1>
+      <section id="editor" hidden aria-label="코딩 스튜디오">
+        <header class="projectbar">
+          <a class="studioBrand" href="../" aria-label="학원 홈"
+            ><b>S<i>W</i></b
+            ><span>스튜디오</span></a
+          >
+          <label class="nameField"
+            ><input aria-label="작품 이름" id="title" maxlength="30" placeholder="작품 이름" /><svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.85"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="m16 4 4 4 M4 20l5-1L21 7a2 2 0 0 0 0-3l-1-1a2 2 0 0 0-3 0L5 15z" /></svg
+          ></label>
+          <span id="state" role="status"></span>
+          <div class="actions">
+            <span class="endTime"
+              ><svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.85"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M22 12a10 10 0 1 0-20 0a10 10 0 1 0 20 0M12 6v6l4 2" /></svg
+              ><span id="until"></span
+            ></span>
+            <button id="save" disabled>
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.85"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M6 18a5 5 0 0 1-1-10A7 7 0 0 1 18 8a5 5 0 0 1 0 10 M12 12v10m-4-6 4-4 4 4" />
+              </svg>
+              저장
+            </button>
+            <button id="submit" class="primary" disabled>
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.85"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="m3 4 19 8-19 8 3-8zM6 12h16" />
+              </svg>
+              선생님께 제출
+            </button>
+            <button id="exit" class="iconButton" title="수업 나가기" aria-label="수업 나가기" hidden>
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.85"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M10 4H4v16h6M10 12h12m-5-5 5 5-5 5" />
+              </svg>
+            </button>
           </div>
-          <div class="row"><strong id="until"></strong><button id="exit" hidden>수업 나가기</button></div>
-        </div>
-        <p id="state"></p>
+        </header>
         <div class="workspace">
-          <section class="box">
-            <label for="title">작품 이름</label>
-            <input id="title" maxlength="30" />
-            <div class="row">
-              <label for="code">HTML · CSS</label><button id="undo" disabled>이전 코드</button
-              ><button id="run" class="dark">▶ 실행</button>
+          <section id="ai" class="pane" hidden aria-label="AI 대화">
+            <div class="paneHead">
+              <span class="starMark"
+                ><svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.85"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M10 3Q11 12 19 12Q11 13 10 21Q9 13 1 12Q9 11 10 3ZM19 2v6m-3-3h6" /></svg
+              ></span>
+              <h2>AI 채팅</h2>
+              <button id="clearChat" title="이 화면에서 대화 지우기">대화 지우기</button>
             </div>
-            <textarea spellcheck="false" id="code" maxlength="16000"></textarea>
-            <div class="row">
-              <button id="color">색 바꾸기</button><button id="add">질문 추가</button
-              ><button id="download">코드 받기</button>
+            <div id="feed">
+              <div class="intro">
+                <div class="buddy" aria-hidden="true"><span></span></div>
+                <h2>어떤 작품을 만들어 볼까?</h2>
+                <p id="hello">만들고 싶은 걸 말해 줘. 작품을 고치거나 코드가 어떻게 작동하는지 알려 줄게.</p>
+                <div id="suggestions">
+                  <button>
+                    <svg
+                      aria-hidden="true"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.85"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path
+                        d="M12 2a10 10 0 0 0 0 20c6 0-2-7 4-7 9 0 6-13-4-13M7 12h.5M9 7h.5M14 6h.5M18 10h.5"
+                      /></svg
+                    ><span>배경을 보라색 밤하늘로 바꿔 줘</span
+                    ><svg
+                      aria-hidden="true"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.85"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path d="M5 19 19 5M6 5h13v13" />
+                    </svg>
+                  </button>
+                  <button>
+                    <svg
+                      aria-hidden="true"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.85"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path d="M4 12h16M12 4v16" /></svg
+                    ><span>달에 관한 퀴즈를 추가해 줘</span
+                    ><svg
+                      aria-hidden="true"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.85"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path d="M5 19 19 5M6 5h13v13" />
+                    </svg>
+                  </button>
+                  <button>
+                    <svg
+                      aria-hidden="true"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.85"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path d="M9 21h6M9 17C9 14 5 13 5 9A7 7 0 0 1 19 9C19 13 15 14 15 17Z" /></svg
+                    ><span>정답을 펼치는 원리를 알려 줘</span
+                    ><svg
+                      aria-hidden="true"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.85"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path d="M5 19 19 5M6 5h13v13" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+              <div id="messages" role="log" aria-live="polite" aria-relevant="additions text"></div>
             </div>
-          </section>
-          <section class="box">
-            <strong>미리보기</strong>
-            <iframe title="작품 미리보기" sandbox=""></iframe>
-            <div id="ai" hidden>
-              <label for="prompt">AI에게 요청하기</label>
-              <p class="hint">
-                요청과 현재 코드가 OpenAI로 전송돼요. 이름, 학교, 사진, 연락처는 넣지 마세요. 답이 이상하면
-                선생님께 알려 주세요.
+            <div class="composerWrap">
+              <div class="composer">
+                <textarea
+                  rows="2"
+                  id="prompt"
+                  maxlength="280"
+                  aria-label="AI에게 메시지 보내기"
+                  placeholder="만들고 싶은 걸 입력해 봐"
+                ></textarea>
+                <div>
+                  <span class="shortcut">Shift + Enter로 줄바꿈</span
+                  ><button id="ask" class="primary" title="메시지 보내기" aria-label="메시지 보내기">
+                    <svg
+                      aria-hidden="true"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.85"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path d="M12 20V4M5 11l7-7 7 7" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+              <p>
+                요청과 현재 코드가 OpenAI에 전송돼요. 이름·학교·연락처는 넣지 말고 이상한 답은 선생님께 알려
+                주세요.
               </p>
-              <textarea maxlength="280" id="prompt" placeholder="카드를 밤하늘처럼 꾸며 줘"></textarea
-              ><button class="action" id="ask">수정안 받기</button>
             </div>
-            <div id="manual">직접 코딩 모드 · AI 연결 꺼짐</div>
-            <span>실명이나 연락처는 적지 마세요. 스크립트와 외부 파일은 실행되지 않아요.</span>
           </section>
-        </div>
-        <div class="row" id="submitbar">
-          <button id="save" disabled>개인 저장</button
-          ><button id="submit" class="action" disabled>선생님께 제출</button
-          ><span>제출 후 선생님이 확인한 작품만 전시돼요.</span>
+          <section id="canvas" class="pane" aria-label="작품">
+            <div class="paneHead">
+              <div class="switcher">
+                <button id="showPreview" aria-pressed="true">
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.85"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M2 12Q12 -3 22 12Q12 27 2 12ZM15 12a3 3 0 1 1-6 0a3 3 0 1 1 6 0" />
+                  </svg>
+                  미리보기</button
+                ><button id="showCode" aria-pressed="false">
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.85"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="m7 7-5 5 5 5M17 7l5 5-5 5M14 4l-4 16" />
+                  </svg>
+                  코드
+                </button>
+              </div>
+              <span class="canvasGap"></span>
+              <button id="undo" class="iconButton" title="되돌리기" aria-label="되돌리기" disabled>
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.85"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M9 5 3 11l6 6M3 11h12q6 0 6 6v2" />
+                </svg>
+              </button>
+              <button id="redo" class="iconButton" title="다시 실행" aria-label="다시 실행" disabled>
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.85"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M15 5l6 6-6 6M21 11H9q-6 0-6 6v2" />
+                </svg>
+              </button>
+              <span class="divider"></span>
+              <button
+                id="phone"
+                class="iconButton"
+                aria-pressed="false"
+                title="모바일 크기로 보기"
+                aria-label="모바일 크기로 보기"
+              >
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.85"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M6 2h12v20H6zM11 19h2" />
+                </svg>
+              </button>
+              <button id="run" class="iconButton" title="작품 다시 실행" aria-label="작품 다시 실행">
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.85"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M21 10A9 9 0 1 0 20 16M21 4v6h-6" />
+                </svg>
+              </button>
+              <button
+                id="expand"
+                class="iconButton"
+                aria-pressed="false"
+                title="크게 보기"
+                aria-label="크게 보기"
+              >
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.85"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M9 3H3v6M15 3h6v6M9 21H3v-6M15 21h6v-6" />
+                </svg>
+              </button>
+            </div>
+            <div class="stage">
+              <iframe title="작품 미리보기" sandbox=""></iframe>
+            </div>
+            <div class="source" hidden>
+              <div class="codebar">
+                <label for="code">HTML · CSS</label><button id="color">색 바꾸기</button
+                ><button id="add">질문 추가</button
+                ><button id="download" aria-label="코드 받기" title="코드 받기">
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.85"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M12 2v13m-5-5 5 5 5-5M3 15v5h18v-5" />
+                  </svg>
+                </button>
+              </div>
+              <textarea
+                aria-label="코드 편집"
+                maxlength="16000"
+                spellcheck="false"
+                autocapitalize="off"
+                id="code"
+              ></textarea>
+            </div>
+          </section>
         </div>
       </section>
       <section id="viewer" hidden>
@@ -170,6 +479,6 @@
       </section>
       <div id="notice" role="status" hidden></div>
     </main>
-    <script src="studio.js?v=class1"></script>
+    <script src="studio.js?v=chat1"></script>
   </body>
 </html>
