@@ -40,23 +40,26 @@ async function secretKey(env) {
   );
 }
 
+export async function hexSign(env, message) {
+  const signed = await crypto.subtle.sign('HMAC', await secretKey(env), enc.encode(message));
+  return Array.from(new Uint8Array(signed), (x) => x.toString(16).padStart(2, '0')).join('');
+}
+
 // The browser does the expensive PBKDF2 step using a fresh per-password salt.
 // A separate server-only key makes the D1 verifier unusable as a login proof.
-async function verifier(env, body, expected) {
+export async function verifier(env, body, expected, label = 'swmirae-admin/v1/') {
   check(
     validId(body.salt) && typeof body.proof === 'string' && /^[a-f0-9]{64}$/.test(body.proof),
     denied,
     400,
   );
-  const secret = await secretKey(env);
-  const message = enc.encode('swmirae-admin/v1/' + body.salt + '/' + body.proof);
+  const message = label + body.salt + '/' + body.proof;
   if (expected !== undefined) {
     check(typeof expected === 'string' && /^[a-f0-9]{64}$/.test(expected), denied, 401);
     const bytes = Uint8Array.from(expected.match(/../g), (pair) => parseInt(pair, 16));
-    return crypto.subtle.verify('HMAC', secret, bytes, message);
+    return crypto.subtle.verify('HMAC', await secretKey(env), bytes, enc.encode(message));
   }
-  const signed = await crypto.subtle.sign('HMAC', secret, message);
-  return Array.from(new Uint8Array(signed), (x) => x.toString(16).padStart(2, '0')).join('');
+  return hexSign(env, message);
 }
 
 const invitation = `SELECT a.nonce FROM admin_setup a
@@ -174,18 +177,25 @@ async function savePassword(env, db, write, version, keepLauncher) {
   return { ok: true };
 }
 
-async function authenticate(env, db, body, source, status = 401) {
-  const now = Date.now();
+// One home or phone line owns a whole IPv6 /64, so count it as one network, like one IPv4 address.
+function network(address) {
+  if (!address?.includes(':')) return address || 'local';
+  const [head, tail] = address.split('::').map((part) => part.split(':').filter(Boolean));
+  const groups = tail
+    ? [...head, ...Array(Math.max(0, 8 - head.length - tail.length)).fill('0'), ...tail]
+    : head;
+  return groups
+    .slice(0, 4)
+    .map((group) => parseInt(group, 16).toString(16))
+    .join(':');
+}
+
+export async function countAttempt(env, db, label, source) {
   // A failure at one network must not lock the only teacher out everywhere.
   // Use only Cloudflare's ingress address, never an address from the body.
   // The short-lived tag rotates with the window. No raw address is retained.
-  const window = Math.floor(now / attemptWindow);
-  const tag = await crypto.subtle.sign(
-    'HMAC',
-    await secretKey(env),
-    enc.encode('swmirae-admin/rate/v1/' + window + '/' + (source || 'local')),
-  );
-  const bucket = Array.from(new Uint8Array(tag), (x) => x.toString(16).padStart(2, '0')).join('');
+  const window = Math.floor(Date.now() / attemptWindow);
+  const bucket = await hexSign(env, label + window + '/' + network(source));
   const attempt = await db(
     `INSERT INTO admin_login_limits(bucket,attempts,ends) VALUES(?,1,?)
        ON CONFLICT(bucket) DO UPDATE SET attempts=attempts+1 WHERE attempts<?`,
@@ -194,6 +204,11 @@ async function authenticate(env, db, body, source, status = 401) {
     maxAttempts,
   ).run();
   check(attempt.meta.changes === 1, '시도가 많아요. 5분 후 다시 로그인해 주세요.', 429);
+  return bucket;
+}
+
+async function authenticate(env, db, body, source, status = 401) {
+  const bucket = await countAttempt(env, db, 'swmirae-admin/rate/v1/', source);
   const row = await db('SELECT salt,verifier,version FROM admin_password WHERE singleton=1').first();
   check(row && row.salt === body.salt && (await verifier(env, body, row.verifier)), denied, status);
   return { row, bucket };

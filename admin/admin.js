@@ -24,6 +24,13 @@
   const savePassword = $('savePassword');
   const loginMessage = $('loginMessage');
   const securityMessage = $('securityMessage');
+  const accountForm = $('accountForm');
+  const accountSeat = $('accountSeat');
+  const accountPassword = $('accountPassword');
+  const accountRepeat = $('accountRepeat');
+  const accountSave = $('accountSave');
+  const accountMessage = $('accountMessage');
+  let accounts = [];
   let grant,
     timeout,
     activePage,
@@ -75,6 +82,7 @@
     clearTimeout(timeout);
     firstForm.reset();
     passwordForm.reset();
+    accountForm.reset();
     currentPassword.value = '';
     key = currentCode = '';
     session = grant = null;
@@ -221,6 +229,85 @@
     }
   };
 
+  // ID and password for each teacher's own studio seat.
+  const accountName = (account) => account.name || '이동욱 강사';
+  const chosenAccount = () => accounts.find((account) => account.seat === accountSeat.value);
+  function showAccount() {
+    const account = chosenAccount();
+    $('accountId').value = account?.login ?? '';
+    accountPassword.value = accountRepeat.value = '';
+    $('accountState').textContent = account?.login
+      ? '지금 아이디: ' + account.login + ' (' + koreanDate(account.changedAt) + '에 정함)'
+      : '아직 아이디가 없어요.';
+    accountSave.textContent = account?.login ? '아이디·비밀번호 바꾸기' : '아이디 만들기';
+    accountSave.disabled = !account;
+  }
+  async function showAccounts() {
+    const chosen = accountSeat.value;
+    const list = (await api('accounts')).accounts;
+    if (leaving) return;
+    accounts = list;
+    accountSeat.replaceChildren(
+      ...accounts.map((account) => {
+        const option = el('option', accountName(account));
+        option.value = account.seat;
+        return option;
+      }),
+    );
+    if (accounts.some((account) => account.seat === chosen)) accountSeat.value = chosen;
+    showAccount();
+  }
+  accountSeat.onchange = () => {
+    tell(accountMessage, '');
+    showAccount();
+  };
+  accountForm.onsubmit = async (event) => {
+    event.preventDefault();
+    const account = chosenAccount();
+    if (!account || leaving || accountSave.disabled) return;
+    const id = $('accountId').value.trim();
+    if (!id) {
+      tell(accountMessage, '아이디를 입력해 주세요.', true);
+      return $('accountId').focus();
+    }
+    if (!matchingPasswords(accountPassword, accountRepeat, accountMessage)) return;
+    const name = accountName(account);
+    if (
+      account.login &&
+      !confirm(name + ' 아이디와 비밀번호를 바꿀까요? 이전 비밀번호로 열어 둔 작업실은 닫혀요.')
+    )
+      return;
+    const fields = [...accountForm.elements];
+    for (const field of fields) field.disabled = true;
+    tell(accountMessage, '저장하고 있어요.');
+    try {
+      const proof = await passwordFields(accountPassword.value, true, practiceLabel);
+      if (leaving) return;
+      const saved = await api('save-account', {
+        seat: account.seat,
+        changedAt: account.changedAt,
+        id,
+        ...proof,
+      });
+      if (leaving) return;
+      tell(
+        accountMessage,
+        '저장했어요. 아이디: ' +
+          saved.id +
+          ' · ' +
+          location.host +
+          '/studio/ 에서 「선생님 로그인」을 누르고 들어가면 돼요.',
+      );
+      await showAccounts().catch(() => {});
+    } catch (e) {
+      if (leaving) return;
+      tell(accountMessage, reason(e), true);
+      if (e.status === 409) await showAccounts().catch(() => {});
+    } finally {
+      for (const field of fields) field.disabled = false;
+    }
+  };
+
   function usagePanel(rows) {
     const metrics = $('aiStats'),
       models = $('aiModels');
@@ -352,7 +439,10 @@
   function moveTo(panel) {
     maskIssuedCodes();
     activePage = panel;
-    if (panel !== 'security') passwordForm.reset();
+    if (panel !== 'security') {
+      passwordForm.reset();
+      accountForm.reset();
+    }
     for (const page of document.querySelectorAll('[data-page]')) page.hidden = page.dataset.page !== panel;
     for (const button of document.querySelectorAll('.adminNav [data-panel]')) {
       if (button.dataset.panel === panel) button.setAttribute('aria-current', 'page');
@@ -374,7 +464,8 @@
       else if (panel === 'ai') await overview();
       else if (panel === 'security') {
         tell(securityMessage, '');
-        await settings();
+        tell(accountMessage, '');
+        await Promise.all([settings(), showAccounts()]);
       }
     } catch (e) {
       if (!leaving && activePage === panel) notice(reason(e));
