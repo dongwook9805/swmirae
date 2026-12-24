@@ -21,6 +21,12 @@ function updateClasses(classes) {
   filter.value = rosterFilter;
   if (!filter.value) filter.add(new Option('선택한 반 · 0명', rosterFilter, true, true));
 }
+function maskIssuedCodes() {
+  for (const row of $('codes').querySelectorAll('.codeRow')) {
+    row.querySelector('code').textContent = '••••••••';
+    row.querySelector('.revealCode').textContent = '보기';
+  }
+}
 function showIssuedCodes(seats) {
   const codes = $('codes');
   codes.replaceChildren(el('strong', '개인 코드 · 이 화면에서 한 번만 확인할 수 있어요'));
@@ -38,21 +44,37 @@ function showIssuedCodes(seats) {
       profile ? managementNumber(profile) + ' · ' + profile.nickname : '자리 ' + id.slice(0, 6),
     );
     label.id = 'issued-' + id;
-    row.append(label, el('code', code));
+    const text = el('code', '••••••••');
+    const reveal = el('button', '보기');
+    reveal.className = 'revealCode';
+    reveal.type = 'button';
+    reveal.onclick = () => {
+      const hidden = text.textContent !== code;
+      maskIssuedCodes();
+      if (hidden) {
+        text.textContent = code;
+        reveal.textContent = '가리기';
+      }
+    };
+    row.append(label, text, reveal);
     action(row, '복사', async () => {
+      maskIssuedCodes();
       await navigator.clipboard.writeText(code);
       notice('개인 코드 하나를 복사했어요.');
     });
     row.lastElementChild.className = 'copyCode';
     codes.append(row);
   }
-  action(codes, '코드 가리기', () => codes.replaceChildren());
+  action(codes, '코드 목록 닫기', () => {
+    if (confirm('개인 코드를 모두 전달했나요? 닫으면 다시 볼 수 없어요.')) codes.replaceChildren();
+  });
   codes.lastElementChild.id = 'hideCodes';
   codes.scrollIntoView({ block: 'nearest' });
 }
 const rosterDialog = $('rosterDialog');
 let editing;
 function rosterForm(row) {
+  maskIssuedCodes();
   editing = row ? { id: row.id, profile: row.profile } : null;
   const profile = row?.profile;
   const selected = rosterFilter.startsWith('[') ? JSON.parse(rosterFilter) : [];
@@ -89,6 +111,7 @@ function setupRoster() {
   const error = $('rosterError');
   $('open').onclick = () => rosterForm();
   $('classFilter').onchange = async () => {
+    maskIssuedCodes();
     rosterFilter = $('classFilter').value;
     $('list').replaceChildren();
     try {

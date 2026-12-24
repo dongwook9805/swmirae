@@ -760,7 +760,7 @@ async function handle(req, env, path) {
       '강사실에서 다시 로그인해 주세요.',
       403,
     );
-    return adminAction(env, db, path, await req.json(), auth?.[2]);
+    return adminAction(env, db, path, await req.json(), auth?.[2], req.headers.get('CF-Connecting-IP'));
   }
   const device = auth?.[1] === 'Device';
   if (device || enrollment) check(req.headers.get('Origin') === site, deviceDenied, 401);

@@ -161,8 +161,7 @@
       return;
     }
     const { passwordSet, changedAt } = grant;
-    if (passwordSet && !confirm('비밀번호를 변경할까요? 이전 비밀번호로 로그인한 모든 세션이 종료돼요.'))
-      return;
+    if (passwordSet && !confirm('비밀번호를 변경할까요? 현재 창 외의 모든 강사실 세션이 종료돼요.')) return;
     savePassword.disabled = newPassword.disabled = repeatPassword.disabled = true;
     tell(securityMessage, '비밀번호를 저장하고 있어요.');
     try {
@@ -319,6 +318,7 @@
   };
 
   function moveTo(panel) {
+    maskIssuedCodes();
     activePage = panel;
     if (panel !== 'security') newPassword.value = repeatPassword.value = '';
     for (const page of document.querySelectorAll('[data-page]')) page.hidden = page.dataset.page !== panel;
@@ -403,7 +403,9 @@
 
   // Re-check suspended tabs and revoke access after expiry even if the
   // browser delayed its timer while the Mac was asleep.
+  window.addEventListener('blur', maskIssuedCodes);
   document.addEventListener('visibilitychange', () => {
+    maskIssuedCodes();
     if (!key || leaving || !grant) return;
     if (document.hidden) {
       $('classCode').hidden = true;

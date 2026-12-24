@@ -25,6 +25,21 @@ export async function teacherGrant(db, hash) {
   return grant;
 }
 
+async function secretKey(env) {
+  check(
+    typeof env.ADMIN_PEPPER === 'string' && env.ADMIN_PEPPER.length >= 32,
+    '비밀번호 로그인을 준비 중이에요.',
+    503,
+  );
+  return crypto.subtle.importKey(
+    'raw',
+    enc.encode(env.ADMIN_PEPPER),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign', 'verify'],
+  );
+}
+
 // The browser does the expensive PBKDF2 step using a fresh per-password salt.
 // A separate server-only key makes the D1 verifier unusable as a login proof.
 async function verifier(env, body, expected) {
@@ -33,18 +48,7 @@ async function verifier(env, body, expected) {
     denied,
     400,
   );
-  check(
-    typeof env.ADMIN_PEPPER === 'string' && env.ADMIN_PEPPER.length >= 32,
-    '비밀번호 로그인을 준비 중이에요.',
-    503,
-  );
-  const secret = await crypto.subtle.importKey(
-    'raw',
-    enc.encode(env.ADMIN_PEPPER),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign', 'verify'],
-  );
+  const secret = await secretKey(env);
   const message = enc.encode('swmirae-admin/v1/' + body.salt + '/' + body.proof);
   if (expected !== undefined) {
     check(typeof expected === 'string' && /^[a-f0-9]{64}$/.test(expected), denied, 401);
@@ -91,6 +95,11 @@ async function changePassword(env, db, body, hash) {
         );
   const [result] = await env.DB.batch([
     write,
+    db(
+      'DELETE FROM teachers WHERE hash<>? AND EXISTS(SELECT 1 FROM admin_password WHERE version=?)',
+      hash,
+      version,
+    ),
     db('DELETE FROM admin_sessions WHERE EXISTS(SELECT 1 FROM admin_password WHERE version=?)', version),
     db('DELETE FROM admin_login_limits WHERE EXISTS(SELECT 1 FROM admin_password WHERE version=?)', version),
   ]);
@@ -98,21 +107,23 @@ async function changePassword(env, db, body, hash) {
   return { ok: true };
 }
 
-async function login(env, db, body) {
+async function login(env, db, body, source) {
   const now = Date.now();
-  // Reserve a slot atomically before checking the credential. The single
-  // account has a fixed window shared across callers. The Mac recovery path
-  // is separate, even when password sign-in is temporarily throttled.
+  // A failure at one network must not lock the only teacher out everywhere.
+  // Use only Cloudflare's ingress address, never an address from the body.
+  // The short-lived tag rotates with the window. No raw address is retained.
+  const window = Math.floor(now / attemptWindow);
+  const tag = await crypto.subtle.sign(
+    'HMAC',
+    await secretKey(env),
+    enc.encode('swmirae-admin/rate/v1/' + window + '/' + (source || 'local')),
+  );
+  const bucket = Array.from(new Uint8Array(tag), (x) => x.toString(16).padStart(2, '0')).join('');
   const attempt = await db(
-    `INSERT INTO admin_login_limits(singleton,attempts,ends) VALUES(1,1,?)
-     ON CONFLICT(singleton) DO UPDATE SET
-       attempts=CASE WHEN ends<=? THEN 1 ELSE attempts+1 END,
-       ends=CASE WHEN ends<=? THEN excluded.ends ELSE ends END
-     WHERE ends<=? OR attempts<?`,
-    now + attemptWindow,
-    now,
-    now,
-    now,
+    `INSERT INTO admin_login_limits(bucket,attempts,ends) VALUES(?,1,?)
+       ON CONFLICT(bucket) DO UPDATE SET attempts=attempts+1 WHERE attempts<?`,
+    bucket,
+    (window + 1) * attemptWindow,
     maxAttempts,
   ).run();
   check(attempt.meta.changes === 1, '시도가 많아요. 5분 후 다시 로그인해 주세요.', 429);
@@ -130,19 +141,23 @@ async function login(env, db, body) {
       expires,
       row.version,
     ),
-    db('DELETE FROM admin_login_limits WHERE EXISTS(SELECT 1 FROM admin_sessions WHERE hash=?)', hash),
+    db(
+      'DELETE FROM admin_login_limits WHERE bucket=? AND EXISTS(SELECT 1 FROM admin_sessions WHERE hash=?)',
+      bucket,
+      hash,
+    ),
   ]);
   check(created.meta.changes === 1, denied, 401);
   return { token: key, expires };
 }
 
-export async function adminAction(env, db, path, body, key) {
+export async function adminAction(env, db, path, body, key, source) {
   check(body && typeof body === 'object' && !Array.isArray(body));
   if (path === 'admin-salt') {
     const row = await db('SELECT salt FROM admin_password WHERE singleton=1').first();
     return { salt: row?.salt ?? token() };
   }
-  if (path === 'admin-login') return login(env, db, body);
+  if (path === 'admin-login') return login(env, db, body, source);
   check(validId(key), required, 401);
   const hash = await digest(key);
   const grant = await teacherGrant(db, hash);

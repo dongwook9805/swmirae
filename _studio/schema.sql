@@ -141,7 +141,7 @@ CREATE TABLE IF NOT EXISTS admin_sessions (
 );
 CREATE INDEX IF NOT EXISTS admin_session_expiry ON admin_sessions(expires);
 CREATE TABLE IF NOT EXISTS admin_login_limits (
-  singleton INTEGER PRIMARY KEY CHECK(singleton=1),
+  bucket TEXT PRIMARY KEY NOT NULL,
   attempts INTEGER NOT NULL,
   ends INTEGER NOT NULL
 );
