@@ -100,6 +100,16 @@ CREATE VIEW IF NOT EXISTS studio_works AS
   UNION ALL
   SELECT id,seat,initial_title,draft,pending,version,published,published_at,updated FROM extra_works;
 
+-- What the student and the AI decided for one work: interests, topic, three features and weekly tasks.
+-- done has one bit per task, three per week. Clearing the chat also clears the interests.
+CREATE TABLE IF NOT EXISTS work_plan (
+  seat TEXT NOT NULL REFERENCES seats(id) ON DELETE CASCADE,
+  work TEXT NOT NULL,
+  plan TEXT NOT NULL,
+  done INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY(seat,work)
+);
+
 -- Changing the publication state invalidates requests queued in other tabs.
 -- A teacher takedown also requires a new review before the next public update.
 CREATE TABLE IF NOT EXISTS publication_state (

@@ -132,7 +132,8 @@ test('6 seats, draft isolation, review snapshots, cost gates and removal', async
     assert.equal(calls, 0);
     for (let i = 0; i < 15; i++)
       assert.equal((await call('ai', seats[1].code, { ...d, prompt: 'test' })).code, d.code);
-    assert.equal(calls, 45);
+    // One check and one answer each. An answer that repeats the checked work is not checked again.
+    assert.equal(calls, 30);
     const request = { ...d, prompt: 'test' };
     const generate = globalThis.fetch;
     const chat = { ...request, chat: true, history: 'not sent' };
@@ -164,7 +165,7 @@ test('6 seats, draft isolation, review snapshots, cost gates and removal', async
     assert.equal(moderation.at(-1), answer.reply);
     output = JSON.stringify(edited);
     assert.deepEqual(await call('ai', seats[1].code, chat), edited);
-    assert.equal(moderation.at(-1), edited.reply + '\n' + edited.code);
+    assert.equal(moderation.at(-1), edited.reply + '\n우주');
     rejectOutput = true;
     await call('ai', seats[1].code, chat, 400);
     for (output of ['bad json', JSON.stringify({ reply: 'hi' }), JSON.stringify({ ...edited, code: 42 })])
@@ -192,7 +193,7 @@ test('6 seats, draft isolation, review snapshots, cost gates and removal', async
     await call('stop', admin, { ends: (await call('desk', admin)).session.ends });
     unblock();
     await inflight;
-    assert.equal(calls, 46);
+    assert.equal(calls, 31);
     assert.equal(db.prepare('SELECT count(*) AS n FROM generations').get().n, 0);
     lesson = (await call('start', admin, { ai: true, verified: true })).lesson;
     db.exec('UPDATE lesson SET ends=0');
