@@ -35,7 +35,7 @@ async function api(path, data = {}, credential = key) {
           signal:
             path === 'status'
               ? AbortSignal.timeout(7000)
-              : path === 'save' || path === 'submit' || path === 'test-week'
+              : path === 'save' || path === 'submit' || path === 'test-week' || path === 'load'
                 ? AbortSignal.timeout(12000)
                 : undefined,
           headers: { Authorization: 'Bearer ' + credential, 'Content-Type': 'application/json' },
@@ -418,6 +418,8 @@ function start() {
   // All writes for this tab share a queue. A delayed response can only acknowledge
   // its own snapshot. Edits made while it was in flight stay dirty.
   let revision = null,
+    uncertain = null,
+    endsAt = 0,
     writing,
     saveTimer,
     retryCount = 0,
@@ -445,7 +447,7 @@ function start() {
     if (!dirty() && !writing) return state(revision ? '저장됨' : '자동 저장 켜짐');
     if (!code.value.trim()) return state('빈 작품 · 미저장');
     state('저장 대기 중');
-    if (delay === 0) auto();
+    if (delay === 0 || endsAt - Date.now() <= 10000) auto();
     else saveTimer = setTimeout(auto, delay);
   }
   function auto() {
@@ -469,6 +471,25 @@ function start() {
     const submitted = cmd === 'submit';
     state(submitted ? '제출 중…' : '저장 중…');
     try {
+      // The server may have committed a write even when we never saw the response.
+      // Adopt its revision only if it matches our own attempt, never another tab's edits.
+      if (uncertain) {
+        const current = await api('load');
+        if (!lesson) return;
+        const ours =
+          current.draft?.code === uncertain.code.trim() && current.draft?.title === uncertain.title.trim();
+        if (current.week !== week || (current.revision !== revision && !ours))
+          throw Object.assign(
+            Error('다른 창에서 작품이나 주차가 바뀌었어요. 지금 코드를 내려받은 뒤 다시 입장해 주세요.'),
+            { status: 409 },
+          );
+        revision = current.revision;
+        versions = current.history;
+        saved = current.draft
+          ? JSON.stringify(current.draft)
+          : JSON.stringify({ title: '새 작품', code: '' });
+        uncertain = null;
+      }
       const result = await api(cmd, { ...data, revision, expectedWeek: week });
       if (!lesson) return;
       revision = result.revision;
@@ -493,6 +514,7 @@ function start() {
         state('저장 충돌', 'error');
         notice(conflict);
       } else if (!e.status || e.status >= 500 || e.status === 429) {
+        uncertain ??= data;
         const retry = !previewOnly && dirty() && !!code.value.trim();
         state(retry ? '저장 재시도 중' : submitted ? '제출 미확인' : '저장 미확인', 'error');
         if (!automatic)
@@ -519,7 +541,7 @@ function start() {
     return !writing && !dirty();
   }
   function dirty() {
-    return saved !== JSON.stringify(project());
+    return !!uncertain || saved !== JSON.stringify(project());
   }
   saved = JSON.stringify(project());
   window.onbeforeunload = (e) => {
@@ -585,10 +607,11 @@ function start() {
     $('practiceBadge').hidden = !practice;
     $('submit').hidden = practice;
     $('until').textContent = time(s.ends) + (practice ? ' 테스트 종료' : ' 수업 종료');
+    endsAt = s.ends;
     const left = s.ends - Date.now();
     if (left > 300000)
       setTimeout(() => notice('수업이 5분 후에 끝나요. 저장 상태를 확인해 주세요.'), left - 300000);
-    if (left > 5000) setTimeout(saveOnHide, left - 5000);
+    if (left > 10000) setTimeout(saveOnHide, left - 10000);
     if (left > 0) setTimeout(lock, left);
     let checking = false;
     function pause() {
