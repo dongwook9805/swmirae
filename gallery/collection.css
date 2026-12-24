@@ -1,0 +1,200 @@
+[hidden] {
+  display: none !important;
+}
+.gallery-intro {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+.gallery-intro .action {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+main section {
+  margin-top: clamp(28px, 4vw, 48px);
+}
+.card h3 {
+  margin: 0;
+  font-size: 24px;
+  letter-spacing: -0.04em;
+  overflow-wrap: anywhere;
+}
+#collectionToggle {
+  width: 100%;
+  display: grid;
+  position: relative;
+  grid-template-columns: 42% 58%;
+  grid-template-rows: auto auto;
+  align-items: center;
+  gap: 30px 0;
+  padding: clamp(30px, 4.6vw, 59px);
+  text-align: left;
+  border-radius: 28px;
+  color: #102653;
+  overflow: hidden;
+  scroll-margin-top: 18px;
+  background: linear-gradient(115deg, #edf3ff 5%, #e1edff 54%, #c5dafd);
+  border: 1px solid #c4d8fc;
+}
+#collectionToggle::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(#527abd44 1.2px, transparent 1.2px);
+  background-size: 19px 19px;
+  mask-image: linear-gradient(90deg, transparent 28%, #000 70%);
+}
+#collectionToggle:hover {
+  filter: none;
+  border-color: #719fed;
+}
+.album {
+  display: grid;
+  gap: 9px;
+}
+.album-label,
+.album-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  letter-spacing: -0.025em;
+  font-size: 16px;
+  color: #2254bc;
+}
+#author {
+  font-size: clamp(36px, 4.4vw, 56px);
+  font-weight: 850;
+  line-height: 1.25;
+  letter-spacing: -0.06em;
+}
+#fields {
+  color: #435b7e;
+  letter-spacing: -0.035em;
+  font-size: clamp(14px, 1.4vw, 17px);
+  font-weight: 500;
+}
+.album-action {
+  justify-self: start;
+  padding: 13px 20px;
+  background: #142d5b;
+  color: white;
+  border-radius: 14px;
+  gap: 16px;
+}
+#collectionToggle:hover .album-action {
+  background: #2259d1;
+}
+.album-art {
+  grid-column: 2;
+  grid-row: 1/3;
+  position: relative;
+  width: 100%;
+  align-self: center;
+  aspect-ratio: 2.2;
+}
+.album-art img {
+  position: absolute;
+  border-radius: 7% / 10%;
+  border: clamp(4px, 0.55vw, 7px) solid white;
+  box-shadow:
+    0 10px 24px #214a9424,
+    0 1px 3px #19387118;
+  width: 51%;
+  transition: translate 0.25s ease;
+}
+.album-art img:first-child {
+  left: 0;
+  top: 6%;
+  transform: rotate(-11deg);
+}
+.album-art img:nth-child(2) {
+  left: 24%;
+  bottom: 0;
+  transform: rotate(3deg);
+  width: 56%;
+}
+.album-art img:last-child {
+  right: -1%;
+  top: 10%;
+  width: 33%;
+  aspect-ratio: 1.1;
+  object-fit: cover;
+  transform: rotate(11deg);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  #collectionToggle:hover .album-art img:nth-child(2) {
+    translate: 0 -7px;
+  }
+}
+#collectionToggle[aria-expanded='true'] {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 20px 26px;
+  border-radius: 20px;
+}
+#collectionToggle[aria-expanded='true'] :is(.album-art, #fields) {
+  display: none;
+}
+#collectionToggle[aria-expanded='true'] #author {
+  font-size: 30px;
+}
+#collectionToggle[aria-expanded='true'] .album {
+  gap: 3px;
+}
+#collectionToggle[aria-expanded='true'] .album-action svg {
+  transform: rotate(180deg);
+}
+@media (max-width: 760px) {
+  #collectionToggle {
+    grid-template-columns: 1fr;
+    padding: 25px;
+    gap: 18px;
+    border-radius: 22px;
+  }
+  .album-art {
+    grid-row: 1;
+    grid-column: 1;
+    width: min(94%, 385px);
+    justify-self: center;
+    margin: 8px 0;
+  }
+  .album {
+    gap: 5px;
+  }
+  .album-label {
+    font-size: 14px;
+  }
+  .album-action {
+    font-size: 15px;
+    justify-content: center;
+  }
+  #collectionToggle[aria-expanded='false'] .album-action {
+    width: 100%;
+  }
+  #collectionToggle[aria-expanded='true'] {
+    padding: 14px 16px;
+  }
+  #collectionToggle[aria-expanded='true'] #author {
+    font-size: 23px;
+  }
+  #collectionToggle[aria-expanded='true'] .album-action {
+    padding: 9px 12px;
+    gap: 4px;
+    font-size: 14px;
+  }
+  #collectionToggle::before {
+    mask-image: linear-gradient(#000, transparent 78%);
+  }
+  .gallery-intro .action {
+    font-size: 15px;
+  }
+  #fields {
+    white-space: normal;
+    word-spacing: -0.15em;
+  }
+}

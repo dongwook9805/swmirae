@@ -5,58 +5,135 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>작품 전시관 | SW미래영재컴퓨터학원</title>
     <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="collection.css?v=1" />
   </head>
   <body>
     <nav>
       <a href="../"
         ><strong>S<i>W</i></strong> 미래영재컴퓨터학원</a
-      ><a href="../">학원 홈 ↗</a>
+      >
+      <a href="../">학원 홈 ↗</a>
     </nav>
     <main>
-      <small>SW MIRAE　/　GALLERY</small>
-      <h1>작품 전시관</h1>
-      <p>작품을 열고 직접 연주하고, 그리고, 실험해 보세요.</p>
-      <p style="margin-top: 14px"><a class="action" href="../studio/">코딩 스튜디오 열기 →</a></p>
-      <section id="students" hidden style="margin-top: 40px">
+      <header class="gallery-intro">
+        <div>
+          <small>SW MIRAE　/　GALLERY</small>
+          <h1>작품 전시관</h1>
+          <p>작품을 열고 직접 연주하고, 그리고, 실험해 보세요.</p>
+        </div>
+        <a class="action" href="../studio/">코딩 스튜디오 열기 <span aria-hidden="true">→</span></a>
+      </header>
+      <section id="students" hidden>
         <h2>학생 작품</h2>
         <div class="grid"></div>
       </section>
-      <h2 id="instructors" hidden style="margin-top: 40px">강사 작품</h2>
-      <div class="filters" aria-label="작품 분야" role="group"></div>
-      <div class="grid"></div>
+      <section id="instructors" aria-labelledby="author">
+        <h2>
+          <button id="collectionToggle" aria-expanded="false" aria-controls="instructorWorks" type="button">
+            <span class="album">
+              <span class="album-label">
+                <svg
+                  width="21"
+                  height="21"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.9"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M2 18V6a2 2 0 0 1 2-2h5l3 3h7a2 2 0 0 1 2 2v2M2 18l2.5-7H23l-2.7 8.2a1.2 1.2 0 0 1-1.2.8H4a2 2 0 0 1-2-2Z"
+                  />
+                </svg>
+                강사 작품 모음
+              </span>
+              <span id="author"></span>
+              <span id="fields"></span>
+            </span>
+            <span class="album-art" aria-hidden="true">
+              <img src="previews/land.webp" alt="" />
+              <img src="previews/solar.webp" alt="" />
+              <img src="previews/pixel.webp" alt="" />
+            </span>
+            <span class="album-action">
+              <span id="toggleText"></span>
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 20 20"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="m5 8 5 5 5-5" />
+              </svg>
+            </span>
+          </button>
+        </h2>
+        <div id="instructorWorks" hidden>
+          <div class="filters" aria-label="강사 작품 분야" role="group"></div>
+          <div class="grid"></div>
+        </div>
+      </section>
       <noscript>작품을 보려면 자바스크립트를 켜 주세요.</noscript>
-      <template id="entry"
-        ><a class="card"
-          ><img alt="" loading="lazy" />
+      <template id="entry">
+        <a class="card">
+          <img alt="" loading="lazy" />
           <div class="copy">
             <small></small>
-            <h2></h2>
+            <h3></h3>
             <p></p>
             <div class="line"><span class="credit"></span><b>열어 보기 →</b></div>
-          </div></a
-        ></template
-      >
+          </div>
+        </a>
+      </template>
       <script src="catalog.js"></script>
       <script>
-        const filters = document.querySelector('.filters'),
-          grid = document.querySelector('main > .grid');
+        const toggle = document.getElementById('collectionToggle');
+        const collection = document.getElementById('instructorWorks');
+        const filters = collection.querySelector('.filters');
+        const grid = collection.querySelector('.grid');
+        const fields = ['디자인', '음악', '과학', '수학·공학'];
+        const categories = ['전체', ...fields];
+        document.getElementById('author').textContent = works[0].author;
+        document.getElementById('fields').textContent = fields.join('　·　');
         for (const item of works) {
           const card = document.querySelector('#entry').content.firstElementChild.cloneNode(true);
           card.href = item.url;
-          if (grid.children.length < 3) card.querySelector('img').loading = 'eager';
           card.querySelector('img').src = item.image;
           card.querySelector('small').textContent = item.category;
-          card.querySelector('h2').textContent = item.title;
+          card.querySelector('h3').textContent = item.title;
           card.querySelector('p').textContent = item.description;
           card.querySelector('.credit').textContent = item.author;
           grid.append(card);
         }
-        const categories = ['전체', '디자인', '음악', '과학', '수학·공학'];
-        function filter() {
-          const category = categories.find((c) => encodeURIComponent(c) === location.hash.slice(1)) || '전체';
+        // Preserve links to the original category filters and to each individual project.
+        function renderCollection() {
+          const hash = location.hash.slice(1);
+          const selected = categories.find((c) => encodeURIComponent(c) === hash);
+          const expanded = hash === 'instructors' || !!selected;
+          const category = selected || '전체';
+          collection.hidden = !expanded;
+          toggle.setAttribute('aria-expanded', String(expanded));
+          document.getElementById('toggleText').textContent = expanded
+            ? '작품 접기'
+            : '작품 ' + works.length + '개 보기';
           for (const b of filters.children) b.setAttribute('aria-pressed', b.dataset.category === category);
           works.forEach((w, i) => (grid.children[i].hidden = category !== '전체' && category !== w.category));
         }
+        toggle.onclick = () => {
+          history.replaceState(
+            null,
+            '',
+            location.pathname + location.search + (collection.hidden ? '#instructors' : ''),
+          );
+          renderCollection();
+          if (toggle.getBoundingClientRect().top < 0) toggle.scrollIntoView({ block: 'start' });
+        };
         for (const category of categories) {
           const b = document.createElement('button');
           b.dataset.category = category;
@@ -64,23 +141,24 @@
             category + ' ' + works.filter((w) => category === '전체' || w.category === category).length;
           b.onclick = () => {
             history.replaceState(null, '', '#' + encodeURIComponent(category));
-            filter();
+            renderCollection();
           };
           filters.append(b);
         }
-        filter();
+        window.addEventListener('hashchange', renderCollection);
+        renderCollection();
         fetch('https://swmirae-studio.donguk9805.workers.dev/api/gallery', { cache: 'no-store' })
           .then((r) => r.json())
           .then(({ items }) => {
             if (!items?.length) return;
             const students = document.getElementById('students');
-            students.hidden = document.getElementById('instructors').hidden = false;
+            students.hidden = false;
             for (const [i, entry] of items.entries()) {
               const card = document.createElement('a');
               card.className = 'card copy';
               card.href = '../studio/?view=' + encodeURIComponent(entry.id);
               card.style.background = ['#dbecff', '#ffecc3', '#dff7ed'][i % 3];
-              const title = document.createElement('h2');
+              const title = document.createElement('h3');
               title.textContent = entry.title;
               const label = document.createElement('small');
               label.textContent = 'STUDENT　/　작품 열기 ↗';
