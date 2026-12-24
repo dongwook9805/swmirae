@@ -109,7 +109,7 @@
         </a>
       </template>
       <script src="catalog.js"></script>
-      <script src="portfolio.js?v=portfolio1"></script>
+      <script src="portfolio.js?v=author1"></script>
       <script>
         const toggle = document.getElementById('collectionToggle');
         const collection = document.getElementById('instructorWorks');
@@ -260,6 +260,8 @@
           syncCreators(profiles);
           syncCards(grid, instructors, works[0].author);
           liveCount = instructors.length;
+          const authors = [works[0].author, ...instructors.map((work) => work.author || works[0].author)];
+          document.getElementById('author').textContent = [...new Set(authors)].join(' · ');
           if (liveCount) {
             studioButton.textContent = '스튜디오 ' + liveCount;
             if (!studioButton.isConnected) filters.append(studioButton);

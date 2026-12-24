@@ -47,6 +47,11 @@ CREATE TABLE IF NOT EXISTS practice_devices (
   public_key TEXT PRIMARY KEY NOT NULL CHECK(length(public_key)=130),
   seat TEXT NOT NULL REFERENCES practice(seat) ON DELETE CASCADE
 );
+-- The name on a teacher's public works. Without a row the gallery keeps its default credit.
+CREATE TABLE IF NOT EXISTS practice_names (
+  seat TEXT PRIMARY KEY REFERENCES practice(seat) ON DELETE CASCADE,
+  name TEXT NOT NULL CHECK(length(name) BETWEEN 1 AND 20)
+);
 CREATE TABLE IF NOT EXISTS practice_sessions (
   nonce TEXT PRIMARY KEY NOT NULL,
   public_key TEXT NOT NULL REFERENCES practice_devices(public_key) ON DELETE CASCADE,

@@ -1424,6 +1424,58 @@ test('practice and registered browsers maintain an instructor gallery separate f
   assert.deepEqual((await call('gallery')).instructors, [{ id: teacher.workId, title: 'lesson' }]);
 });
 
+test('each teacher has a private library and is credited by name when one is set', async (t) => {
+  const { db, use, call, id, browser } = await deviceFixture(t);
+  const other = token();
+  db.prepare('INSERT INTO seats(id,hash,expires,updated) VALUES(?,?,?,?)').run(
+    other,
+    digest(token()),
+    now() + 86400000,
+    now(),
+  );
+  db.prepare('INSERT INTO practice(seat,week,ends) VALUES(?,1,0)').run(other);
+  db.prepare('INSERT INTO practice_names VALUES(?,?)').run(other, '원장 선생님');
+  const mine = await (await browser()).login();
+  const linked = await browser(false);
+  db.prepare('INSERT INTO practice_devices(public_key,seat) VALUES(?,?)').run(linked.publicKey, other);
+  const theirs = await linked.login();
+  const [a, b] = [await use('load', mine), await use('load', theirs)];
+  assert.deepEqual([a.workId, a.author, b.workId, b.author], [id, undefined, other, '원장 선생님']);
+  await use('load', theirs, { workId: id }, 404);
+  await use('save', mine, { ...draft('wrong'), workId: other }, 404);
+  await use('save', mine, manualSave(a, 'one'));
+  await use('save', theirs, manualSave(b, 'two'));
+  const { instructors, items } = await call('gallery');
+  assert.deepEqual(items, []);
+  assert.deepEqual(
+    instructors.sort((x, y) => x.title.localeCompare(y.title)),
+    [
+      { id, title: 'one' },
+      { id: other, title: 'two', author: '원장 선생님' },
+    ],
+  );
+  assert.deepEqual(await call('view/' + id), { ...draft('one'), instructor: true });
+  assert.deepEqual(await call('view/' + other), {
+    ...draft('two'),
+    instructor: true,
+    author: '원장 선생님',
+  });
+  db.prepare('DELETE FROM seats WHERE id=?').run(other);
+  assert.equal(db.prepare('SELECT count(*) AS n FROM practice_names').get().n, 0);
+  await use('load', theirs, {}, 401);
+  assert.equal((await use('load', mine)).workId, id);
+});
+test('a registered browser stays open for a working day, a personal code for two hours', async (t) => {
+  const { browser, use, call, practice, db, id } = await deviceFixture(t);
+  const hours = (ends) => Math.round((ends - now()) / 3600000);
+  assert.equal(hours((await use('load', await (await browser()).login())).ends), 12);
+  db.prepare('UPDATE practice SET ends=0').run();
+  assert.equal(hours((await call('load', practice, { lesson: 'TESTDESK' })).ends), 2);
+  // The account itself still ends when the teacher decided it does.
+  db.prepare('UPDATE practice SET ends=0').run();
+  db.prepare('UPDATE seats SET expires=? WHERE id=?').run(now() + 3 * 3600000, id);
+  assert.equal(hours((await use('load', await (await browser()).login())).ends), 3);
+});
 test('a teacher takedown between reading a work and writing it wins over direct publication', async (t) => {
   const { call, start, seats, admin, env } = await fixture(t);
   const { code, id } = seats[0];

@@ -73,7 +73,6 @@ function syncCards(container, items, instructor = '') {
       line.className = 'line';
       const credit = document.createElement('span');
       credit.className = 'credit';
-      credit.textContent = instructor;
       const open = document.createElement('b');
       open.textContent = '열어 보기 →';
       line.append(credit, open);
@@ -81,6 +80,7 @@ function syncCards(container, items, instructor = '') {
     }
     card.style.background = ['#dbecff', '#ffecc3', '#dff7ed'][i % 3];
     card.querySelector('h3').textContent = entry.title;
+    card.querySelector('.credit').textContent = entry.author || instructor;
     if (card !== position) container.insertBefore(card, position);
     position = card.nextElementSibling;
     existing.delete(entry.id);

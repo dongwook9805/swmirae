@@ -123,6 +123,8 @@ const revisionOf = (work) => (work.draft === null ? null : digest(work.id + ':' 
 const conflict = '다른 창에서 작품이나 주차가 바뀌었어요. 지금 코드를 내려받은 뒤 다시 입장해 주세요.';
 const regularSeat = 'NOT EXISTS (SELECT 1 FROM practice WHERE seat=seats.id)';
 const deviceDenied = '이 브라우저의 자동 입장을 확인할 수 없어요.';
+// A registered browser can always sign in again, so a short session would only interrupt the work.
+const deviceHours = 12;
 const bytes = (hex) => Uint8Array.from(hex.match(/../g), (pair) => parseInt(pair, 16));
 async function deviceEntry(path, body, db) {
   const { publicKey, nonce, signature } = body;
@@ -191,7 +193,7 @@ async function deviceEntry(path, body, db) {
      AND EXISTS (SELECT 1 FROM practice_devices d JOIN seats s ON s.id=d.seat WHERE d.public_key=? AND s.expires>?)`,
     hash,
     issued,
-    issued + 120 * 60000,
+    issued + deviceHours * 3600000,
     nonce,
     publicKey,
     issued,
@@ -921,13 +923,14 @@ async function editProfile(db, body) {
 // empty author entry carrying a student's nickname or cohort.
 async function readPublic(db, path) {
   const publicWorks = `studio_works w JOIN seats s ON w.seat=s.id LEFT JOIN practice p ON w.seat=p.seat
+        LEFT JOIN practice_names n ON n.seat=p.seat
         LEFT JOIN student_profiles r ON r.seat=w.seat AND p.seat IS NULL
         WHERE w.published IS NOT NULL AND (p.seat IS NULL OR s.expires>?)`;
   const creator = /^creator\/([a-f0-9]{32})$/.exec(path)?.[1];
   if (path === 'gallery' || creator) {
     const { results } = await db(
       `SELECT w.id,json_extract(w.published,'$.title') AS title,p.seat IS NOT NULL AS instructor,
-       ${publicColumns} FROM ${publicWorks} ${creator ? 'AND r.creator_id=?' : ''}
+       n.name AS author,${publicColumns} FROM ${publicWorks} ${creator ? 'AND r.creator_id=?' : ''}
        ORDER BY w.published_at DESC,w.id`,
       Date.now(),
       ...(creator ? [creator] : []),
@@ -936,8 +939,8 @@ async function readPublic(db, path) {
       instructors = [],
       authors = new Map();
     for (const row of results) {
-      const { id, title, creatorId, instructor } = row;
-      const work = { id, title };
+      const { id, title, creatorId, instructor, author } = row;
+      const work = { id, title, ...(author ? { author } : {}) };
       (instructor ? instructors : items).push(work);
       if (creatorId) {
         if (!authors.has(creatorId)) authors.set(creatorId, { ...publicProfile(row), works: [] });
@@ -952,13 +955,13 @@ async function readPublic(db, path) {
   }
   check(/^view\/[a-f0-9]{32}$/.test(path), '작품을 찾을 수 없어요.', 404);
   const row = await db(
-    `SELECT w.published,p.seat IS NOT NULL AS instructor,${publicColumns} FROM ${publicWorks} AND w.id=?`,
+    `SELECT w.published,p.seat IS NOT NULL AS instructor,n.name AS author,${publicColumns} FROM ${publicWorks} AND w.id=?`,
     Date.now(),
     path.slice(5),
   ).first();
   check(row?.published, '비공개 작품이에요.', 404);
   const { title, code } = JSON.parse(row.published);
-  if (row.instructor) return { title, code, instructor: true };
+  if (row.instructor) return { title, code, instructor: true, ...(row.author ? { author: row.author } : {}) };
   return { title, code, ...(row.creatorId ? { profile: publicProfile(row) } : {}) };
 }
 async function handle(req, env, path) {
@@ -1320,6 +1323,7 @@ async function handle(req, env, path) {
       ends: seat.ends,
       ai: ready(env) && seat.ai === 1,
       practice: testing,
+      ...(testing ? await db('SELECT name AS author FROM practice_names WHERE seat=?', seat.id).first() : {}),
       memory,
       week: seat.week,
       history,
