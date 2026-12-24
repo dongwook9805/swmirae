@@ -146,6 +146,8 @@ test('6 seats, draft isolation, review snapshots, cost gates and removal', async
       assert.deepEqual(body.text.format.schema.properties.code.type, ['string', 'null']);
       assert.equal(body.store, false);
       assert.equal(body.max_output_tokens, 2200);
+      assert.equal(body.model, 'gpt-6.2-sol');
+      assert.deepEqual(body.reasoning, { effort: 'low' });
       assert.deepEqual(JSON.parse(body.input), { prompt: request.prompt, code: d.code });
       return Response.json({
         status: 'completed',

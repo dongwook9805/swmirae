@@ -10,8 +10,8 @@
     />
     <title>코딩 스튜디오 | SW미래영재컴퓨터학원</title>
     <link rel="stylesheet" href="../gallery/style.css" />
-    <link rel="stylesheet" href="studio.css?v=library1" />
-    <link rel="stylesheet" href="workspace.css?v=library1" />
+    <link rel="stylesheet" href="studio.css?v=model1" />
+    <link rel="stylesheet" href="workspace.css?v=model1" />
   </head>
   <body>
     <nav>
@@ -24,7 +24,7 @@
         <h1>강사 브라우저 등록</h1>
         <p>이 브라우저의 공개키예요. 강사가 등록을 마치면 스튜디오를 열 때 바로 입장해요.</p>
         <code id="deviceKey"></code>
-        <a class="action" href="./?v=library1">작업실 열기</a>
+        <a class="action" href="./?v=model1">작업실 열기</a>
       </section>
       <section class="box" id="checkingDevice" role="status" hidden>
         <h2>강사 작업실을 열고 있어요</h2>
@@ -300,6 +300,13 @@
                 ></textarea>
                 <div>
                   <span class="shortcut">Shift + Enter로 줄바꿈</span
+                  ><span id="aiPick" class="aiPick" hidden
+                    ><select id="testModel" aria-label="AI 모델" title="AI 모델"></select
+                    ><select
+                      id="testEffort"
+                      aria-label="AI effort"
+                      title="effort · 높을수록 오래 생각하고 요금이 늘어요"
+                    ></select></span
                   ><button id="ask" class="primary" title="메시지 보내기" aria-label="메시지 보내기">
                     <svg
                       aria-hidden="true"
@@ -653,6 +660,17 @@
           <div id="controlsAI" hidden>
             <label><input type="checkbox" id="useAI" /> 이번 수업에 유료 AI 사용</label>
             <div id="requirements" hidden>
+              <div class="aiPick">
+                <label
+                  >모델
+                  <select id="lessonModel"></select
+                ></label>
+                <label
+                  >effort
+                  <select id="lessonEffort"></select
+                ></label>
+              </div>
+              <p>effort가 높을수록 오래 생각하고 요금이 늘어요. xhigh는 답 하나에 몇 분 걸릴 수 있어요.</p>
               <p>
                 횟수와 금액 상한 없이 요청량에 따라 과금됩니다. 학생의 요청과 코드가 OpenAI에 전송됩니다. 대화
                 기억을 켜면 프로젝트마다 최근 대화 40쌍이 저장되고 요청할 때마다 해당 프로젝트의 최근 3쌍이
@@ -692,6 +710,6 @@
       </section>
       <div id="notice" role="status" hidden></div>
     </main>
-    <script src="studio.js?v=library1"></script>
+    <script src="studio.js?v=model1"></script>
   </body>
 </html>
