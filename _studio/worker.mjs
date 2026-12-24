@@ -63,6 +63,8 @@ function parseReply(text) {
 }
 const closed = '수업 코드와 개인 코드를 확인하세요. 수업이 끝났을 수도 있어요.';
 const practiceCode = 'TESTDESK';
+const revisionOf = (seat) => (seat.draft === null ? null : digest(seat.id + ':' + seat.draft));
+const conflict = '다른 창에서 작품이나 주차가 바뀌었어요. 지금 코드를 내려받은 뒤 다시 입장해 주세요.';
 const regularSeat = 'NOT EXISTS (SELECT 1 FROM practice WHERE seat=seats.id)';
 // A teacher test credential is valid only in its private session, never in a regular lesson.
 function access(seat, hash) {
@@ -411,6 +413,7 @@ async function handle(req, env, path) {
     check(await db(`SELECT 1 FROM seats WHERE ${gate.sql}`, ...gate.args).first(), closed, 401);
     return {
       draft: JSON.parse(seat.draft),
+      revision: await revisionOf(seat),
       pending: !!seat.version,
       visible: !!seat.visible,
       ends: seat.ends,
@@ -427,17 +430,33 @@ async function handle(req, env, path) {
   const data = project(body);
   screen(body.title, body.code);
   const gate = access(seat, lessonHash);
+  // Older, already-open manual editors don't send a revision. A retry after a lost
+  // response can safely repeat a save when the server already has exactly these bytes.
+  if ('revision' in body)
+    check(
+      body.revision === (await revisionOf(seat)) || (path === 'save' && data === seat.draft),
+      conflict,
+      409,
+    );
+  if ('expectedWeek' in body) check(body.expectedWeek === seat.week, conflict, 409);
+  if (testing) {
+    gate.sql += ' AND EXISTS (SELECT 1 FROM practice WHERE seat=seats.id AND week=?)';
+    gate.args.push(seat.week);
+  }
+  // Compare the actual bytes in the same transaction as the write, including a null first draft.
+  const condition = gate.sql + ' AND draft IS ?';
   const write =
     path === 'submit'
       ? db(
-          `UPDATE seats SET draft=?,pending=?,version=?,updated=? WHERE ${gate.sql}`,
+          `UPDATE seats SET draft=?,pending=?,version=?,updated=? WHERE ${condition}`,
           data,
           data,
           token(),
           now,
           ...gate.args,
+          seat.draft,
         )
-      : db(`UPDATE seats SET draft=?,updated=? WHERE ${gate.sql}`, data, now, ...gate.args);
+      : db(`UPDATE seats SET draft=?,updated=? WHERE ${condition}`, data, now, ...gate.args, seat.draft);
   const snapshot = db(
     `INSERT INTO projects(seat,week,data,first_saved,updated)
     SELECT id,?,draft,?,updated FROM seats WHERE ${gate.sql} AND updated=? AND draft=?
@@ -449,8 +468,17 @@ async function handle(req, env, path) {
     data,
   );
   const [written, captured] = await env.DB.batch([write, snapshot]);
-  check(written.meta.changes === 1 && captured.meta.changes === 1, closed, 401);
-  return { ok: true, week: seat.week, updated: now };
+  if (written.meta.changes !== 1 || captured.meta.changes !== 1) {
+    const live = access(seat, lessonHash);
+    check(await db(`SELECT 1 FROM seats WHERE ${live.sql}`, ...live.args).first(), closed, 401);
+    check(false, conflict, 409);
+  }
+  return {
+    ok: true,
+    week: seat.week,
+    updated: now,
+    revision: await revisionOf({ id: seat.id, draft: data }),
+  };
 }
 export default {
   async scheduled(_event, env) {
