@@ -189,12 +189,15 @@ body[data-admin] {
 #loginHeading {
   margin: 18px 0 10px;
   font-size: clamp(30px, 3.6vw, 39px);
+  word-break: keep-all;
+  text-wrap: balance;
 }
 .deskSignIn p {
   font-size: 16px;
   line-height: 1.65;
 }
-#passwordLogin {
+#passwordLogin,
+#createPassword {
   width: 100%;
   background: var(--desk-blue);
   justify-content: center;
@@ -580,7 +583,8 @@ body[data-admin] {
   #loginHeading {
     margin-top: 11px;
   }
-  #passwordLogin {
+  #passwordLogin,
+  #createPassword {
     margin-top: 22px;
   }
   .deskShell {
