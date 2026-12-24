@@ -42,3 +42,15 @@ END;
 CREATE TABLE IF NOT EXISTS memory_off (
   seat TEXT PRIMARY KEY REFERENCES seats(id) ON DELETE CASCADE
 );
+-- Only keys approved out of band can open a practice seat. No enrollment route.
+CREATE TABLE IF NOT EXISTS practice_devices (
+  public_key TEXT PRIMARY KEY NOT NULL CHECK(length(public_key)=130),
+  seat TEXT NOT NULL REFERENCES practice(seat) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS practice_sessions (
+  nonce TEXT PRIMARY KEY NOT NULL,
+  public_key TEXT NOT NULL REFERENCES practice_devices(public_key) ON DELETE CASCADE,
+  hash TEXT UNIQUE,
+  expires INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS practice_session_device ON practice_sessions(public_key,expires);

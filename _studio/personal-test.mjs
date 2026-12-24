@@ -421,3 +421,139 @@ test('coach uses the same safety checks for follow-ups and supports ending a con
   assert.deepEqual(await ask(key, 'finish', coach), { reply: 'reply finish', code: null });
   assert.equal((await call('load', key)).turns[0].reply, 'reply finish');
 });
+
+async function deviceFixture(t) {
+  const data = await fixture(t);
+  const { env, db } = data;
+  const id = token(),
+    practice = token();
+  db.prepare('INSERT INTO seats(id,hash,expires,updated) VALUES(?,?,?,?)').run(
+    id,
+    digest(practice),
+    now() + 86400000,
+    now(),
+  );
+  db.prepare('INSERT INTO practice(seat,week,ends) VALUES(?,1,0)').run(id);
+  async function post(path, data, credential, status = 200) {
+    const body = JSON.stringify(data);
+    const headers = {
+      'Content-Type': 'application/json',
+      'Content-Length': String(Buffer.byteLength(body)),
+      Origin: 'https://www.swmirae.ai.kr',
+    };
+    if (credential) headers.Authorization = 'Device ' + credential;
+    const r = await worker.fetch(
+      new Request('https://test/api/' + path, { method: 'POST', headers, body }),
+      env,
+    );
+    if (status === 'denied') assert(r.status >= 400 && r.status < 500, path);
+    else assert.equal(r.status, status, path);
+    return r.json();
+  }
+  const use = (path, key, fields = {}, status) => post(path, { lesson: 'TESTDESK', ...fields }, key, status);
+  async function browser(register = true) {
+    const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, false, [
+      'sign',
+      'verify',
+    ]);
+    const publicKey = Buffer.from(await crypto.subtle.exportKey('raw', pair.publicKey)).toString('hex');
+    if (register) db.prepare('INSERT INTO practice_devices(public_key,seat) VALUES(?,?)').run(publicKey, id);
+    const challenge = (status) => post('device-challenge', { publicKey }, null, status);
+    const sign = async (nonce) =>
+      Buffer.from(
+        await crypto.subtle.sign(
+          { name: 'ECDSA', hash: 'SHA-256' },
+          pair.privateKey,
+          Buffer.from('swmirae-studio/practice/v1:' + nonce),
+        ),
+      ).toString('hex');
+    const redeem = (nonce, signature, status) =>
+      post('device-login', { publicKey, nonce, signature }, null, status);
+    const login = async () => {
+      const { nonce } = await challenge();
+      const session = await redeem(nonce, await sign(nonce));
+      assert(/^[0-9a-f]{32}$/.test(session.token) && session.token !== practice);
+      return session.token;
+    };
+    return { publicKey, challenge, sign, redeem, login };
+  }
+  return { ...data, id, practice, browser, use };
+}
+
+test('practice browser must sign a fresh one-use challenge for its own registered key', async (t) => {
+  const { browser, db, use } = await deviceFixture(t);
+  const a = await browser(),
+    other = await browser(false);
+  await other.challenge(401);
+  const wrong = await a.challenge();
+  await a.redeem(wrong.nonce, await other.sign(wrong.nonce), 401);
+  const expired = await a.challenge();
+  db.prepare('UPDATE practice_sessions SET expires=0 WHERE nonce=?').run(expired.nonce);
+  await a.redeem(expired.nonce, await a.sign(expired.nonce), 401);
+  const { nonce } = await a.challenge();
+  const signature = await a.sign(nonce);
+  const active = await a.redeem(nonce, signature);
+  await a.redeem(nonce, signature, 401);
+  const row = db.prepare('SELECT hash,expires FROM practice_sessions WHERE nonce=?').get(nonce);
+  assert(row.hash && row.hash !== active.token && row.expires > now());
+  assert((await use('load', active.token)).practice);
+  db.prepare('UPDATE practice_sessions SET expires=0 WHERE nonce=?').run(nonce);
+  await use('load', active.token, {}, 401);
+  await use('ai', active.token, { prompt: 'expired', code: '<main></main>' }, 401);
+  assert.equal(globalThis.fetch.mock.callCount(), 0);
+});
+
+test('browser sessions never grant class management, student access or publication, and revoke per browser', async (t) => {
+  const { browser, use, call, db, seats, admin, start, practice, inputs, id } = await deviceFixture(t);
+  const lesson = await start(4);
+  const a = await browser(),
+    b = await browser();
+  const first = await a.login();
+  const own = await use('load', first);
+  assert(own.practice && own.ai);
+  await use('save', first, draft('mine'));
+  const second = await a.login(),
+    independent = await b.login();
+  assert.deepEqual((await use('load', second)).draft, draft('mine'));
+  await use('load', first, { lesson: lesson.lesson }, 'denied');
+  await use('desk', first, {}, 'denied');
+  await use('stop', first, { ends: lesson.ends }, 'denied');
+  await use('submit', first, draft('private'), 'denied');
+  await call('load', first, { lesson: 'TESTDESK' }, 401);
+  await use('load', practice, {}, 'denied');
+  await use('load', seats[0].code, {}, 'denied');
+  assert.equal(globalThis.fetch.mock.callCount(), 0);
+  const request = { chat: true, memory: true, prompt: 'test', code: '<main></main>' };
+  await use('ai', first, request);
+  assert.equal(inputs.length, 1);
+  await use('device-unlink', second);
+  await a.challenge(401);
+  for (const key of [first, second]) {
+    await use('load', key, {}, 401);
+    await use('ai', key, request, 401);
+    await use('save', key, draft('late'), 401);
+  }
+  assert.equal(inputs.length, 1);
+  assert.deepEqual((await use('load', independent)).draft, draft('mine'));
+  assert.deepEqual((await call('load', practice, { lesson: 'TESTDESK' })).draft, draft('mine'));
+  const student = await call('load', seats[0].code);
+  assert.equal(student.week, 4);
+  assert.equal(student.draft, null);
+  assert.deepEqual(student.turns, []);
+  assert.equal((await call('desk', admin)).session.ends, lesson.ends);
+  db.prepare('UPDATE seats SET expires=0 WHERE id=?').run(id);
+  await use('load', independent, {}, 401);
+  await use('ai', independent, request, 401);
+  assert.equal(inputs.length, 1);
+});
+
+test('a browser session cannot extend the current practice window', async (t) => {
+  const { browser, db, id, use } = await deviceFixture(t);
+  const limit = Date.now() + 300000;
+  db.prepare('UPDATE practice SET ends=? WHERE seat=?').run(limit, id);
+  const client = await browser();
+  const credential = await client.login();
+  const row = db.prepare('SELECT expires FROM practice_sessions WHERE hash=?').get(digest(credential));
+  assert.equal(row.expires, limit);
+  assert.equal((await use('load', credential)).ends, limit);
+});

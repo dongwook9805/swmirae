@@ -28,17 +28,26 @@ function notice(s) {
 async function api(path, data = {}, credential = key) {
   const r = await fetch(
     base + path,
-    credential
+    credential || path === 'device-challenge' || path === 'device-login'
       ? {
           method: 'POST',
           keepalive: path === 'save',
           signal:
             path === 'status'
               ? AbortSignal.timeout(7000)
-              : path === 'save' || path === 'submit' || path === 'test-week' || path === 'load'
+              : path === 'save' ||
+                  path === 'submit' ||
+                  path === 'test-week' ||
+                  path === 'load' ||
+                  path.startsWith('device-')
                 ? AbortSignal.timeout(12000)
                 : undefined,
-          headers: { Authorization: 'Bearer ' + credential, 'Content-Type': 'application/json' },
+          headers: {
+            ...(credential
+              ? { Authorization: credential.startsWith('Device ') ? credential : 'Bearer ' + credential }
+              : {}),
+            'Content-Type': 'application/json',
+          },
           body: JSON.stringify(lesson ? { ...data, lesson } : data),
         }
       : {},
@@ -166,6 +175,71 @@ function headingOf(value) {
         .slice(0, 30)
         .replace(/[\uD800-\uDBFF]$/, '')
     : '';
+}
+
+// Only the standalone setup view creates a key. Granting access is an operator action
+// outside the website. Student browsers never have to open a database.
+const deviceFlag = 'swmirae-practice-linked';
+const hex = (data) => Array.from(new Uint8Array(data), (n) => n.toString(16).padStart(2, '0')).join('');
+async function deviceStore(value) {
+  const db = await new Promise((resolve, reject) => {
+    const req = indexedDB.open('swmirae-practice', 1);
+    req.onupgradeneeded = () => req.result.createObjectStore('identity');
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = req.onblocked = () => reject(Error('브라우저 저장소를 열 수 없어요.'));
+  });
+  try {
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction('identity', value === undefined ? 'readonly' : 'readwrite');
+      const keys = tx.objectStore('identity');
+      const req =
+        value === undefined
+          ? keys.get('browser')
+          : value === null
+            ? keys.delete('browser')
+            : keys.put(value, 'browser');
+      tx.oncomplete = () => resolve(req.result);
+      tx.onabort = () => reject(Error('브라우저 등록을 확인할 수 없어요.'));
+    });
+  } finally {
+    db.close();
+  }
+}
+async function setupBrowser() {
+  if (window.top !== window.self) return;
+  $('deviceSetup').hidden = false;
+  let record = await deviceStore();
+  if (!record) {
+    const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, false, [
+      'sign',
+      'verify',
+    ]);
+    record = {
+      publicKey: hex(await crypto.subtle.exportKey('raw', pair.publicKey)),
+      privateKey: pair.privateKey,
+    };
+    await deviceStore(record);
+  }
+  localStorage.setItem(deviceFlag, '1');
+  $('deviceKey').textContent = record.publicKey;
+}
+async function deviceTicket() {
+  const device = await deviceStore();
+  if (!device) {
+    localStorage.removeItem(deviceFlag);
+    return;
+  }
+  const { publicKey, privateKey } = device;
+  const { nonce } = await api('device-challenge', { publicKey });
+  const signature = hex(
+    await crypto.subtle.sign(
+      { name: 'ECDSA', hash: 'SHA-256' },
+      privateKey,
+      new TextEncoder().encode('swmirae-studio/practice/v1:' + nonce),
+    ),
+  );
+  const { token } = await api('device-login', { publicKey, nonce, signature });
+  return 'Device ' + token;
 }
 
 function start() {
@@ -575,9 +649,8 @@ function start() {
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   };
-  $('login').hidden = false;
-  if (practiceLogin) $('key').focus();
-  if (new URLSearchParams(location.search).has('closed')) {
+  const entryOptions = new URLSearchParams(location.search);
+  if (entryOptions.has('closed')) {
     notice('수업이 종료됐어요. 다음 수업에서 다시 만나요!');
     history.replaceState(null, '', location.pathname + (practiceLogin ? '?practice=1' : ''));
   }
@@ -594,8 +667,14 @@ function start() {
     if (!/^[A-HJ-NP-Z2-9]{8}$/.test(entry)) throw Error('오늘의 수업 코드 8자리를 확인하세요.');
     const token = $('key').value.trim();
     if (!/^[a-f0-9]{32}$/.test(token)) throw Error('개인 입장 코드를 확인하세요.');
+    await enter(entry, token);
+  });
+  async function enter(entry, token) {
     const s = await api('load', { lesson: entry }, token);
-
+    const linked = token.startsWith('Device ');
+    if (linked && !s.practice) throw Error('강사 테스트 자리가 아니에요.');
+    $('unlinkDevice').hidden = !linked;
+    $('checkingDevice').hidden = true;
     key = token;
     lesson = entry;
     $('lesson').value = '';
@@ -683,13 +762,40 @@ function start() {
       }
     }
     state(s.pending ? '검토 대기' : s.visible ? '전시 중' : s.draft ? '저장됨' : '자동 저장 켜짐');
+    if (linked) {
+      window.addEventListener('storage', (event) => {
+        if (lesson && (event.key === deviceFlag || event.key === null) && !event.newValue) lock();
+      });
+      if (sessionAI) $('prompt').focus();
+    }
+  }
+  on($('unlinkDevice'), async () => {
+    if (
+      !key.startsWith('Device ') ||
+      !confirm(
+        '이 브라우저의 자동 입장을 해제할까요? 다시 등록하려면 강사 승인이 필요해요. 작품은 그대로 남아요.',
+      )
+    )
+      return;
+    if (!(await flush())) throw Error('저장되지 않은 내용이 있어요. 저장한 뒤 해제해 주세요.');
+    await api('device-unlink');
+    clearTimeout(saveTimer);
+    lesson = key = '';
+    window.onbeforeunload = null;
+    try {
+      localStorage.removeItem(deviceFlag);
+      await deviceStore(null);
+    } finally {
+      location.replace('./?student=1');
+    }
   });
   on($('exit'), async () => {
     if ((await flush()) || confirm('저장되지 않은 내용이 있어요. 변경 사항을 버리고 나갈까요?')) {
       clearTimeout(saveTimer);
       lesson = key = '';
       window.onbeforeunload = null;
-      location.reload();
+      if (practice) location.replace('./?student=1');
+      else location.reload();
     }
   });
   for (const cmd of ['save', 'submit'])
@@ -865,6 +971,28 @@ function start() {
       if (!code.value.trim()) emptyState();
     }
   });
+  async function begin() {
+    if (window.top === window.self && !entryOptions.has('student') && !entryOptions.has('closed')) {
+      try {
+        if (localStorage.getItem(deviceFlag) === '1') {
+          $('checkingDevice').hidden = false;
+          const ticket = await deviceTicket();
+          if (ticket) {
+            await enter('TESTDESK', ticket);
+            return;
+          }
+        }
+      } catch (e) {
+        if (lesson) throw e;
+        if (e.status !== 401) notice('자동 입장을 확인하지 못했어요. 새로고침하거나 코드로 입장해 주세요.');
+      } finally {
+        $('checkingDevice').hidden = true;
+      }
+    }
+    $('login').hidden = false;
+    if (practiceLogin) $('key').focus();
+  }
+  return begin();
 }
 async function desk(before) {
   const { rows, next, session: active, ready } = await api('desk', { before });
@@ -935,7 +1063,10 @@ async function desk(before) {
   if (before) action(list, '처음으로', () => desk());
 }
 async function init() {
-  if (!teacher && !view) return start();
+  if (!teacher && !view) {
+    if (new URLSearchParams(location.search).get('register') === '1') return setupBrowser();
+    return start();
+  }
   $('editor').hidden = true;
   if (teacher) {
     weekOptions($('lessonWeek'));
