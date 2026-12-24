@@ -467,13 +467,22 @@ async function generate(env, seat, work, body, db, lessonHash) {
     const deadline = Date.now() + engine.ms;
     const post = async (path, payload, ms = 45000) => {
       await stillOpen();
-      try {
-        const r = await fetch('https://api.openai.com/v1/' + path, {
+      const began = Date.now();
+      const send = () =>
+        fetch('https://api.openai.com/v1/' + path, {
           method: 'POST',
           headers: { Authorization: 'Bearer ' + env.OPENAI_API_KEY, 'Content-Type': 'application/json' },
           body: JSON.stringify(payload),
           signal: AbortSignal.timeout(ms),
         });
+      try {
+        let r = await send();
+        // A busy service turns a request away at once, and doing so is not billed. Knock once more.
+        // Never repeat one that ran for a while, since that work may have been paid for.
+        if ((r.status === 429 || r.status >= 500) && Date.now() - began < 10000) {
+          await new Promise((resolve) => setTimeout(resolve, 1200));
+          r = await send();
+        }
         check(r.ok, 'AI 연결에 실패했어요. 선생님에게 알려 주세요.', 502);
         return await r.json();
       } catch (e) {

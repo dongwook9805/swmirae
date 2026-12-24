@@ -1883,3 +1883,33 @@ test('the screen shows the same stage names as the server', async () => {
     stages.map((stage) => stage.name),
   );
 });
+
+test('a request the AI service turns away at once is sent one more time, and never more', async (t) => {
+  const { start, call, ask, talk, seats } = await fixture(t);
+  await start(1);
+  const key = seats[0].code,
+    answer = globalThis.fetch;
+  for (const [refusals, status] of [
+    [[503], 200],
+    [[429], 200],
+    [[500, 500], 502],
+    [[400], 502],
+  ]) {
+    const left = [...refusals],
+      sent = [];
+    globalThis.fetch = (url, options) => {
+      sent.push(url.split('/').at(-1));
+      return url.endsWith('responses') && left.length
+        ? new Response('{}', { status: left.shift() })
+        : answer(url, options);
+    };
+    if (status === 200) await talk(key, {});
+    else await ask(key, '학생의 말', { guide: true, coach: true }, status);
+    assert.equal(
+      sent.filter((path) => path === 'responses').length,
+      Math.min(2, refusals.length + (status === 200)),
+    );
+  }
+  globalThis.fetch = answer;
+  assert.equal((await call('load', key)).turns.length, 2);
+});

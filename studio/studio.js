@@ -1683,6 +1683,8 @@ function start() {
       pending.remove();
       if (!lesson) return;
       sent.remove();
+      // Give the sentence back so a short outage does not mean typing it again.
+      if (!prompt.value) prompt.value = request;
       say(e instanceof TypeError ? '연결이 끊겼어요. 인터넷 연결을 확인해 주세요.' : e.message, 'failed');
       bottom();
     } finally {
