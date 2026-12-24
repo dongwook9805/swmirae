@@ -13,7 +13,7 @@
     <link rel="stylesheet" href="../gallery/style.css" />
     <link rel="stylesheet" href="../studio/studio.css?v=open1" />
     <link rel="stylesheet" href="../studio/workspace.css?v=open1" />
-    <link rel="stylesheet" href="dashboard.css?v=open1" />
+    <link rel="stylesheet" href="dashboard.css?v=setup1" />
   </head>
   <body data-admin>
     <section id="adminLogin" aria-labelledby="loginHeading">
@@ -81,6 +81,29 @@
               강사 전용</span
             >
             <h1 id="loginHeading">강사실 로그인</h1>
+            <form id="firstPasswordForm" method="post" class="adminPasswordForm" hidden>
+              <p>처음 한 번만 설정하면 돼요. 다음부터는 비밀번호로 로그인하세요.</p>
+              <label for="firstPassword">새 비밀번호</label>
+              <input
+                type="password"
+                id="firstPassword"
+                autocomplete="new-password"
+                required
+                aria-describedby="firstHint loginMessage"
+                enterkeyhint="next"
+              />
+              <p id="firstHint">다른 곳에서 쓰지 않는 15~128자로 정해 주세요.</p>
+              <label for="firstRepeat">새 비밀번호 확인</label>
+              <input
+                type="password"
+                id="firstRepeat"
+                autocomplete="new-password"
+                required
+                aria-describedby="loginMessage"
+                enterkeyhint="go"
+              />
+              <button class="action" id="createPassword" type="submit">비밀번호 설정하고 입장</button>
+            </form>
             <form id="loginForm" method="post" class="adminPasswordForm">
               <label for="currentPassword">강사실 비밀번호</label>
               <input
@@ -97,12 +120,13 @@
             </form>
             <div id="loginMessage" role="status" aria-live="polite"></div>
             <noscript>로그인하려면 브라우저에서 JavaScript를 켜 주세요.</noscript>
-            <details class="setupHelp">
-              <summary>비밀번호를 처음 설정하거나 잊어버렸나요?</summary>
+            <details class="setupHelp" id="setupHelp">
+              <summary>비밀번호를 설정하거나 잊어버렸나요?</summary>
               <p>
-                강사용 Mac에서 <b>Finder → 다운로드 → SW미래-강사실.command</b>를 열고 강사실의
-                <b>로그인 설정</b>에서 비밀번호를 설정하세요.
+                처음에는 승인된 강사용 브라우저에서 강사실을 열면 비밀번호 설정 화면이 나와요. 변경은 로그인
+                후 <b>로그인 설정</b>에서 할 수 있어요.
               </p>
+              <p>비밀번호를 잊었거나 설정 권한이 만료됐다면 강사용 Mac의 복구 실행기를 이용하세요.</p>
             </details>
           </div>
         </div>
@@ -427,6 +451,17 @@
                 </div>
               </dl>
               <form id="passwordForm" method="post" class="adminPasswordForm" hidden>
+                <div id="verifyCurrent" hidden>
+                  <label for="oldPassword">현재 비밀번호</label>
+                  <input
+                    type="password"
+                    id="oldPassword"
+                    autocomplete="current-password"
+                    aria-describedby="securityMessage"
+                    enterkeyhint="next"
+                    disabled
+                  />
+                </div>
                 <label for="newPassword">새 비밀번호</label>
                 <input
                   type="password"
@@ -460,8 +495,8 @@
                 비밀번호 설정 및 재설정
               </h2>
               <p>
-                강사용 Mac에서 <b>Finder → 다운로드 → SW미래-강사실.command</b>를 열고 <b>로그인 설정</b>으로
-                들어가세요. 비밀번호를 바꾸면 이전 비밀번호로 로그인한 모든 세션이 종료돼요.
+                비밀번호를 변경하면 기존 비밀번호로 로그인한 모든 창에서 로그아웃돼요. 비밀번호를 잊었을 때는
+                강사용 Mac의 다운로드 폴더에서 <b>SW미래-강사실.command</b>를 열어 복구하세요.
               </p>
               <p>수업을 마치면 학생이 보지 못하도록 강사실에서 로그아웃하세요.</p>
             </section>
@@ -472,7 +507,7 @@
     <div id="notice" role="status" hidden></div>
     <script src="../studio/studio.js?v=open1"></script>
     <script src="desk.js?v=open1"></script>
-    <script src="admin-password.js?v=open1"></script>
-    <script src="admin.js?v=open1"></script>
+    <script src="admin-password.js?v=setup1"></script>
+    <script src="admin.js?v=setup1"></script>
   </body>
 </html>

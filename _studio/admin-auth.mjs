@@ -1,5 +1,5 @@
-// One administrator. Only a short-lived session provisioned on the Mac via
-// teacher.mjs can set/reset a password. No signup or default credential.
+// One administrator. Creating a password requires an out-of-band invitation
+// or launcher grant. Only the launcher can recover a forgotten password.
 import { enc, check, validId, digest, token } from './common.mjs';
 
 const sessionLifetime = 4 * 60 * 60000;
@@ -59,14 +59,75 @@ async function verifier(env, body, expected) {
   return Array.from(new Uint8Array(signed), (x) => x.toString(16).padStart(2, '0')).join('');
 }
 
-async function changePassword(env, db, body, hash) {
+const invitation = `SELECT a.nonce FROM admin_setup a
+  JOIN practice_devices d ON d.public_key=a.public_key JOIN seats s ON s.id=d.seat
+  WHERE a.public_key=? AND a.expires>? AND s.expires>?
+  AND NOT EXISTS(SELECT 1 FROM admin_password)`;
+const setupExpired = '첫 설정 권한이 만료됐거나 이미 비밀번호를 설정했어요. 강사실을 다시 열어 주세요.';
+
+async function firstPassword(env, db, path, body) {
+  const { publicKey, signature, salt, proof } = body;
+  check(typeof publicKey === 'string' && /^04[a-f0-9]{128}$/.test(publicKey));
+  const now = Date.now();
+  const allowed = await db(invitation, publicKey, now, now).first();
+  if (path === 'admin-setup') return { nonce: allowed?.nonce ?? null };
+  check(allowed && validId(allowed.nonce), setupExpired, 409);
+  check(typeof signature === 'string' && /^[a-f0-9]{128}$/.test(signature));
+  const value = await verifier(env, body);
+  const bytes = (hex) => Uint8Array.from(hex.match(/../g), (pair) => parseInt(pair, 16));
+  const device = await crypto.subtle.importKey(
+    'raw',
+    bytes(publicKey),
+    { name: 'ECDSA', namedCurve: 'P-256' },
+    false,
+    ['verify'],
+  );
+  check(
+    await crypto.subtle.verify(
+      { name: 'ECDSA', hash: 'SHA-256' },
+      device,
+      bytes(signature),
+      enc.encode('swmirae-admin/first/v1:' + allowed.nonce + ':' + salt + ':' + proof),
+    ),
+    setupExpired,
+    403,
+  );
+  // Bind the write to the exact invitation that was signed. Neither a
+  // practice session nor a signature for a different password can be used.
+  const version = token();
+  const at = Date.now();
+  const write = db(
+    `INSERT INTO admin_password(singleton,salt,verifier,version,changed_at)
+     SELECT 1,?,?,?,? WHERE EXISTS(${invitation} AND a.nonce=?)
+     ON CONFLICT(singleton) DO NOTHING`,
+    salt,
+    value,
+    version,
+    at,
+    publicKey,
+    at,
+    at,
+    allowed.nonce,
+  );
+  return savePassword(env, db, write, version, '');
+}
+
+async function changePassword(env, db, body, hash, grant, source) {
   check(body.changedAt === null || (Number.isSafeInteger(body.changedAt) && body.changedAt > 0));
+  const launcher = grant.source === 'launcher';
+  let current;
+  if (!launcher) {
+    check(body.changedAt !== null && body.current && typeof body.current === 'object', required, 403);
+    current = (await authenticate(env, db, body.current, source, 403)).row;
+  }
   const value = await verifier(env, body);
   const now = Date.now();
   const version = token();
   const changedAt = Math.max(now, (body.changedAt ?? 0) + 1);
-  // Check the launcher again at write time. No stale tab can overwrite a
-  // newer password or silently replace one during first-time setup.
+  // Check the session and password version again at write time.
+  const authorized = launcher
+    ? 'SELECT 1 FROM teachers WHERE hash=? AND expires>?'
+    : 'SELECT 1 FROM admin_sessions WHERE hash=? AND expires>? AND version=? AND version=admin_password.version';
   const write =
     body.changedAt === null
       ? db(
@@ -83,7 +144,7 @@ async function changePassword(env, db, body, hash) {
       : db(
           `UPDATE admin_password SET salt=?,verifier=?,version=?,changed_at=?
        WHERE singleton=1 AND changed_at=? AND salt<>?
-       AND EXISTS(SELECT 1 FROM teachers WHERE hash=? AND expires>?)`,
+       AND EXISTS(${authorized})`,
           body.salt,
           value,
           version,
@@ -92,12 +153,18 @@ async function changePassword(env, db, body, hash) {
           body.salt,
           hash,
           now,
+          ...(launcher ? [] : [current.version]),
         );
+  return savePassword(env, db, write, version, launcher ? hash : '');
+}
+
+async function savePassword(env, db, write, version, keepLauncher) {
   const [result] = await env.DB.batch([
     write,
+    db('DELETE FROM admin_setup WHERE EXISTS(SELECT 1 FROM admin_password WHERE version=?)', version),
     db(
       'DELETE FROM teachers WHERE hash<>? AND EXISTS(SELECT 1 FROM admin_password WHERE version=?)',
-      hash,
+      keepLauncher,
       version,
     ),
     db('DELETE FROM admin_sessions WHERE EXISTS(SELECT 1 FROM admin_password WHERE version=?)', version),
@@ -107,7 +174,7 @@ async function changePassword(env, db, body, hash) {
   return { ok: true };
 }
 
-async function login(env, db, body, source) {
+async function authenticate(env, db, body, source, status = 401) {
   const now = Date.now();
   // A failure at one network must not lock the only teacher out everywhere.
   // Use only Cloudflare's ingress address, never an address from the body.
@@ -128,7 +195,12 @@ async function login(env, db, body, source) {
   ).run();
   check(attempt.meta.changes === 1, '시도가 많아요. 5분 후 다시 로그인해 주세요.', 429);
   const row = await db('SELECT salt,verifier,version FROM admin_password WHERE singleton=1').first();
-  check(row && row.salt === body.salt && (await verifier(env, body, row.verifier)), denied, 401);
+  check(row && row.salt === body.salt && (await verifier(env, body, row.verifier)), denied, status);
+  return { row, bucket };
+}
+
+async function login(env, db, body, source) {
+  const { row, bucket } = await authenticate(env, db, body, source);
   const key = token();
   const hash = await digest(key);
   const expires = Date.now() + sessionLifetime;
@@ -158,6 +230,7 @@ export async function adminAction(env, db, path, body, key, source) {
     return { salt: row?.salt ?? token() };
   }
   if (path === 'admin-login') return login(env, db, body, source);
+  if (path === 'admin-setup' || path === 'admin-first-password') return firstPassword(env, db, path, body);
   check(validId(key), required, 401);
   const hash = await digest(key);
   const grant = await teacherGrant(db, hash);
@@ -171,8 +244,7 @@ export async function adminAction(env, db, path, body, key, source) {
     return { ...grant, passwordSet: !!row, changedAt: row?.changedAt ?? null };
   }
   if (path === 'admin-password') {
-    check(grant.source === 'launcher', '비밀번호 설정은 강사 Mac 실행기에서만 할 수 있어요.', 403);
-    return changePassword(env, db, body, hash);
+    return changePassword(env, db, body, hash, grant, source);
   }
   check(false, '요청을 확인하세요.', 404);
 }

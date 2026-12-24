@@ -55,7 +55,8 @@ body[data-admin] {
 .deskEyebrow,
 .subtleLink,
 #logout,
-#passwordLogin {
+#passwordLogin,
+#createPassword {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -233,10 +234,15 @@ body[data-admin] {
   outline: 3px solid #dfeaff;
   border-color: var(--desk-blue);
 }
-#teacher #passwordHint {
+#teacher #passwordHint,
+#firstPasswordForm #firstHint {
   font-size: 14px;
   line-height: 1.55;
   margin: 7px 0 0;
+}
+#firstPasswordForm p {
+  color: var(--desk-muted);
+  margin: 0;
 }
 #savePassword {
   margin-top: 18px;
