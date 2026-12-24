@@ -12,7 +12,7 @@
     <title>강사실 | SW미래영재컴퓨터학원</title>
     <link rel="stylesheet" href="../gallery/style.css" />
     <link rel="stylesheet" href="../studio/studio.css?v=open1" />
-    <link rel="stylesheet" href="../studio/workspace.css?v=open1" />
+    <link rel="stylesheet" href="../studio/workspace.css?v=stage1" />
     <link rel="stylesheet" href="dashboard.css?v=setup1" />
   </head>
   <body data-admin>
@@ -302,7 +302,7 @@
               <label class="lessonWeekLabel"
                 >이번 수업 주차
                 <select id="lessonWeek">
-                  <option value="0">자동 · 프로젝트별 첫 저장부터 7일씩</option>
+                  <option value="0">자동 · 수업 한 번에 한 단계씩</option>
                 </select></label
               >
               <div id="current" hidden>
@@ -314,8 +314,8 @@
                 <div id="requirements" hidden>
                   <p>
                     횟수와 금액 상한 없이 요청량에 따라 과금됩니다. 학생의 요청과 코드가 OpenAI에 전송됩니다.
-                    대화 기억을 켜면 프로젝트마다 최근 대화 40쌍이 저장되고 요청할 때마다 해당 프로젝트의 최근
-                    3쌍이 함께 전송됩니다.
+                    대화 기억을 켜면 프로젝트마다 최근 대화 40쌍과 관심사 메모가 저장되고, 요청할 때마다 해당
+                    프로젝트의 최근 3쌍과 메모, 정한 주제와 할 일이 함께 전송됩니다.
                   </p>
                   <label
                     ><input id="verified" type="checkbox" /> 보호자 동의, 연령별 개인정보 보호 요건과 수업 중
@@ -505,7 +505,7 @@
       </div>
     </div>
     <div id="notice" role="status" hidden></div>
-    <script src="../studio/studio.js?v=open1"></script>
+    <script src="../studio/studio.js?v=stage1"></script>
     <script src="desk.js?v=open1"></script>
     <script src="admin-password.js?v=login8"></script>
     <script src="admin.js?v=login8"></script>

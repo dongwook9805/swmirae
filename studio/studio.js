@@ -56,6 +56,7 @@ async function api(path, data = {}, credential = key) {
                   path === 'list-works' ||
                   path === 'new-work' ||
                   path === 'complete-work' ||
+                  path === 'check-task' ||
                   path.startsWith('device-')
                 ? AbortSignal.timeout(12000)
                 : undefined,
@@ -134,8 +135,11 @@ const scripted = (code) => /<script\b|\son[a-z]+\s*=/i.test(code);
 function portfolioUrl(profile) {
   return '../gallery/creator/?id=' + encodeURIComponent(profile.creatorId);
 }
+// The same eight names as _studio/guide.mjs, for menus shown before any work is loaded.
+const stageNames = ['기획', '첫 버전', '핵심 규칙', '화면 다듬기', '테스트', '나만의 기능', '정리', '발표'];
+const weekName = (week) => week + '주차 · ' + stageNames[week - 1];
 function weekOptions(select) {
-  for (let week = 1; week <= 8; week++) select.append(new Option(week + '주차', String(week)));
+  for (let week = 1; week <= 8; week++) select.append(new Option(weekName(week), String(week)));
 }
 // The teacher dashboard labels past usage by model.
 const aiName = (model) => model[0].toUpperCase() + model.slice(1);
@@ -282,10 +286,14 @@ function start() {
     $('login').querySelector('.entry-tip').textContent =
       '강사 1인용 테스트예요. 유료 AI를 사용하면 요금이 발생해요. 120분 뒤 같은 개인 코드로 다시 입장할 수 있어요.';
   }
+  // Topic, features and weekly tasks from the server. Absent with a server that predates them.
+  let plan = null;
   function setWeek(value) {
+    const moved = week !== value;
     week = value;
     $('weekLabel').textContent = value + '주차';
     $('testWeek').value = String(value);
+    if (moved) showMission();
   }
   const originalSuggestions = Array.from(
     $('suggestions').querySelectorAll('span'),
@@ -294,6 +302,10 @@ function start() {
   function welcome() {
     const name = title.value || '새 작품',
       existing = !!code.value.trim();
+    $('feed').querySelector('.intro .guideIdeas')?.remove();
+    $('feed').querySelector('.intro').classList.toggle('brief', !!plan?.topic);
+    $('suggestions').hidden = false;
+    if (plan && (plan.topic || !existing)) return welcomeStage(name);
     const suggestions = existing ? savedIdeas(name, code.value) : originalSuggestions;
     const last = versions.find((row) => row.title === name && row.code === code.value);
     $('feed').querySelector('.intro h2').textContent = existing
@@ -309,6 +321,32 @@ function start() {
     for (const [i, b] of [...$('suggestions').children].entries())
       b.querySelector('span').textContent = suggestions[i];
   }
+  function welcomeStage(name) {
+    const heading = $('feed').querySelector('.intro h2');
+    $('suggestions').hidden = !!plan.topic || !!plan.cards.length;
+    if (plan.topic) {
+      heading.textContent = '「' + name + '」 이어서 만들자';
+      $('hello').textContent =
+        (week === 8 ? '드디어 마지막 단계야. ' : '이번에는 ' + stageNames[week - 1] + ' 단계야. ') +
+        '위에서 할 일을 하나 골라 봐. 다른 걸 먼저 하고 싶으면 그냥 적어도 돼.';
+      $('prompt').placeholder = '할 일을 고르거나 하고 싶은 걸 적어 봐';
+      return;
+    }
+    if (plan.cards.length) {
+      heading.textContent = '어떤 작품을 만들까?';
+      $('hello').textContent = '네 이야기를 듣고 고른 주제야. 마음에 드는 걸 눌러 봐.';
+      $('hello').after(choiceList([...topicChoices(), '다른 주제도 보여 줘']));
+      $('prompt').placeholder = '섞거나 바꾸고 싶으면 적어 봐';
+      return;
+    }
+    heading.textContent = plan.started ? '하던 이야기를 이어서 하자' : '먼저 네 이야기를 들려줘';
+    $('hello').textContent =
+      (plan.started ? '' : '네가 좋아하는 걸로 작품을 만들 거야. ') + '요즘 제일 재미있는 게 뭐야?';
+    const examples = ['게임하는 게 제일 재미있어', '동물 영상 보는 걸 좋아해', '잘 모르겠어. 같이 찾아보자'];
+    for (const [i, b] of [...$('suggestions').children].entries())
+      b.querySelector('span').textContent = examples[i];
+    $('prompt').placeholder = '요즘 재미있는 걸 편하게 적어 봐';
+  }
   function emptyState(waiting = false) {
     const empty = !code.value.trim();
     $('emptyProject').hidden = !empty;
@@ -317,7 +355,9 @@ function start() {
     $('emptyHint').textContent = waiting
       ? '완성되면 어떤 것부터 확인해 볼까?'
       : sessionAI
-        ? '채팅창에 첫 아이디어를 적어 봐.'
+        ? plan && !plan.topic
+          ? '채팅으로 이야기하다가 주제를 고르면 첫 화면이 생겨.'
+          : '채팅창에 첫 아이디어를 적어 봐.'
         : '편집기에 HTML을 입력해 봐. 결과가 바로 보여.';
     $('tryOptions').hidden = !waiting;
     for (const b of $('tryOptions').children) {
@@ -335,7 +375,7 @@ function start() {
       b.setAttribute('aria-pressed', b.dataset.week === String(chosen));
     $('pastView').replaceChildren();
     if (!selected) {
-      $('weekTitle').textContent = chosen + '주차';
+      $('weekTitle').textContent = weekName(chosen);
       $('pastView').append(el('p', '아직 저장한 작품이 없어요.'));
       return;
     }
@@ -364,6 +404,7 @@ function start() {
     for (let n = 1; n <= 8; n++) {
       const recorded = versions.some((v) => v.week === n);
       const b = el('button', n + '주차');
+      b.append(el('small', stageNames[n - 1]));
       b.append(el('span', recorded ? '저장됨' : n === week ? '이번 주' : '미저장'));
       b.dataset.week = n;
       b.onclick = () => showWeek(n);
@@ -1038,6 +1079,7 @@ function start() {
     previewOnly = false;
     historyBack.length = historyForward.length = 0;
     versions = s.history || [];
+    plan = s.plan ?? null;
     $('historyList').replaceChildren();
     $('pastView').replaceChildren();
     $('weekTitle').textContent = '';
@@ -1053,6 +1095,9 @@ function start() {
       showCode(false);
       $('memory').checked = s.memory !== false;
       showMemoryHint();
+      showMission();
+      // Before the topic is chosen the conversation itself is the task, so leave the room to it.
+      mission.open = !!plan?.topic && !matchMedia('(max-width: 820px)').matches;
       welcome();
       prompt.value = drafts.get(workId) || '';
       messages.replaceChildren();
@@ -1187,7 +1232,10 @@ function start() {
     toggle.onclick = async () => {
       await libraryTask('제작 상태를 바꾸고 있어요.', async () => {
         const next = await api('complete-work', { workId, completed: !current.completed });
-        if (lesson) displayWorks(next.works);
+        if (!lesson) return;
+        if (plan) plan.done = current.completed ? plan.done & ~taskBit(8, 2) : plan.done | taskBit(8, 2);
+        showMission();
+        displayWorks(next.works);
       });
       toggle.focus();
     };
@@ -1339,6 +1387,12 @@ function start() {
     messages = $('messages');
   function bottom() {
     feed.scrollTop = feed.scrollHeight;
+    // An answer taller than the panel is read from its first line, not from its last choice.
+    const turn = messages.lastElementChild;
+    if (turn && !turn.matches('.mine')) {
+      const above = feed.getBoundingClientRect().top - turn.getBoundingClientRect().top;
+      if (above > 0) feed.scrollTop -= above + 10;
+    }
   }
   function say(text, kind = '', destination = messages) {
     const turn = el('div', '');
@@ -1363,28 +1417,145 @@ function start() {
     prompt.focus();
     prompt.setSelectionRange(text.length, text.length);
   }
-  function guide(turn, result) {
-    messages.querySelector('.guideIdeas')?.remove();
-    if (!result.question || !result.ideas?.length) {
-      prompt.placeholder = '다음엔 어떤 걸 해 볼까?';
-      return;
+  // One line above the chat with this week's stage. Opening it shows the three tasks.
+  const mission = el('details', '');
+  mission.id = 'mission';
+  mission.hidden = true;
+  feed.before(mission);
+  const taskBit = (stage, index) => 1 << ((stage - 1) * 3 + index);
+  const tasksLeft = (stage) =>
+    plan.stages[stage - 1].tasks.filter((_, index) => !(plan.done & taskBit(stage, index)));
+  function taskRow(stage, index) {
+    const text = plan.stages[stage - 1].tasks[index],
+      row = el('li', ''),
+      box = el('input', ''),
+      begin = el('button', text);
+    box.type = 'checkbox';
+    box.checked = !!(plan.done & taskBit(stage, index));
+    box.setAttribute('aria-label', text + ' 끝냄');
+    box.onchange = async () => {
+      const target = plan,
+        id = workId;
+      box.disabled = true;
+      try {
+        const { done } = await api('check-task', {
+          workId: id,
+          week: stage,
+          task: index + 1,
+          done: box.checked,
+        });
+        if (id === workId) plan.done = done;
+        if (target === plan) countTasks();
+      } catch (e) {
+        box.checked = !box.checked;
+        if (lesson) notice(e.message);
+      } finally {
+        box.disabled = false;
+      }
+    };
+    begin.type = 'button';
+    begin.title = '이 할 일로 대화 시작하기';
+    begin.onclick = () => pickIdea('「' + text + '」를 같이 해 보자. 뭐부터 하면 돼?');
+    row.append(box, begin);
+    return row;
+  }
+  function countTasks() {
+    const left = tasksLeft(week);
+    mission.querySelector('.missionNext').textContent = left.length
+      ? '다음: ' + left[0]
+      : '이번 단계 할 일을 다 했어!';
+    mission.querySelector('.missionCount').textContent = 3 - left.length + '/3';
+    mission.classList.toggle('cleared', !left.length);
+  }
+  function showMission() {
+    mission.hidden = !plan;
+    mission.replaceChildren();
+    if (!plan) return;
+    const summary = el('summary', ''),
+      next = el('span', ''),
+      count = el('span', ''),
+      tasks = el('ul', '');
+    next.className = 'missionNext';
+    count.className = 'missionCount';
+    summary.append(el('strong', weekName(week)), next, count);
+    for (const index of [0, 1, 2]) tasks.append(taskRow(week, index));
+    mission.append(summary, el('p', plan.stages[week - 1].goal), tasks);
+    const late = el('ul', '');
+    for (let stage = 1; plan.topic && stage < week; stage++)
+      for (const index of [0, 1, 2])
+        if (!(plan.done & taskBit(stage, index))) late.append(taskRow(stage, index));
+    if (late.childElementCount) {
+      const rest = el('details', '');
+      rest.append(el('summary', '지난 단계에서 남은 일 ' + late.childElementCount + '개'), late);
+      mission.append(rest);
     }
-    const question = el('p', result.question);
-    question.className = 'guideQuestion';
+    countTasks();
+  }
+  // What the AI just finished, so the student sees the checklist move without opening it.
+  function takePlan(next, turn) {
+    const finished = [];
+    if (plan)
+      for (let stage = 1; stage <= week; stage++)
+        for (const index of [0, 1, 2])
+          if (next.done & ~plan.done & taskBit(stage, index))
+            finished.push(next.stages[stage - 1].tasks[index]);
+    if (
+      next.topic &&
+      next.topic !== plan?.topic &&
+      ['', '새 작품', plan?.topic].includes(title.value.trim())
+    ) {
+      title.value = next.topic;
+      schedule();
+    }
+    plan = next;
+    showMission();
+    if (finished.length) {
+      const note = el('p', '할 일 완료 · ' + finished.join(', '));
+      note.className = 'doneNote';
+      turn.append(note);
+    }
+  }
+  const topicChoices = () =>
+    plan?.topic
+      ? []
+      : (plan?.cards ?? []).map(({ title, why }) => ({
+          title,
+          why,
+          text: '「' + title + '」 이걸로 정할래!',
+        }));
+  function choiceList(items) {
     const choices = el('div', '');
     choices.className = 'guideIdeas';
     choices.setAttribute('role', 'group');
     choices.setAttribute('aria-label', '다음 아이디어를 골라 입력하기');
-    result.ideas.forEach((text, i) => {
-      const button = el('button', '');
+    items.forEach((item, i) => {
+      const button = el('button', ''),
+        number = el('span', String(i + 1)),
+        label = el('span', item.title ?? item);
       button.type = 'button';
-      const number = el('span', String(i + 1));
       number.setAttribute('aria-hidden', 'true');
-      button.append(number, el('span', text));
-      button.onclick = () => pickIdea(text);
+      if (item.title) {
+        button.className = 'topicCard';
+        label.append(el('small', item.why));
+      }
+      button.append(number, label);
+      button.onclick = () => pickIdea(item.text ?? item);
       choices.append(button);
     });
-    turn.append(question, choices);
+    return choices;
+  }
+  function guide(turn, result) {
+    messages.querySelector('.guideIdeas')?.remove();
+    const cards = result.plan ? topicChoices() : [];
+    if (!result.question || !result.ideas?.length) {
+      prompt.placeholder = '다음엔 어떤 걸 해 볼까?';
+      if (cards.length) turn.append(choiceList(cards));
+      bottom();
+      return;
+    }
+    const question = el('p', result.question);
+    question.className = 'guideQuestion';
+    turn.append(question, choiceList([...cards, ...result.ideas]));
     prompt.placeholder = '위에서 골라도 되고, 네 생각을 적어도 돼';
     bottom();
   }
@@ -1392,7 +1563,7 @@ function start() {
   function showMemoryHint() {
     $('memoryHint').textContent = $('memory').checked
       ? memoryHint
-      : '이번 요청과 코드만 OpenAI에 전송해요. 새 대화는 저장하지 않아요.';
+      : '이번 요청과 코드, 정한 주제와 할 일만 OpenAI에 전송해요. 새 대화는 저장하지 않아요.';
   }
   $('memory').onchange = async () => {
     const choice = $('memory').checked;
@@ -1415,7 +1586,7 @@ function start() {
   on($('clearChat'), async () => {
     if (
       !confirm(
-        '이 프로젝트에서 입력 중인 문장과 지난 대화, AI 기억을 지울까요? 작품과 제작 기록은 그대로 남아요.',
+        '이 프로젝트에서 입력 중인 문장과 지난 대화, AI 기억을 지울까요? 작품과 정한 주제, 제작 기록은 그대로 남아요.',
       )
     )
       return;
@@ -1428,6 +1599,7 @@ function start() {
       $('pastTurns').replaceChildren();
       $('pastChat').hidden = true;
       $('pastChat').open = false;
+      if (plan) Object.assign(plan, { cards: [], started: false });
       welcome();
       feed.scrollTop = 0;
       notice('대화와 AI 기억을 지웠어요.');
@@ -1460,19 +1632,22 @@ function start() {
     $('memory').disabled = true;
     if (!original.trim()) {
       showCode(false);
-      emptyState(true);
+      emptyState(!plan || !!plan.topic || !!plan.cards.length);
     }
+    const talking = !!plan && !plan.topic && !original.trim();
+    mission.open = false;
     const sent = say(request, 'mine');
-    const pending = say('작품을 살펴보고 있어요', 'waiting');
+    const pending = say(talking ? '이야기를 읽고 있어요' : '작품을 살펴보고 있어요', 'waiting');
     const waits = [
       [20000, '조금 더 생각하고 있어요. 이 창을 그대로 두세요'],
-      [60000, '작품 전체를 다시 쓰고 있어요. 큰 작품은 몇 분 걸릴 수 있어요'],
+      [60000, '아직 만들고 있어요. 큰 작품은 몇 분 걸릴 수 있어요'],
     ].map(([ms, text]) => setTimeout(() => (pending.querySelector('.bubble').textContent = text), ms));
     try {
       const result = await api('ai', {
         workId,
         chat: true,
         coach: true,
+        guide: true,
         memory: $('memory').checked,
         prompt: request,
         code: original.trim() ? original : '<main></main>',
@@ -1480,18 +1655,23 @@ function start() {
       pending.remove();
       if (!lesson) return;
       if (result.code === null) {
-        guide(say(result.reply), result);
+        const turn = say(result.reply);
+        if (result.plan) takePlan(result.plan, turn);
+        guide(turn, result);
         return;
       }
       if (original !== code.value && !confirm('직접 편집한 코드를 AI 수정안으로 바꿀까요?')) {
         messages.querySelector('.guideIdeas')?.remove();
-        say('지금 편집 중인 작품을 그대로 두었어요.');
+        const turn = say('지금 편집 중인 작품을 그대로 두었어요.');
+        if (result.plan) takePlan(result.plan, turn);
         return;
       }
-      if (!title.value.trim() || title.value === '새 작품') title.value = headingOf(result.code) || '새 작품';
+      if (!title.value.trim() || title.value === '새 작품')
+        title.value = result.plan?.topic || headingOf(result.code) || '새 작품';
       update(result.code, 'ai');
       showCode(false);
       const turn = say(result.reply || '수정한 작품을 미리보기에서 확인해 봐.');
+      if (result.plan) takePlan(result.plan, turn);
       action(turn, '수정 전으로 되돌리기', () => {
         if (code.value !== result.code && !confirm('이 요청 직전 모습으로 돌아갈까요?')) return;
         update(original);
