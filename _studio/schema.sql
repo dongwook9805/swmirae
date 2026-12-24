@@ -112,3 +112,43 @@ CREATE TABLE IF NOT EXISTS publication_state (
   blocked INTEGER NOT NULL CHECK(blocked IN (0,1)),
   PRIMARY KEY(seat,work)
 );
+
+-- A public author is independent of seat credentials and work identifiers.
+CREATE TABLE IF NOT EXISTS student_profiles (
+  seat TEXT PRIMARY KEY NOT NULL REFERENCES seats(id) ON DELETE CASCADE,
+  creator_id TEXT UNIQUE NOT NULL,
+  cohort TEXT NOT NULL COLLATE NOCASE,
+  room TEXT NOT NULL,
+  number INTEGER NOT NULL CHECK(number>0),
+  nickname TEXT NOT NULL COLLATE NOCASE,
+  version TEXT NOT NULL,
+  UNIQUE(cohort,room,number),
+  UNIQUE(cohort,nickname)
+);
+
+-- One instructor account. Only the local launcher writes to teachers.
+CREATE TABLE IF NOT EXISTS admin_password (
+  singleton INTEGER PRIMARY KEY CHECK(singleton=1),
+  salt TEXT NOT NULL,
+  verifier TEXT NOT NULL,
+  version TEXT NOT NULL UNIQUE,
+  changed_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS admin_sessions (
+  hash TEXT PRIMARY KEY NOT NULL,
+  version TEXT NOT NULL,
+  expires INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS admin_session_expiry ON admin_sessions(expires);
+CREATE TABLE IF NOT EXISTS admin_login_limits (
+  singleton INTEGER PRIMARY KEY CHECK(singleton=1),
+  attempts INTEGER NOT NULL,
+  ends INTEGER NOT NULL
+);
+
+-- Only monthly student totals. No seat, class, prompt or code.
+CREATE TABLE IF NOT EXISTS student_ai_usage (
+  month TEXT NOT NULL, model TEXT NOT NULL, requests INTEGER NOT NULL,
+  input INTEGER NOT NULL, output INTEGER NOT NULL, estimated_micros INTEGER NOT NULL,
+  PRIMARY KEY(month,model)
+);

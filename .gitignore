@@ -3,3 +3,5 @@
 .env*
 .wrangler/
 *.db
+
+node_modules/

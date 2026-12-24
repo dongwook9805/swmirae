@@ -1352,3 +1352,166 @@ test('teacher work stays public between sessions but an expired instructor accou
   assert.deepEqual((await call('gallery')).instructors, []);
   for (const work of [first, extra]) await call('view/' + work.workId, null, {}, 404);
 });
+
+const winter = { cohort: '2027 겨울특강', room: 'A' };
+
+test('registration assigns private room numbers and only a teacher can manage profiles', async (t) => {
+  const { call, admin, seats, start, db } = await fixture(t);
+  const opened = await call('open', admin, { ...winter, nicknames: ['코코', '루미'] });
+  const [one, two] = opened.seats;
+  assert.equal(opened.seats.length, 2);
+  assert.equal(one.profile.number, 1);
+  assert.equal(two.profile.number, 2);
+  assert.notEqual(one.profile.creatorId, one.id);
+  assert.notEqual(one.profile.creatorId, one.code);
+  assert.notEqual(one.profile.creatorId, two.profile.creatorId);
+  const { creatorId, cohort, nickname } = one.profile;
+  assert.match(creatorId, /^[0-9a-f]{32}$/);
+  const card = { creatorId, cohort, nickname };
+  const other = (await call('open', admin, { ...winter, room: 'B', nicknames: ['별빛'] })).seats[0];
+  assert.equal(other.profile.number, 1);
+  const roster = await call('desk', admin, winter);
+  assert.deepEqual(roster.classes, [
+    { ...winter, count: 2 },
+    { ...winter, room: 'B', count: 1 },
+  ]);
+  assert.equal(roster.rows.length, 2);
+  const mine = roster.rows.find((r) => r.id === one.id);
+  assert.deepEqual(mine.profile, one.profile);
+  assert.equal(mine.workCount, 0);
+  assert(!JSON.stringify(roster).includes(one.code));
+  assert.equal((await call('desk', admin, { unassigned: true })).rows.length, 6);
+  await start(1);
+  for (const op of ['load', 'list-works', 'new-work']) {
+    const result = await call(op, one.code, { requestId: token() });
+    assert.deepEqual(result.profile, card);
+  }
+  assert.equal((await call('load', seats[0].code)).profile, null);
+  await call('desk', one.code, {}, 401);
+  const move = { ...winter, id: one.id, version: one.profile.version, room: 'B', nickname: '모카' };
+  await call('profile', one.code, move, 401);
+  await call('profile', other.code, move, 401);
+  await call('profile', admin, { ...move, id: token() }, 404);
+  await call('profile', admin, { ...move, version: null }, 409);
+  const moved = (await call('profile', admin, move)).profile;
+  assert.equal(moved.creatorId, creatorId);
+  assert.equal(moved.room, 'B');
+  assert.equal(moved.number, 2);
+  assert.notEqual(moved.version, move.version);
+  await call('profile', admin, move, 409);
+  const renamed = await call('profile', admin, { ...move, version: moved.version, nickname: '햇살' });
+  assert.equal(renamed.profile.number, 2);
+  assert.equal(renamed.profile.creatorId, creatorId);
+  assert.equal((await call('list-works', one.code)).profile.nickname, '햇살');
+  assert.deepEqual(await call('gallery'), { items: [], instructors: [] });
+  await call('creator/' + creatorId, null, {}, 404);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM student_profiles').get().n, 3);
+});
+
+test('duplicate or unsafe public labels cannot leave partially registered seats', async (t) => {
+  const { admin, call, db } = await fixture(t);
+  const register = (nicknames, status, fields = {}) =>
+    call('open', admin, { ...winter, nicknames, ...fields }, status);
+  await register(['Coco'], 200);
+  const seats = () => db.prepare('SELECT count(*) AS n FROM seats').get().n;
+  const count = seats();
+  for (const names of [
+    [],
+    ['a'],
+    ['유리', '유리'],
+    ['코코', '코코 '],
+    ['A1', 'a1'],
+    Array(7).fill('파도'),
+    ['별/빛'],
+    ['<x>'],
+    ['별빛초등학교'],
+    ['123456'],
+    ['빛12345'],
+    [null],
+  ]) {
+    await register(names, 400);
+  }
+  await register(['모카', 'COCO'], 409, { room: 'B' });
+  await register(['모카'], 400, { room: '학교' });
+  await register(['모카'], 400, { cohort: '겨울<a>' });
+  await call('open', admin, { cohort: winter.cohort }, 400);
+  assert.equal(seats(), count);
+  const transferred = (await register(['COCO'], 200, { cohort: '2027 여름특강' })).seats[0];
+  await call(
+    'profile',
+    admin,
+    { ...winter, nickname: 'Coco', version: transferred.profile.version, id: transferred.id },
+    409,
+  );
+  assert.equal(
+    (await call('desk', admin, { reviewSeat: transferred.id })).rows[0].profile.cohort,
+    '2027 여름특강',
+  );
+});
+
+test('only public works enter an assigned portfolio, including legacy URLs and private edits', async (t) => {
+  const { admin, seats, start, call, ask, db } = await fixture(t);
+  const { id, code } = seats[0];
+  await start(1);
+  const first = await call('load', code, { library: true });
+  await call('save', code, manualSave(first, 'intro'));
+  await ask(code, 'draft conversation');
+  const second = await call('new-work', code, { requestId: token() });
+  await call('save', code, manualSave(second, 'map'));
+  await call('save', code, { workId: second.workId, ...draft('next revision') });
+  const third = await call('new-work', code, { requestId: token() });
+  await call('save', code, { workId: third.workId, ...draft('private draft') });
+  assert.equal((await call('gallery')).creators, undefined);
+  const { profile } = await call('profile', admin, { id, ...winter, nickname: '고래', version: null });
+  const { creatorId, nickname, cohort } = profile;
+  const address = 'creator/' + creatorId;
+  const expected = { creatorId, nickname, cohort };
+  assert.deepEqual(await call('view/' + id), { ...draft('intro'), profile: expected });
+  assert.deepEqual(await call('view/' + second.workId), { ...draft('map'), profile: expected });
+  const gallery = await call('gallery');
+  assert.equal(gallery.creators.length, 1);
+  assert.equal(gallery.items.length, 2);
+  assert.deepEqual(gallery.creators[0], { ...expected, works: gallery.items });
+  const portfolio = await call(address);
+  assert.deepEqual(portfolio, gallery.creators[0]);
+  assert.deepEqual(portfolio.works.map((w) => w.title).sort(), ['intro', 'map']);
+  assert.equal((await call('desk', admin, winter)).rows[0].workCount, 3);
+  await call('creator/' + id, null, {}, 404);
+  await call('creator/' + token(), null, {}, 404);
+  const next = await call('profile', admin, {
+    id,
+    cohort: '다음 기수',
+    room: 'C',
+    nickname: '별고래',
+    version: profile.version,
+  });
+  assert.equal(next.profile.creatorId, creatorId);
+  assert.equal((await call(address)).nickname, '별고래');
+  assert.equal((await call('view/' + id)).profile.cohort, '다음 기수');
+  await call('hide', admin, { id, workId: second.workId });
+  assert.deepEqual((await call(address)).works, [{ id, title: 'intro' }]);
+  await call('withdraw', code, { workId: id, shareVersion: first.shareVersion });
+  assert.deepEqual(await call('gallery'), { items: [], instructors: [] });
+  await call(address, null, {}, 404);
+  assert.equal((await call('load', code, { workId: id })).turns[0].prompt, 'draft conversation');
+  const reloaded = await call('load', code, { workId: id });
+  await call('save', code, manualSave(reloaded, 'back'));
+  assert.deepEqual((await call(address)).works, [{ id, title: 'back' }]);
+  db.prepare('UPDATE seats SET expires=0 WHERE id=?').run(id);
+  assert.equal((await call(address)).works.length, 1);
+  await call('remove', admin, { id });
+  await call(address, null, {}, 404);
+  assert.equal(db.prepare('SELECT count(*) AS n FROM student_profiles').get().n, 0);
+});
+test('instructors cannot be listed as students or use practice access to assign aliases', async (t) => {
+  const { admin, call, id, practice, seats, browser, use } = await deviceFixture(t);
+  const info = { id, ...winter, nickname: '구름', version: null };
+  await call('profile', admin, info, 404);
+  await call('profile', practice, { ...info, id: seats[0].id }, 401);
+  const device = await (await browser()).login();
+  await use('profile', device, { ...info, id: seats[0].id }, 401);
+  const owner = await use('load', device);
+  assert.equal(owner.profile, null);
+  await use('save', device, manualSave(owner, 'teacher'));
+  assert.deepEqual(await call('gallery'), { items: [], instructors: [{ id, title: 'teacher' }] });
+});

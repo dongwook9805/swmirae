@@ -1,0 +1,750 @@
+body[data-admin] {
+  --desk-paper: #f5f7fc;
+  --desk-ink: #112347;
+  --desk-blue: #2055d7;
+  --desk-border: #dfe6f2;
+  --desk-muted: #516382;
+  --desk-shadow: 0 5px 20px #112f7306;
+  --desk-bar: 74px;
+  background: var(--desk-paper);
+  color: var(--desk-ink);
+  letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
+}
+[data-admin] button,
+[data-admin] a,
+[data-admin] select,
+[data-admin] summary {
+  -webkit-tap-highlight-color: transparent;
+}
+[data-admin] button {
+  min-height: 42px;
+  border-radius: 11px;
+  line-height: 1.4;
+}
+[data-admin] button:not(:disabled):hover {
+  filter: brightness(0.96);
+}
+[data-admin] h1 {
+  font-size: clamp(27px, 3.3vw, 35px);
+  line-height: 1.3;
+  margin: 0;
+  letter-spacing: -0.055em;
+}
+[data-admin] h2 {
+  font-size: 21px;
+}
+[data-admin] p {
+  color: var(--desk-muted);
+}
+.deskIcon {
+  width: 20px;
+  height: 20px;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  fill: none;
+  flex: none;
+  vertical-align: middle;
+}
+.deskBar,
+.deskAccount,
+.deskBrand,
+.deskHeading,
+.deskEyebrow,
+.subtleLink,
+#logout,
+#passwordLogin {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.deskBar {
+  min-height: var(--desk-bar);
+  padding: 12px max(calc((100% - 1380px) / 2), 4vw);
+  justify-content: space-between;
+  background: white;
+  border-bottom: 1px solid var(--desk-border);
+}
+#teacher .deskBar {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+}
+.deskBrand {
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  gap: 4px;
+}
+.deskBrand b {
+  color: #265dea;
+  font:
+    900 25px/1 Arial,
+    sans-serif;
+  letter-spacing: -1.5px;
+}
+.deskBrand i {
+  color: #ed9900;
+  font-style: normal;
+}
+.deskAccount {
+  font-weight: 700;
+  font-size: 15px;
+  gap: 16px;
+}
+#adminExpiry {
+  color: var(--desk-muted);
+  font-weight: 500;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+#adminExpiry:empty {
+  display: none;
+}
+#logout {
+  border: 1px solid var(--desk-border);
+  color: #34476b;
+  background: white;
+  padding: 9px 14px;
+  font-size: 14px;
+}
+#logout .deskIcon,
+.subtleLink .deskIcon {
+  width: 17px;
+  height: 17px;
+}
+.deskEyebrow,
+.subtleLink {
+  color: var(--desk-blue);
+  font-size: 14px;
+  font-weight: 750;
+}
+.subtleLink {
+  padding: 8px 0;
+  min-height: 42px;
+  background: transparent;
+  gap: 5px;
+}
+.subtleLink:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.deskBar .subtleLink {
+  color: var(--desk-muted);
+}
+
+/* Signed out */
+#adminLogin {
+  background: radial-gradient(ellipse at 70% 24%, #e8efff, transparent 72%), var(--desk-paper);
+  min-height: 100svh;
+}
+.entryStage {
+  min-height: calc(100svh - var(--desk-bar));
+  display: grid;
+  place-items: center;
+  padding: clamp(30px, 6vw, 80px) 5vw;
+}
+.deskEntry {
+  display: grid;
+  width: min(100%, 900px);
+  grid-template-columns: 0.93fr 1.07fr;
+  background: white;
+  border-radius: 26px;
+  overflow: hidden;
+  box-shadow:
+    0 24px 72px #21479013,
+    0 4px 12px #12285405;
+  border: 1px solid #dbe4f5;
+}
+.deskArt {
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(circle, #ffffff2b 1px, transparent 1.5px) center / 26px 26px,
+    radial-gradient(ellipse at 70% 40%, #3f78f6, transparent 68%),
+    linear-gradient(155deg, #2154db, #102e83);
+}
+.deskArt svg {
+  width: 88%;
+  display: block;
+}
+.deskSignIn {
+  align-self: center;
+  padding: clamp(36px, 5vw, 68px) clamp(28px, 4.2vw, 56px);
+}
+.deskSignIn .deskEyebrow {
+  background: #edf3ff;
+  border-radius: 20px;
+  padding: 6px 12px;
+  gap: 5px;
+  width: max-content;
+}
+.deskSignIn .deskIcon {
+  width: 17px;
+  height: 17px;
+}
+#loginHeading {
+  margin: 18px 0 10px;
+  font-size: clamp(30px, 3.6vw, 39px);
+}
+.deskSignIn p {
+  font-size: 16px;
+  line-height: 1.65;
+}
+#passwordLogin {
+  width: 100%;
+  background: var(--desk-blue);
+  justify-content: center;
+  min-height: 54px;
+  margin-top: 18px;
+  font-size: 17px;
+  gap: 10px;
+}
+.adminPasswordForm {
+  max-width: 460px;
+  margin-top: 22px;
+}
+.adminPasswordForm label {
+  display: block;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.5;
+  margin: 16px 0 7px;
+}
+.adminPasswordForm input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 50px;
+  padding: 0 14px;
+  border: 1px solid #bdcbe1;
+  border-radius: 11px;
+  color: var(--desk-ink);
+  background: #fcfdff;
+  font: inherit;
+  font-size: 16px;
+}
+.adminPasswordForm input::placeholder {
+  color: #687894;
+}
+.adminPasswordForm input:focus {
+  outline: 3px solid #dfeaff;
+  border-color: var(--desk-blue);
+}
+#teacher #passwordHint {
+  font-size: 14px;
+  line-height: 1.55;
+  margin: 7px 0 0;
+}
+#savePassword {
+  margin-top: 18px;
+  background: var(--desk-blue);
+  min-height: 48px;
+}
+.setupHelp {
+  border-top: 1px solid var(--desk-border);
+  margin-top: 26px;
+  padding-top: 16px;
+  color: var(--desk-muted);
+  font-size: 14px;
+}
+.setupHelp summary {
+  font-weight: 650;
+  cursor: pointer;
+  padding: 6px 0;
+}
+.setupHelp p {
+  margin-top: 5px;
+  font-size: 14px;
+}
+#loginMessage:not(:empty),
+#securityMessage:not(:empty),
+#aiNote:not(:empty) {
+  font-size: 14px;
+  margin-top: 14px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  color: #224584;
+  background: #eff4ff;
+}
+#loginMessage[data-error='true'],
+#securityMessage[data-error='true'] {
+  background: #fff0ed;
+  color: #992a28;
+}
+
+/* Teaching workspace */
+.deskShell {
+  display: grid;
+  grid-template-columns: 202px minmax(0, 1fr);
+  width: min(1380px, 92%);
+  column-gap: clamp(22px, 4vw, 62px);
+  margin: 0 auto;
+  align-items: start;
+}
+.deskSide {
+  position: sticky;
+  top: var(--desk-bar);
+  max-height: calc(100dvh - var(--desk-bar));
+  overflow-y: auto;
+  padding: 38px 0;
+}
+.deskSide .deskEyebrow {
+  padding: 0 14px;
+  margin-bottom: 16px;
+}
+.adminNav,
+.deskLinks {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  justify-content: stretch;
+}
+.adminNav button,
+.deskLinks a {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-height: 48px;
+  padding: 11px 14px;
+  font-weight: 650;
+  color: #465a7b;
+  font-size: 16px;
+  text-align: left;
+  letter-spacing: -0.025em;
+  background: none;
+}
+.adminNav button:hover {
+  background: white;
+}
+.adminNav button[aria-current='page'],
+.adminNav button[aria-selected='true'],
+.adminNav button.active {
+  background: #e2ebff;
+  color: #1349c5;
+  font-weight: 800;
+}
+.deskLinks {
+  padding-top: 18px;
+  margin-top: 24px;
+  border-top: 1px solid var(--desk-border);
+}
+.deskLinks a {
+  font-size: 14px;
+  min-height: 40px;
+  padding: 7px 14px;
+  gap: 6px;
+}
+.deskLinks .deskIcon {
+  height: 15px;
+  width: 15px;
+}
+.deskLinks a:hover {
+  color: var(--desk-blue);
+}
+.deskMain {
+  padding: 38px 0 84px;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+}
+.deskMain > section {
+  scroll-margin-top: calc(var(--desk-bar) + 20px);
+}
+.deskMain > section > h1,
+.deskMain > section > .deskHeading {
+  margin-bottom: 22px;
+}
+.deskHeading {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.deskMetrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+.deskMetrics > div,
+.deskLesson,
+.deskCard,
+#teacher .lessonPanel {
+  border-radius: 18px;
+  border: 1px solid var(--desk-border);
+  background: white;
+  padding: clamp(18px, 2.3vw, 30px);
+  box-shadow: var(--desk-shadow);
+}
+.deskMetrics > div {
+  padding: clamp(16px, 1.8vw, 24px);
+}
+.deskMetrics span {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--desk-muted);
+  font-weight: 650;
+  font-size: 15px;
+}
+.deskMetrics .deskIcon {
+  width: 29px;
+  height: 29px;
+  padding: 5px;
+  color: var(--desk-blue);
+  background: #ecf2ff;
+  border-radius: 9px;
+}
+.deskMetrics > :nth-child(2) .deskIcon {
+  background: #f4efff;
+  color: #8050cd;
+}
+.deskMetrics > :nth-child(3) .deskIcon {
+  background: #e5f9f3;
+  color: #008463;
+}
+.deskMetrics > :nth-child(4) .deskIcon {
+  background: #fff4dc;
+  color: #ae6404;
+}
+.deskMetrics strong {
+  display: block;
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  font-size: clamp(24px, 2.4vw, 34px);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+  margin-top: 13px;
+}
+.deskCard,
+.deskLesson,
+#aiStats {
+  margin-top: 20px;
+}
+.deskLesson {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 18px;
+  align-items: center;
+  color: white;
+  background:
+    radial-gradient(circle at 82% 155%, #71a3ff55 0 105px, transparent 106px),
+    radial-gradient(circle at 94% -120%, #80a5ff33 0 220px, transparent 221px),
+    linear-gradient(112deg, #1447bd, #2e65ec);
+  border: 0;
+}
+#teacher #overviewLesson {
+  font-size: 16px;
+  margin-top: 5px;
+  font-weight: 550;
+  color: #e6edff;
+}
+.deskLesson button {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  background: white;
+  color: #174ac5;
+}
+.deskList {
+  padding: 0;
+  list-style: none;
+  margin: 12px 0 0;
+}
+.deskList li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 16px;
+  font-size: 15px;
+  color: var(--desk-muted);
+  border-top: 1px solid #e9edf4;
+  padding: 15px 0;
+}
+.deskList li:last-child {
+  padding-bottom: 0;
+}
+.deskList strong {
+  color: var(--desk-ink);
+}
+.deskList time {
+  margin-left: auto;
+  color: var(--desk-muted);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+#aiModels li {
+  justify-content: space-between;
+}
+#aiStats strong {
+  font-size: clamp(21px, 2vw, 28px);
+}
+#teacher #worksList article > a,
+#teacher #worksList article > button {
+  display: inline-block;
+  font-weight: 700;
+  color: #1e4cb5;
+  background: #edf3ff;
+  padding: 10px 14px;
+  border-radius: 11px;
+  font-size: 15px;
+  margin: 12px 10px 0 0;
+}
+#teacher #worksList article > strong {
+  display: block;
+  font-size: 19px;
+  margin-bottom: 4px;
+}
+#teacher #worksList article p {
+  font-size: 15px;
+}
+#worksNext {
+  margin: 12px auto;
+  display: block;
+}
+.deskSettings {
+  margin: 14px 0 0;
+}
+.deskSettings > div {
+  display: grid;
+  grid-template-columns: minmax(100px, 24%) minmax(0, 1fr);
+  gap: 8px;
+  border-top: 1px solid var(--desk-border);
+  padding: 16px 0;
+}
+.deskSettings dt {
+  color: var(--desk-muted);
+}
+.deskSettings dd {
+  margin: 0;
+  font-weight: 650;
+}
+.deskGuide h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 18px;
+  margin-bottom: 10px;
+}
+.deskGuide .deskIcon {
+  color: var(--desk-blue);
+}
+#teacher .deskGuide p {
+  font-size: 15px;
+  margin-top: 6px;
+}
+#teacher article {
+  scroll-margin-top: calc(var(--desk-bar) + 20px);
+}
+#teacher .lessonPanel {
+  margin-top: 0;
+}
+#teacher .rosterHeading {
+  margin-bottom: 14px;
+}
+#notice {
+  z-index: 10;
+}
+
+/* Keep all six destinations directly accessible on a phone. */
+@media (max-width: 1060px) {
+  .deskShell {
+    grid-template-columns: 166px minmax(0, 1fr);
+    column-gap: 24px;
+  }
+  .deskMetrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 820px) {
+  .deskEntry {
+    max-width: 470px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .deskArt svg {
+    height: 166px;
+  }
+  .deskSignIn {
+    padding: 26px;
+  }
+  #loginHeading {
+    margin-top: 11px;
+  }
+  #passwordLogin {
+    margin-top: 22px;
+  }
+  .deskShell {
+    display: block;
+  }
+  .deskSide {
+    position: static;
+    display: flex;
+    flex-direction: column;
+    max-height: none;
+    padding: 14px 0 0;
+  }
+  .deskSide .deskEyebrow {
+    display: none;
+  }
+  .adminNav {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    border: 1px solid var(--desk-border);
+    background: white;
+    padding: 6px;
+    border-radius: 16px;
+  }
+  .adminNav button {
+    justify-content: center;
+    font-size: 14px;
+    gap: 7px;
+    padding: 6px;
+    min-height: 43px;
+  }
+  .adminNav .deskIcon {
+    width: 18px;
+    height: 18px;
+  }
+  .deskLinks {
+    display: flex;
+    justify-content: flex-end;
+    gap: 18px;
+    margin: 6px 0 0;
+    padding: 0;
+    border-top: 0;
+  }
+  .deskLinks a {
+    min-height: 38px;
+    padding: 4px 0;
+  }
+  .deskMain {
+    padding-top: 14px;
+  }
+}
+@media (max-width: 620px) {
+  body[data-admin] {
+    --desk-bar: 68px;
+  }
+  .deskBar {
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+  .deskBrand {
+    font-size: 14px;
+    gap: 3px;
+  }
+  .deskBrand b {
+    font-size: 20px;
+  }
+  .deskBar .subtleLink {
+    font-size: 13px;
+    gap: 4px;
+  }
+  #teacher .deskBar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px;
+  }
+  .deskAccount {
+    display: contents;
+  }
+  .deskName,
+  #adminExpiry {
+    font-size: 12px;
+  }
+  #adminExpiry {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+  .deskName {
+    display: none;
+  }
+  #logout {
+    grid-row: 1;
+    grid-column: 2;
+    gap: 6px;
+    padding: 8px 11px;
+    min-height: 40px;
+  }
+  .deskMain > section > h1,
+  .deskMain > section > .deskHeading {
+    margin-bottom: 16px;
+  }
+  .deskMetrics {
+    gap: 10px;
+  }
+  .deskMetrics > div {
+    padding: 15px;
+    border-radius: 14px;
+  }
+  .deskMetrics span {
+    font-size: 14px;
+    gap: 6px;
+  }
+  .deskMetrics strong {
+    margin-top: 8px;
+  }
+  .deskCard,
+  .deskLesson,
+  #aiStats {
+    margin-top: 14px;
+  }
+  [data-admin] h2 {
+    font-size: 19px;
+  }
+  #teacher .deskHeading {
+    gap: 5px;
+  }
+  .deskList li {
+    flex-direction: column;
+    gap: 1px;
+    font-size: 14px;
+  }
+  .deskList time {
+    margin-left: 0;
+    margin-top: 3px;
+    font-size: 13px;
+  }
+  .deskSettings > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+  .deskGuide h2 {
+    font-size: 17px;
+  }
+  .deskLesson button {
+    justify-content: space-between;
+    width: 100%;
+  }
+  #teacher .lessonPanel p {
+    font-size: 15px;
+  }
+}
+@media (max-width: 450px) {
+  .adminNav .deskIcon {
+    display: none;
+  }
+  .adminNav button {
+    font-size: 13px;
+    padding: 6px 2px;
+  }
+  .deskSignIn {
+    padding: 21px;
+  }
+  .deskSignIn p {
+    font-size: 15px;
+  }
+  .setupHelp p {
+    font-size: 14px;
+  }
+  .deskArt svg {
+    height: 136px;
+  }
+  .deskEntry {
+    border-radius: 19px;
+  }
+}

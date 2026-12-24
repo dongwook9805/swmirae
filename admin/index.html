@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="robots" content="noindex,nofollow,noarchive" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src https://swmirae-studio.donguk9805.workers.dev; frame-src 'self' about:; img-src 'self' data:; base-uri 'none'; form-action 'none'"
+    />
+    <title>강사실 | SW미래영재컴퓨터학원</title>
+    <link rel="stylesheet" href="../gallery/style.css" />
+    <link rel="stylesheet" href="../studio/studio.css?v=admin2" />
+    <link rel="stylesheet" href="../studio/workspace.css?v=admin2" />
+    <link rel="stylesheet" href="dashboard.css?v=admin2" />
+  </head>
+  <body data-admin>
+    <section id="adminLogin" aria-labelledby="loginHeading">
+      <header class="deskBar">
+        <a class="deskBrand" href="../" aria-label="SW미래영재컴퓨터학원 홈"
+          ><b>S<i>W</i></b
+          >미래영재컴퓨터학원</a
+        >
+        <a class="subtleLink" href="../"
+          >홈페이지로
+          <svg class="deskIcon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19L19 5M6 5H19V18" /></svg
+        ></a>
+      </header>
+      <div class="entryStage">
+        <div class="deskEntry">
+          <div class="deskArt" aria-hidden="true">
+            <svg viewBox="0 0 370 314" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <ellipse cx="185" cy="269" rx="122" ry="14" fill="#092673" opacity=".34" />
+              <g transform="rotate(-8 181 164)">
+                <rect x="59" y="63" width="242" height="182" rx="22" fill="#87acfd" />
+                <rect x="59" y="56" width="242" height="182" rx="22" fill="#eaf1ff" />
+                <path d="M59 92V78Q59 56 81 56H279Q301 56 301 78V92" fill="#d4e4ff" />
+                <circle cx="83" cy="74" r="4.5" fill="#4878ed" />
+                <circle cx="98" cy="74" r="4.5" fill="#81a1f7" />
+                <circle cx="113" cy="74" r="4.5" fill="#a6bffc" />
+                <rect x="81" y="116" width="80" height="10" rx="5" fill="#648df3" />
+                <path
+                  d="M86 151H202M86 176H163M86 201H181"
+                  stroke="#c6d9ff"
+                  stroke-width="10"
+                  stroke-linecap="round"
+                />
+              </g>
+              <path
+                d="M242 117 313 145V184C313 227 292 255 242 275C192 255 171 227 171 184V145Z"
+                fill="#173a9e"
+                opacity=".28"
+              />
+              <path
+                d="M242 110 313 138V177C313 220 292 248 242 268C192 248 171 220 171 177V138Z"
+                fill="#ffc14d"
+                stroke="#fff3c8"
+                stroke-width="5"
+              />
+              <path d="M242 123 301 146V178Q301 226 242 255Z" fill="#ffaf39" />
+              <g fill="#143875" fill-rule="evenodd">
+                <path d="M232 190a20 20 0 1 1 20 0L256 217Q256 220 252 220H232Q228 220 228 217Z" />
+              </g>
+              <path
+                d="M36 142Q38 158 54 160Q38 162 36 178Q34 162 18 160Q34 158 36 142ZM225 9Q227 20 239 22Q227 24 225 36Q223 24 211 22Q223 20 225 9Z"
+                fill="#ffcf5f"
+              />
+              <path d="M314 63Q317 85 340 88Q317 91 314 113Q311 91 288 88Q311 85 314 63Z" fill="#fff" />
+              <circle cx="95" cy="37" r="5" fill="#8aafff" />
+              <circle cx="336" cy="218" r="7" fill="#8aafff" />
+            </svg>
+          </div>
+          <div class="deskSignIn">
+            <span class="deskEyebrow"
+              ><svg class="deskIcon" aria-hidden="true" viewBox="0 0 24 24">
+                <path
+                  d="M7 10V8A5 5 0 0 1 17 8V10M6 10H18Q20 10 20 12V19Q20 21 18 21H6Q4 21 4 19V12Q4 10 6 10M12 14V17"
+                />
+              </svg>
+              강사 전용</span
+            >
+            <h1 id="loginHeading">강사실 로그인</h1>
+            <form id="loginForm" method="post" class="adminPasswordForm">
+              <label for="currentPassword">강사실 비밀번호</label>
+              <input
+                type="password"
+                id="currentPassword"
+                autocomplete="current-password"
+                required
+                aria-describedby="loginMessage"
+                placeholder="비밀번호를 입력하세요"
+                enterkeyhint="go"
+                disabled
+              />
+              <button class="action" id="passwordLogin" type="submit" disabled>로그인</button>
+            </form>
+            <div id="loginMessage" role="status" aria-live="polite"></div>
+            <noscript>로그인하려면 브라우저에서 JavaScript를 켜 주세요.</noscript>
+            <details class="setupHelp">
+              <summary>비밀번호를 처음 설정하거나 잊어버렸나요?</summary>
+              <p>
+                강사용 Mac에서 <b>Finder → 다운로드 → SW미래-강사실.command</b>를 열고 강사실의
+                <b>로그인 설정</b>에서 비밀번호를 설정하세요.
+              </p>
+            </details>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div id="teacher" hidden>
+      <header class="deskBar">
+        <a class="deskBrand" href="../" aria-label="SW미래영재컴퓨터학원 홈"
+          ><b>S<i>W</i></b
+          >미래영재컴퓨터학원</a
+        >
+        <div class="deskAccount">
+          <span class="deskName">이동욱 강사</span>
+          <span id="adminExpiry"></span>
+          <button type="button" id="logout">
+            <svg class="deskIcon" aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M9 3H4Q3 3 3 4V20Q3 21 4 21H9M9 12H21M16 7L21 12L16 17" />
+            </svg>
+            로그아웃
+          </button>
+        </div>
+      </header>
+      <div class="deskShell">
+        <aside class="deskSide">
+          <div class="deskEyebrow">
+            <svg class="deskIcon" aria-hidden="true" viewBox="0 0 24 24">
+              <path
+                d="M7 10V8A5 5 0 0 1 17 8V10M6 10H18Q20 10 20 12V19Q20 21 18 21H6Q4 21 4 19V12Q4 10 6 10M12 14V17"
+              />
+            </svg>
+            강사실
+          </div>
+          <nav class="adminNav" aria-label="강사실 메뉴">
+            <button type="button" data-panel="overview">
+              <svg class="deskIcon" aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M3 3H10V12H3ZM14 3H21V8H14ZM3 16H10V21H3ZM14 12H21V21H14Z" />
+              </svg>
+              대시보드
+            </button>
+            <button type="button" data-panel="lesson">
+              <svg class="deskIcon" aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M3 4H21V17H3ZM12 17V21M7 21H17M10 8L15 10.5L10 13Z" />
+              </svg>
+              수업 관리
+            </button>
+            <button type="button" data-panel="students">
+              <svg class="deskIcon" aria-hidden="true" viewBox="0 0 24 24">
+                <path
+                  d="M15 20V18C15 15.8 12.2 14 8.5 14S2 15.8 2 18V20M12 7.5A3.5 3.5 0 1 1 5 7.5A3.5 3.5 0 1 1 12 7.5M16 4.4A3.5 3.5 0 0 1 16 11M18 14.5Q22 15 22 18V20"
+                />
+              </svg>
+              학생 관리
+            </button>
+            <button type="button" data-panel="works">
+              <svg class="deskIcon" aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M3 5Q3 3 5 3H10L13 6H20Q22 6 22 8V18Q22 20 20 20H5Q3 20 3 18ZM3 10H22" />
+              </svg>
+              작품 관리
+            </button>
+            <button type="button" data-panel="ai">
+              <svg class="deskIcon" aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M10 3Q11 12 19 13Q11 14 10 22Q9 14 1 13Q9 12 10 3ZM19 2V8M16 5H22" />
+              </svg>
+              AI 사용량
+            </button>
+            <button type="button" data-panel="security">
+              <svg class="deskIcon" aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M12 2L20 5V11Q20 18 12 22Q4 18 4 11V5ZM8 11L11 14L16 9" />
+              </svg>
+              로그인 설정
+            </button>
+          </nav>
+          <div class="deskLinks">
+            <a href="../studio/" target="_blank" rel="noopener"
+              >코딩 스튜디오
+              <svg class="deskIcon" aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M5 19L19 5M6 5H19V18" /></svg
+            ></a>
+            <a href="../gallery/" target="_blank" rel="noopener"
+              >작품 전시관
+              <svg class="deskIcon" aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M5 19L19 5M6 5H19V18" /></svg
+            ></a>
+          </div>
+        </aside>
+
+        <main class="deskMain">
+          <section data-page="overview" aria-label="강사 대시보드">
+            <h1>강사 대시보드</h1>
+            <div class="deskMetrics">
+              <div>
+                <span
+                  ><svg class="deskIcon" aria-hidden="true" viewBox="0 0 24 24">
+                    <path
+                      d="M15 20V18C15 15.8 12.2 14 8.5 14S2 15.8 2 18V20M12 7.5A3.5 3.5 0 1 1 5 7.5A3.5 3.5 0 1 1 12 7.5M16 4.4A3.5 3.5 0 0 1 16 11M18 14.5Q22 15 22 18V20"
+                    />
+                  </svg>
+                  수강생</span
+                >
+                <strong id="countStudents">—</strong>
+              </div>
+              <div>
+                <span
+                  ><svg class="deskIcon" aria-hidden="true" viewBox="0 0 24 24">
+                    <path d="M3 5Q3 3 5 3H10L13 6H20Q22 6 22 8V18Q22 20 20 20H5Q3 20 3 18ZM3 10H22" />
+                  </svg>
+                  저장 작품</span
+                >
+                <strong id="countWorks">—</strong>
+              </div>
+              <div>
+                <span
+                  ><svg class="deskIcon" aria-hidden="true" viewBox="0 0 24 24">
+                    <path
+                      d="M2 12C4 8 7 5 12 5S20 8 22 12C20 16 17 19 12 19S4 16 2 12ZM15 12A3 3 0 1 1 9 12A3 3 0 1 1 15 12"
+                    />
+                  </svg>
+                  전시 중</span
+                >
+                <strong id="countLive">—</strong>
+              </div>
+              <div>
+                <span
+                  ><svg class="deskIcon" aria-hidden="true" viewBox="0 0 24 24">
+                    <path d="M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12ZM12 7V12L15.5 14" />
+                  </svg>
+                  검토 대기</span
+                >
+                <strong id="countPending">—</strong>
+              </div>
+            </div>
+
+            <section class="deskLesson">
+              <div>
+                <h2>오늘의 수업</h2>
+                <p id="overviewLesson" role="status">수업을 확인하고 있어요.</p>
+              </div>
+              <button type="button" data-panel="lesson">
+                수업 관리
+                <svg class="deskIcon" aria-hidden="true" viewBox="0 0 24 24">
+                  <path d="M4 12H20M13 5L20 12L13 19" />
+                </svg>
+              </button>
+            </section>
+            <section class="deskCard">
+              <div class="deskHeading">
+                <h2>최근 전시한 작품</h2>
+                <button type="button" class="subtleLink" data-panel="works">
+                  작품 관리
+                  <svg class="deskIcon" aria-hidden="true" viewBox="0 0 24 24">
+                    <path d="M4 12H20M13 5L20 12L13 19" />
+                  </svg>
+                </button>
+              </div>
+              <ul id="activityList" class="deskList"></ul>
+            </section>
+          </section>
+
+          <section data-page="lesson" aria-label="수업 관리" hidden>
+            <h1>수업 관리</h1>
+            <div class="lessonPanel">
+              <div class="top">
+                <h2>오늘의 수업</h2>
+                <strong id="liveState" role="status">확인 중</strong>
+              </div>
+              <p>수업은 120분 후에 닫혀요. 새 코드를 발급하면 이전 수업이 바로 종료돼요.</p>
+              <p class="shareGuide">
+                학생이 ‘저장 · 공개’를 누르면 제목과 코드가 즉시 공개됩니다. 작품실을 연결하면 기수와 닉네임도
+                함께 공개됩니다. 수업 전에 학생과 보호자의 동의와 개인정보 포함 여부를 확인해 주세요. 자동
+                저장은 비공개입니다.
+              </p>
+              <label class="lessonWeekLabel"
+                >이번 수업 주차
+                <select id="lessonWeek">
+                  <option value="0">자동 · 프로젝트별 첫 저장부터 7일씩</option>
+                </select></label
+              >
+              <div id="current" hidden>
+                <span>학생에게 알려 줄 수업 코드</span><strong id="classCode"></strong
+                ><button id="conceal">가리기</button>
+              </div>
+              <div id="controlsAI" hidden>
+                <label><input type="checkbox" id="useAI" /> 이번 수업에 유료 AI 사용</label>
+                <div id="requirements" hidden>
+                  <p>
+                    횟수와 금액 상한 없이 요청량에 따라 과금됩니다. 학생의 요청과 코드가 OpenAI에 전송됩니다.
+                    대화 기억을 켜면 프로젝트마다 최근 대화 40쌍이 저장되고 요청할 때마다 해당 프로젝트의 최근
+                    3쌍이 함께 전송됩니다.
+                  </p>
+                  <label
+                    ><input id="verified" type="checkbox" /> 보호자 동의, 연령별 개인정보 보호 요건과 수업 중
+                    지도·신고 절차를 확인했습니다.</label
+                  >
+                  <p>
+                    개인정보 입력은 금지합니다. 만 13세 미만 또는 해당 동의 연령 미만의 개인정보는 데이터
+                    미보존(ZDR) 적용 전 전송할 수 없습니다.
+                  </p>
+                </div>
+              </div>
+              <p class="hint" id="aiUnavailable" hidden>
+                직접 코딩 수업만 가능해요. 유료 AI는 서버 설정 후 사용할 수 있어요.
+              </p>
+              <div class="row">
+                <button class="action" id="start" disabled>수업 코드 발급</button>
+                <button id="stop" hidden>수업 종료</button>
+              </div>
+            </div>
+          </section>
+
+          <section data-page="students" aria-label="학생 관리" hidden>
+            <div class="top rosterHeading">
+              <h1>학생 관리</h1>
+              <div class="row">
+                <button id="open" class="action" aria-haspopup="dialog" aria-controls="rosterDialog" disabled>
+                  학생 등록
+                </button>
+                <button id="refresh">새로고침</button>
+              </div>
+            </div>
+            <p>
+              첫 등록 때만 학생별 개인 코드를 발급하세요. 기존 자리는 ‘작품실 연결’로 반과 닉네임을 지정할 수
+              있어요.
+            </p>
+            <p id="rosterUnavailable" role="status" hidden>
+              학생 관리 기능을 준비하고 있어요. 잠시 후 새로고침해 주세요.
+            </p>
+            <dialog id="rosterDialog" aria-labelledby="rosterTitle" aria-describedby="rosterHint">
+              <form id="rosterForm" autocomplete="off">
+                <h2 id="rosterTitle">학생 등록</h2>
+                <p id="rosterHint"></p>
+                <div class="classFields">
+                  <label
+                    >기수 <span>공개</span>
+                    <input
+                      id="cohort"
+                      placeholder="예) 2027 겨울특강"
+                      list="knownCohorts"
+                      required
+                      maxlength="24"
+                      minlength="2"
+                    />
+                  </label>
+                  <datalist id="knownCohorts"></datalist>
+                  <label
+                    >반 <span>관리용</span>
+                    <input id="room" placeholder="예) A" required maxlength="6" autocapitalize="characters" />
+                  </label>
+                </div>
+                <fieldset>
+                  <legend>닉네임 <span>공개</span></legend>
+                  <p id="nicknameHint"></p>
+                  <div id="nicknames"></div>
+                </fieldset>
+                <p class="shareGuide">
+                  작품을 전시하면 기수와 닉네임이 함께 공개돼요. 실명, 학교, 연락처를 입력하지 마세요. 반과
+                  관리 번호는 강사실에서만 보여요.
+                </p>
+                <p id="rosterError" role="alert" hidden></p>
+                <div class="row">
+                  <button type="button" id="closeRoster">취소</button>
+                  <button type="submit" id="saveRoster" class="action">개인 코드 발급</button>
+                </div>
+              </form>
+            </dialog>
+            <div id="codes"></div>
+            <div class="classToolbar">
+              <label for="classFilter">명단</label>
+              <select id="classFilter" disabled>
+                <option value="all">전체 기수와 반</option>
+              </select>
+              <span>선생님이 전시를 내린 작품은 다시 공개하려면 승인이 필요해요.</span>
+            </div>
+            <div id="list"></div>
+          </section>
+
+          <section data-page="works" aria-label="작품 관리" hidden>
+            <div class="deskHeading">
+              <h1>작품 관리</h1>
+              <a class="subtleLink" href="../gallery/" target="_blank" rel="noopener"
+                >전시관 보기
+                <svg class="deskIcon" aria-hidden="true" viewBox="0 0 24 24">
+                  <path d="M5 19L19 5M6 5H19V18" /></svg
+              ></a>
+            </div>
+            <p id="worksStatus" role="status"></p>
+            <div id="worksList"></div>
+            <button type="button" id="worksNext" hidden>더 보기</button>
+          </section>
+
+          <section data-page="ai" aria-label="AI 사용량" hidden>
+            <div class="deskHeading">
+              <h1>AI 사용량</h1>
+              <button type="button" class="subtleLink" data-panel="lesson">
+                수업 설정
+                <svg class="deskIcon" aria-hidden="true" viewBox="0 0 24 24">
+                  <path d="M4 12H20M13 5L20 12L13 19" />
+                </svg>
+              </button>
+            </div>
+            <p id="aiSummary" role="status"></p>
+            <div id="aiStats" class="deskMetrics"></div>
+            <section class="deskCard">
+              <h2>모델별 사용량</h2>
+              <ul id="aiModels" class="deskList"></ul>
+              <p id="aiNote"></p>
+            </section>
+          </section>
+
+          <section data-page="security" aria-label="로그인 설정" hidden>
+            <h1>로그인 설정</h1>
+            <section class="deskCard">
+              <h2>강사 계정</h2>
+              <dl class="deskSettings">
+                <div>
+                  <dt>현재 로그인</dt>
+                  <dd id="sessionSource">—</dd>
+                </div>
+                <div>
+                  <dt>비밀번호</dt>
+                  <dd id="passwordState">—</dd>
+                </div>
+              </dl>
+              <form id="passwordForm" method="post" class="adminPasswordForm" hidden>
+                <label for="newPassword">새 비밀번호</label>
+                <input
+                  type="password"
+                  id="newPassword"
+                  autocomplete="new-password"
+                  required
+                  aria-describedby="passwordHint securityMessage"
+                  enterkeyhint="next"
+                />
+                <p id="passwordHint">
+                  다른 곳에서 쓰지 않는 15~128자의 비밀번호를 정해 주세요. 공백도 포함돼요.
+                </p>
+                <label for="repeatPassword">새 비밀번호 확인</label>
+                <input
+                  type="password"
+                  id="repeatPassword"
+                  autocomplete="new-password"
+                  required
+                  aria-describedby="securityMessage"
+                  enterkeyhint="done"
+                />
+                <button class="action" id="savePassword" type="submit">비밀번호 설정</button>
+              </form>
+              <p id="securityMessage" role="status"></p>
+            </section>
+            <section class="deskCard deskGuide">
+              <h2>
+                <svg class="deskIcon" aria-hidden="true" viewBox="0 0 24 24">
+                  <path d="M12 2L20 5V11Q20 18 12 22Q4 18 4 11V5ZM8 11L11 14L16 9" />
+                </svg>
+                비밀번호 설정 및 재설정
+              </h2>
+              <p>
+                강사용 Mac에서 <b>Finder → 다운로드 → SW미래-강사실.command</b>를 열고 <b>로그인 설정</b>으로
+                들어가세요. 비밀번호를 바꾸면 이전 비밀번호로 로그인한 모든 세션이 종료돼요.
+              </p>
+              <p>수업을 마치면 학생이 보지 못하도록 강사실에서 로그아웃하세요.</p>
+            </section>
+          </section>
+        </main>
+      </div>
+    </div>
+    <div id="notice" role="status" hidden></div>
+    <script src="../studio/studio.js?v=admin2"></script>
+    <script src="desk.js?v=admin2"></script>
+    <script src="admin-password.js?v=admin2"></script>
+    <script src="admin.js?v=admin2"></script>
+  </body>
+</html>
