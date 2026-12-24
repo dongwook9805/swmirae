@@ -793,7 +793,9 @@ test('each work remembers at most 40 pairs, shares the seat opt-out and forgets 
   assert.deepEqual(inputs.at(-1).recent, []);
   assert.deepEqual(await chat(a), ['old-project']);
   assert.deepEqual(await chat(c), ['another']);
-  await call('forget', code);
+  await call('forget', code, {}, 409);
+  assert.deepEqual(await chat(a), ['old-project']);
+  await call('forget', code, a);
   assert.deepEqual(await chat(a), []);
   assert.deepEqual(await chat(b), ['again']);
 });
@@ -950,4 +952,40 @@ test('expiring a seat clears extra history, retaining the public work until the 
   for (const table of ['extra_turns', 'extra_weeks', 'extra_works', 'work_state'])
     assert.equal(db.prepare('SELECT COUNT(*) AS n FROM ' + table).get().n, 0);
   await call('view/' + projects[0], null, {}, 404);
+});
+
+test('teacher pages by seat, distinguishes matching titles, and hides only the requested version', async (t) => {
+  const { admin, seats, start, call } = await fixture(t);
+  await start(1);
+  const { code, id } = seats[0];
+  const created = [];
+  for (let i = 0; i < 11; i++) {
+    const { workId } = await call('new-work', code, { requestId: token() });
+    created.push(workId);
+    await call('submit', code, { workId, title: '같은 제목', code: '<p>' + i + '</p>' });
+  }
+  await call('submit', seats[1].code, draft('other'));
+  const desk = await call('desk', admin);
+  assert.equal(desk.rows.find((r) => r.id === seats[1].id).pending, JSON.stringify(draft('other')));
+  const row = desk.rows.find((r) => r.id === id);
+  assert.equal(row.extraPending, 11);
+  assert.equal(row.extra.length, 2);
+  const first = await call('desk', admin, { reviewSeat: id, reviewBefore: row.extraNext });
+  assert.equal(first.rows.length, 1);
+  assert.equal(first.rows[0].extra.length, 6);
+  const last = (await call('desk', admin, { reviewSeat: id, reviewBefore: first.rows[0].extraNext })).rows[0];
+  assert.equal(last.extraNext, null);
+  assert.deepEqual(
+    [...row.extra, ...first.rows[0].extra, ...last.extra].map((w) => w.id),
+    created.reverse(),
+  );
+  for (const { id: workId, version } of row.extra)
+    await call('publish', admin, { id, workId, version, consent: true });
+  await call('hide', admin, { id, workId: created[0] });
+  const page = (await call('desk', admin, { reviewSeat: id })).rows[0];
+  assert.equal(page.extraVisible, 1);
+  assert.equal(page.extraPending, 9);
+  assert.equal((await call('view/' + created[1])).code, '<p>9</p>');
+  await call('view/' + created[0], null, {}, 404);
+  await call('desk', code, { reviewSeat: id }, 401);
 });

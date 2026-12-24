@@ -526,22 +526,47 @@ async function handle(req, env, path) {
     }
     if (path === 'desk') {
       const before = body.before ?? Number.MAX_SAFE_INTEGER;
-      check(Number.isSafeInteger(before));
+      const cursor = body.reviewBefore ?? Number.MAX_SAFE_INTEGER;
+      const focus = body.reviewSeat;
+      check(Number.isSafeInteger(before) && Number.isSafeInteger(cursor));
+      check(focus === undefined || validId(focus));
       const { results } = await db(
-        "SELECT rowid AS cursor,id,expires,updated,pending,version,json_extract(published, '$.title') AS liveTitle FROM seats WHERE NOT EXISTS (SELECT 1 FROM practice WHERE seat=seats.id) AND rowid < ? ORDER BY rowid DESC LIMIT 25",
-        before,
+        `SELECT rowid AS cursor,id,expires,updated,pending,version,json_extract(published, '$.title') AS liveTitle
+         FROM seats WHERE ${regularSeat} AND ${focus ? 'id=?' : 'rowid < ?'} ORDER BY rowid DESC LIMIT 25`,
+        focus || before,
       ).all();
       const rows = results.slice(0, 24);
-      // Do not expose private titles, drafts or chat to the teacher.
+      // Rank only public/submitted IDs, then fetch the bounded page of code for each student.
+      // Stable row numbers keep subsequent pages reachable even while other students submit.
       if (rows.length) {
-        const extra = await db(
-          `SELECT seat,id,pending,version,json_extract(published,'$.title') AS liveTitle
-           FROM extra_works WHERE seat IN (${rows.map(() => '?').join(',')})
-           AND (pending IS NOT NULL OR published IS NOT NULL) ORDER BY updated DESC,id`,
-          ...rows.map((row) => row.id),
+        const size = focus ? 6 : 2;
+        const ids = rows.map((row) => row.id);
+        const condition = `seat IN (${ids.map(() => '?').join(',')}) AND (pending IS NOT NULL OR published IS NOT NULL)`;
+        const totals = await db(
+          `SELECT seat,count(pending) AS waiting,count(published) AS live FROM extra_works WHERE ${condition} GROUP BY seat`,
+          ...ids,
         ).all();
-        const bySeat = new Map(rows.map((row) => [row.id, (row.extra = [])]));
-        for (const { seat, ...item } of extra.results) bySeat.get(seat).push(item);
+        const extra = await db(
+          `WITH ranked AS (
+             SELECT rowid AS n,row_number() OVER(PARTITION BY seat ORDER BY rowid DESC) AS pos
+             FROM extra_works WHERE ${condition} AND rowid<?
+           )
+           SELECT w.seat,w.id,w.pending,w.version,json_extract(w.published,'$.title') AS liveTitle,r.n
+           FROM ranked r JOIN extra_works w ON w.rowid=r.n WHERE r.pos<=? ORDER BY r.n DESC`,
+          ...ids,
+          cursor,
+          size + 1,
+        ).all();
+        for (const row of rows) {
+          const counts = totals.results.find((v) => v.seat === row.id);
+          row.extraPending = counts?.waiting ?? 0;
+          row.extraVisible = counts?.live ?? 0;
+          const page = extra.results.filter((v) => v.seat === row.id);
+          row.extraNext = page.length > size ? page[size - 1].n : null;
+          row.extra = page
+            .slice(0, size)
+            .map(({ id, pending, version, liveTitle }) => ({ id, pending, version, liveTitle }));
+        }
       }
       const session = await db(
         'SELECT ends,ai,coalesce(week,0) as week FROM lesson LEFT JOIN lesson_weeks USING(hash) WHERE ends>?',
@@ -684,7 +709,10 @@ async function handle(req, env, path) {
     const forget = path === 'forget';
     if (!forget) check(typeof body.enabled === 'boolean');
     const gate = access(seat, lessonHash);
-    const allowed = `SELECT id FROM seats WHERE ${gate.sql}`;
+    // Old tabs promise to clear all chat. Once there are multiple works, never
+    // guess which conversations the student intended to remove.
+    const legacyClear = forget && !('workId' in body);
+    const allowed = `SELECT id FROM seats WHERE ${gate.sql}${legacyClear ? ' AND NOT EXISTS(SELECT 1 FROM extra_works WHERE seat=seats.id)' : ''}`;
     const statements = [db(allowed, ...gate.args)];
     if (forget || !body.enabled) {
       statements.push(
@@ -705,6 +733,12 @@ async function handle(req, env, path) {
     // A valid, already-empty conversation and a closed lesson can both affect zero rows.
     // Confirm access inside the same transaction, including when the operation is idempotent.
     const [authorized] = await env.DB.batch(statements);
+    if (
+      legacyClear &&
+      !authorized.results.length &&
+      (await db(`SELECT 1 FROM seats WHERE ${gate.sql}`, ...gate.args).first())
+    )
+      check(false, '새로고침한 후 원하는 프로젝트를 열어 대화를 지워 주세요.', 409);
     check(authorized.results.length === 1, closed, 401);
     return { ok: true };
   }

@@ -365,3 +365,31 @@ pre {
   color: #a23627;
   background: #fff0ee;
 }
+#teacher article {
+  scroll-margin-top: 16px;
+}
+#teacher .reviewNav {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+#teacher .reviewNav button {
+  color: #2448ba;
+  background: #eff3ff;
+}
+#teacher .reviewNumber {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  color: #395072;
+  margin-bottom: 6px;
+}
+#teacher .liveWork {
+  display: inline-block;
+  color: #2448ba;
+  font-size: 15px;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  margin-right: 14px;
+}

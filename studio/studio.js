@@ -1222,8 +1222,18 @@ function start() {
   }
   return begin();
 }
-async function desk(before) {
-  const { rows, next, session: active, ready } = await api('desk', { before });
+async function desk(before, reviewSeat, pages = []) {
+  const {
+    rows,
+    next,
+    session: active,
+    ready,
+  } = await api('desk', {
+    before,
+    reviewSeat,
+    reviewBefore: pages.at(-1),
+  });
+  const refreshPage = () => desk(before, reviewSeat, pages);
   session = active;
   if (active?.ends !== currentEnds) currentCode = '';
   $('current').hidden = !currentCode;
@@ -1238,13 +1248,18 @@ async function desk(before) {
   $('start').disabled = false;
   const list = $('list');
   list.replaceChildren();
-  if (!rows.length) list.append(el('p', '아직 발급한 자리가 없어요.'));
+  if (!rows.length) {
+    list.append(el('p', reviewSeat ? '이 자리를 찾을 수 없어요.' : '아직 발급한 자리가 없어요.'));
+    if (reviewSeat) action(list, '전체 자리 목록으로', () => desk(before));
+  }
   for (const row of rows) {
     const item = el('article', ''),
       id = row.id;
-    const reviews = [row, ...(row.extra || [])].filter((work) => work.pending || work.liveTitle);
-    const awaiting = reviews.filter((work) => work.pending).length;
-    const onDisplay = reviews.filter((work) => work.liveTitle).length;
+    const extra = row.extra || [];
+    const reviews = [row, ...extra].filter((work) => work.pending || work.liveTitle);
+    const awaiting = Number(!!row.pending) + (row.extraPending ?? extra.filter((w) => w.pending).length);
+    const onDisplay = Number(!!row.liveTitle) + (row.extraVisible ?? extra.filter((w) => w.liveTitle).length);
+    item.id = 'seat-' + id;
     item.append(
       el(
         'strong',
@@ -1257,16 +1272,45 @@ async function desk(before) {
           .join(' · '),
       ),
     );
+    if (reviewSeat || row.extraNext != null) {
+      const nav = el('div', '');
+      nav.className = 'reviewNav';
+      item.append(nav);
+      async function showPage(cursorStack) {
+        await desk(before, cursorStack ? id : undefined, cursorStack);
+        $('seat-' + id)?.scrollIntoView({ block: 'start' });
+      }
+      if (reviewSeat) {
+        action(nav, '전체 자리 목록으로', () => showPage());
+        if (pages.length) {
+          action(nav, '처음 작품 보기', () => showPage([]));
+          action(nav, '이전 작품 보기', () => showPage(pages.slice(0, -1)));
+        }
+      }
+      if (row.extraNext != null)
+        action(nav, reviewSeat ? '다음 작품 보기' : '해당 자리 작품 더 보기', () =>
+          showPage([...pages, row.extraNext]),
+        );
+    }
     for (const work of reviews) {
       const workId = work.id;
+      const number = '#' + workId.slice(0, 8);
       const review = el('section', '');
       review.className = 'reviewWork';
       item.append(review);
+      const label = el('span', '작품 ' + number);
+      label.className = 'reviewNumber';
+      review.append(label);
       if (work.liveTitle) {
-        review.append(el('p', '공개본 · ' + work.liveTitle));
+        const link = el('a', '공개본 보기 ↗ · ' + number);
+        link.className = 'liveWork';
+        link.href = './?view=' + encodeURIComponent(workId);
+        link.target = '_blank';
+        link.rel = 'noopener';
+        review.append(el('p', '공개본 · ' + work.liveTitle), link);
         action(review, '전시 내리기', async () => {
           await api('hide', { id, workId });
-          await desk(before);
+          await refreshPage();
         });
       }
       if (work.pending) {
@@ -1274,7 +1318,8 @@ async function desk(before) {
         review.append(el('h2', pending.title), el('pre', pending.code));
         const frame = el('iframe', '');
         frame.setAttribute('sandbox', '');
-        frame.title = '제출본';
+        frame.loading = 'lazy';
+        frame.title = '제출본 ' + number;
         review.append(frame);
         preview(frame, pending.code);
         const agree = el('label', '작품과 개인정보를 검토했고 학생·보호자에게 공개 동의를 받았습니다. ');
@@ -1285,7 +1330,7 @@ async function desk(before) {
         action(review, '이 제출본 공개', async () => {
           if (!check.checked) throw Error('공개 동의를 확인하세요.');
           await api('publish', { id, workId, version: work.version, consent: true });
-          await desk(before);
+          await refreshPage();
         });
       }
     }
@@ -1299,8 +1344,8 @@ async function desk(before) {
     });
     list.append(item);
   }
-  if (next) action(list, '이전 자리 보기', () => desk(next));
-  if (before) action(list, '처음으로', () => desk());
+  if (!reviewSeat && next) action(list, '이전 자리 보기', () => desk(next));
+  if (!reviewSeat && before) action(list, '처음으로', () => desk());
 }
 async function init() {
   if (!teacher && !view) {
