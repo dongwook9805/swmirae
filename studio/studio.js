@@ -3,6 +3,15 @@ const base = 'https://swmirae-studio.donguk9805.workers.dev/api/';
 const $ = (id) => document.getElementById(id);
 const teacher = location.hash.startsWith('#teacher=');
 const view = new URLSearchParams(location.search).get('view');
+let galleryChannel;
+try {
+  galleryChannel = new BroadcastChannel('swmirae-gallery');
+} catch {
+  // On browsers without this channel, focus and periodic checks still work.
+}
+function galleryChanged() {
+  galleryChannel?.postMessage('changed');
+}
 let lesson = '',
   session = null,
   currentCode = '',
@@ -38,6 +47,7 @@ async function api(path, data = {}, credential = key) {
               ? AbortSignal.timeout(7000)
               : path === 'save' ||
                   path === 'submit' ||
+                  path === 'withdraw' ||
                   path === 'test-week' ||
                   path === 'load' ||
                   path === 'list-works' ||
@@ -54,7 +64,7 @@ async function api(path, data = {}, credential = key) {
           },
           body: JSON.stringify(lesson ? { ...data, lesson } : data),
         }
-      : {},
+      : { cache: 'no-store', signal: AbortSignal.timeout(12000) },
   );
   const out = await r.json();
   if (!r.ok) {
@@ -579,6 +589,50 @@ function start() {
     $('state').dataset.kind = kind;
     $('state').title = conflict || text;
   }
+  let shareVersion,
+    visible = false,
+    blocked = false,
+    publishWarning = '';
+  function sharing(s) {
+    visible = !!s.visible;
+    blocked = !!s.blocked;
+    shareVersion = workId && typeof s.shareVersion === 'string' && s.shareVersion ? s.shareVersion : null;
+    const direct = !!shareVersion && !blocked;
+    const label = direct ? (visible ? '저장 · 갱신' : '저장 · 공개') : '비공개 저장';
+    $('saveText').textContent = label;
+    $('save').classList.toggle('primary', direct);
+    $('submit').hidden = $('submit').disabled = !blocked || practice;
+    $('shareInfo').dataset.mode = blocked ? 'blocked' : visible ? 'live' : 'private';
+    $('shareState').textContent = blocked
+      ? s.pending
+        ? '검토 대기'
+        : '공개 제한'
+      : visible
+        ? '전시 중'
+        : shareVersion
+          ? '비공개'
+          : '전시 확인 필요';
+    const target = practice ? '강사 작품' : '학생 작품';
+    const detail = blocked
+      ? '다시 공개하려면 선생님께 제출해 승인을 받아 주세요.'
+      : !direct
+        ? '공개 상태를 확인하지 못했어요. 지금은 개인 저장만 할 수 있어요.'
+        : visible
+          ? '‘저장 · 갱신’을 누르면 같은 링크의 공개 제목과 코드가 바뀌어요.'
+          : '‘저장 · 공개’를 누르면 제목과 코드가 ' + target + '으로 전체 공개돼요.';
+    $('shareHint').textContent = '자동 저장은 비공개예요. ' + detail + ' 이름·학교·연락처는 빼 주세요.';
+    $('save').title = detail;
+  }
+  async function refreshSharing() {
+    try {
+      const { works } = await api('list-works');
+      const current = works.find((work) => work.id === workId);
+      if (lesson && current) return sharing(current);
+    } catch {
+      // Only an explicit save from a versioned state can publish.
+    }
+    if (lesson) sharing({ visible, blocked });
+  }
   // Only a never-saved blank canvas may save just its name. Clearing the code
   // of an existing draft must not replace it or silently drop the local edit.
   function canSave() {
@@ -604,7 +658,7 @@ function start() {
       await persist('save', project(), true);
     });
   }
-  async function persist(cmd, data, automatic) {
+  async function persist(cmd, data, automatic, publish) {
     if (!lesson || conflict) {
       if (conflict) notice(conflict);
       return;
@@ -615,7 +669,7 @@ function start() {
       data.title = name;
     }
     const submitted = cmd === 'submit';
-    state(submitted ? '제출 중…' : '저장 중…');
+    state(submitted ? '제출 중…' : publish ? '전시관에 저장 중…' : '저장 중…');
     try {
       // The server may have committed a write even when we never saw the response.
       // Adopt its revision only if it matches our own attempt, never another tab's edits.
@@ -632,6 +686,7 @@ function start() {
             Error('다른 창에서 작품이나 주차가 바뀌었어요. 지금 코드를 내려받은 뒤 다시 입장해 주세요.'),
             { status: 409 },
           );
+        sharing(current);
         revision = current.revision;
         versions = current.history;
         storedTitle = current.title || '새 작품';
@@ -643,6 +698,7 @@ function start() {
         workId,
         revision,
         expectedWeek: week,
+        ...(publish ? { publish: true, shareVersion: publish.version } : {}),
         ...(revision === null && workId ? { previousTitle: storedTitle } : {}),
         ...(!data.code.trim() ? { emptyTitle: true, code: '' } : {}),
       });
@@ -657,16 +713,38 @@ function start() {
       }
       if (!practice) setWeek(recorded);
       saved = JSON.stringify(data);
+      let message = submitted ? '제출 완료 · 검토 대기' : automatic ? '자동 저장됨' : '비공개 저장 완료';
+      if (publish) {
+        if (result.published === true && typeof result.shareVersion === 'string' && result.shareVersion) {
+          sharing({ visible: true, shareVersion: result.shareVersion });
+          galleryChanged();
+          publishWarning = '';
+          message = publish.visible ? '저장 완료 · 전시 갱신' : '저장 완료 · 공개됨';
+        } else {
+          publishWarning = '공개 미확인';
+          message = '공개 여부를 확인하지 못했어요. 내 프로젝트에서 확인해 주세요.';
+          await refreshSharing();
+        }
+      } else if (submitted) {
+        publishWarning = '';
+        sharing({ visible, blocked, shareVersion, pending: true });
+      } else if (!automatic) publishWarning = '';
       if (!dirty()) {
         previewOnly = false;
-        state(submitted ? '제출 완료 · 검토 대기' : automatic ? '자동 저장됨' : '저장 완료', 'done');
+        if (publishWarning) state(publishWarning + ' · 개인 저장됨', 'error');
+        else state(message, 'done');
       } else if (!previewOnly) {
         state(canSave() ? '저장 대기 중' : '빈 작품 · 미저장');
       }
-      if (!automatic) notice(submitted ? '제출 완료 · 검토 대기' : '개인 저장 완료');
+      if (!automatic) notice(message);
     } catch (e) {
       if (!lesson) return;
-      if (e.status === 409) {
+      if (e.status === 412) {
+        publishWarning = '전시 상태 변경';
+        await refreshSharing();
+        state(publishWarning, 'error');
+        notice('공개 상태가 바뀌어 전시를 변경하지 않았어요. 내 프로젝트에서 확인해 주세요.');
+      } else if (e.status === 409) {
         conflict = e.message;
         clearTimeout(saveTimer);
         state('저장 충돌', 'error');
@@ -674,12 +752,18 @@ function start() {
       } else if (!e.status || e.status >= 500 || e.status === 429) {
         uncertain ??= data;
         const retry = !previewOnly && dirty() && canSave();
-        state(retry ? '저장 재시도 중' : submitted ? '제출 미확인' : '저장 미확인', 'error');
+        if (publish) publishWarning = '공개 미확인';
+        state(
+          publishWarning || (retry ? '저장 재시도 중' : submitted ? '제출 미확인' : '저장 미확인'),
+          'error',
+        );
         if (!automatic)
           notice(
-            submitted
-              ? '제출을 확인하지 못했어요. 검토 상태를 확인해 주세요.'
-              : '저장 연결을 다시 시도할게요.',
+            publish
+              ? '공개 여부를 확인하지 못했어요. 개인 저장만 다시 시도해요.'
+              : submitted
+                ? '제출을 확인하지 못했어요. 검토 상태를 확인해 주세요.'
+                : '저장 연결을 다시 시도할게요.',
           );
         // Only retry a private save, never an uncertain submission.
         if (retry) {
@@ -687,8 +771,24 @@ function start() {
           saveTimer = setTimeout(auto, Math.min(15000, 2000 * 2 ** Math.min(retryCount++, 3)));
         }
       } else {
-        state(submitted ? '제출 실패' : '저장 실패', 'error');
+        if (publish) publishWarning = '공개 실패';
+        state(submitted ? '제출 실패' : publish ? publishWarning : '저장 실패', 'error');
         notice(e.message);
+      }
+      // A refused public write must not cancel a pending private autosave.
+      if (
+        publish &&
+        e.status >= 400 &&
+        e.status < 500 &&
+        e.status !== 429 &&
+        lesson &&
+        !conflict &&
+        !previewOnly &&
+        dirty() &&
+        canSave()
+      ) {
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(auto, 250);
       }
     }
   }
@@ -767,7 +867,6 @@ function start() {
     $('myProjects').hidden = !s.workId || !s.works;
     $('practiceBadge').hidden = pick.box.hidden = !practice;
     shortcut.hidden = practice;
-    $('submit').hidden = practice;
     $('until').textContent = time(s.ends) + (practice ? ' 테스트 종료' : ' 수업 종료');
     endsAt = s.ends;
     const left = s.ends - Date.now();
@@ -813,7 +912,6 @@ function start() {
     $('exit').hidden = false;
     openProject(s);
     $('save').disabled = false;
-    $('submit').disabled = practice;
     $('ai').hidden = !s.ai;
     if (!s.ai) {
       $('canvas').before(source);
@@ -843,6 +941,8 @@ function start() {
     if (workId && prompt.value) drafts.set(workId, prompt.value);
     else drafts.delete(workId);
     workId = s.workId;
+    publishWarning = '';
+    sharing(s);
     storedTitle = s.title || '새 작품';
     title.value = s.draft?.title || storedTitle;
     code.value = s.draft?.code || '';
@@ -882,11 +982,14 @@ function start() {
         say(item.reply, '', $('pastTurns'));
       }
     }
-    state(s.pending ? '검토 대기' : s.visible ? '전시 중' : s.draft ? '저장됨' : '자동 저장 켜짐');
+    state(s.draft ? '저장됨' : '자동 저장 켜짐');
   }
   const library = $('libraryDialog'),
     workList = $('libraryList'),
     toggle = $('toggleComplete'),
+    controls = $('workSharing'),
+    workLink = $('workLink'),
+    withdraw = $('withdraw'),
     name = $('newWorkTitle');
   let creating;
   // The modal prevents edits while switching. Keep the editor inert through
@@ -921,7 +1024,33 @@ function start() {
   function displayWorks(works) {
     const current = works.find((work) => work.id === workId);
     if (!current) throw Error('내 프로젝트를 다시 열어 주세요.');
+    sharing(current);
     $('libraryCount').textContent = works.length;
+    controls.hidden = !visible;
+    if (visible) {
+      workLink.href = './?view=' + encodeURIComponent(workId);
+      withdraw.disabled = !shareVersion;
+      withdraw.onclick = () => {
+        if (!confirm('전시관에서 이 작품을 내릴까요? 내 작품은 그대로 남아요. 직접 저장하면 다시 공개돼요.'))
+          return;
+        return libraryTask('전시를 내리고 있어요.', async () => {
+          try {
+            const next = await api('withdraw', { workId, shareVersion: current.shareVersion });
+            galleryChanged();
+            if (lesson) {
+              displayWorks(next.works);
+              state('전시 내림 · 비공개', 'done');
+            }
+          } catch (e) {
+            if (e.status === 412) {
+              const next = await api('list-works');
+              if (lesson) displayWorks(next.works);
+            }
+            throw e;
+          }
+        });
+      };
+    } else workLink.removeAttribute('href');
     toggle.hidden = false;
     toggle.textContent = current.completed ? '제작 중으로 변경' : '제작 완료로 표시';
     toggle.disabled = !current.hasDraft;
@@ -944,8 +1073,8 @@ function start() {
       row.querySelector('.workStatus').textContent = [
         work === current && '열어 둔 작품',
         work.completed ? '제작 완료' : '제작 중',
-        work.pending && '검토 대기',
-        work.visible && '전시 중',
+        work.pending ? '검토 대기' : work.blocked && '공개 제한',
+        work.visible ? '전시 중' : !work.blocked && '비공개',
       ]
         .filter(Boolean)
         .join(' · ');
@@ -959,7 +1088,7 @@ function start() {
       if (work === current) {
         card.setAttribute('aria-current', 'true');
         card.onclick = () => library.close();
-        row.append(toggle);
+        row.append(toggle, controls);
       } else {
         card.onclick = () => switchWork(work.id);
       }
@@ -1063,9 +1192,18 @@ function start() {
     on($(cmd), async () => {
       if (!code.value.trim() && (cmd === 'submit' || !canSave())) throw Error('먼저 작품을 만들어 주세요.');
       const data = project();
-      if (cmd === 'submit' && !confirm('작품에 개인정보가 없나요? 지금 버전을 선생님께 제출할까요?')) return;
+      if (
+        cmd === 'submit' &&
+        (practice || !blocked || !confirm('작품에 개인정보가 없나요? 지금 버전을 선생님께 제출할까요?'))
+      )
+        return;
+      // Capture the exact action seen by the user, even when another save is queued.
+      const publish =
+        cmd === 'save' && !blocked && shareVersion && data.code.trim()
+          ? { version: shareVersion, visible }
+          : null;
       clearTimeout(saveTimer);
-      await serialize(() => persist(cmd, data, false));
+      await serialize(() => persist(cmd, data, false, publish));
     });
   const prompt = $('prompt'),
     feed = $('feed'),
@@ -1362,7 +1500,14 @@ async function desk(before, reviewSeat, pages = []) {
         link.rel = 'noopener';
         review.append(el('p', '공개본 · ' + work.liveTitle), link);
         action(review, '전시 내리기', async () => {
+          if (
+            !confirm(
+              '작품 ' + number + '을 비공개로 전환할까요? 학생이 다시 공개하려면 선생님의 승인이 필요해요.',
+            )
+          )
+            return;
           await api('hide', { id, workId });
+          galleryChanged();
           await refreshPage();
         });
       }
@@ -1383,6 +1528,7 @@ async function desk(before, reviewSeat, pages = []) {
         action(review, '이 제출본 공개', async () => {
           if (!check.checked) throw Error('공개 동의를 확인하세요.');
           await api('publish', { id, workId, version: work.version, consent: true });
+          galleryChanged();
           await refreshPage();
         });
       }
@@ -1392,6 +1538,7 @@ async function desk(before, reviewSeat, pages = []) {
         confirm('이 자리의 모든 프로젝트와 대화, 제작 기록, 제출본과 공개본을 삭제할까요? 되돌릴 수 없어요.')
       ) {
         await api('remove', { id });
+        galleryChanged();
         await desk();
       }
     });
@@ -1495,11 +1642,63 @@ async function init() {
     await desk();
     $('teacher').hidden = false;
   } else {
-    $('viewer').hidden = false;
-    if (!/^[a-f0-9]{32}$/.test(view)) throw Error('잘못된 주소예요.');
-    const p = await api('view/' + view);
-    $('viewer').querySelector('h1').textContent = p.title;
-    preview($('viewer').querySelector('iframe'), p.code);
+    const viewer = $('viewer'),
+      caption = viewer.querySelector('small'),
+      heading = viewer.querySelector('h1'),
+      frame = viewer.querySelector('iframe'),
+      status = $('viewStatus');
+    viewer.hidden = false;
+    if (!/^[a-f0-9]{32}$/.test(view)) {
+      status.textContent = '작품 주소를 확인해 주세요.';
+      return;
+    }
+    let displayed,
+      loading = false,
+      again = false;
+    async function refreshView() {
+      if (loading) {
+        again = true;
+        return;
+      }
+      loading = true;
+      try {
+        const p = await api('view/' + view);
+        if (again) return;
+        caption.textContent = p.instructor ? 'SW MIRAE　 /　 강사 작품' : 'SW MIRAE　 /　 학생 작품';
+        heading.textContent = p.title;
+        status.hidden = true;
+        // Preserve an open accordion or checked item when the public code did not change.
+        if (displayed !== p.code) preview(frame, p.code);
+        displayed = p.code;
+        frame.hidden = false;
+      } catch (e) {
+        if (again) return;
+        displayed = undefined;
+        frame.hidden = true;
+        frame.removeAttribute('srcdoc');
+        heading.textContent = '';
+        caption.textContent = 'SW MIRAE';
+        status.textContent =
+          e.status === 404
+            ? '지금은 공개되지 않은 작품이에요.'
+            : '공개 상태를 확인하고 있어요. 연결이 돌아오면 다시 불러올게요.';
+        status.hidden = false;
+      } finally {
+        loading = false;
+        if (again) {
+          again = false;
+          refreshView();
+        }
+      }
+    }
+    const refreshVisible = () => {
+      if (!document.hidden) refreshView();
+    };
+    window.addEventListener('focus', refreshVisible);
+    document.addEventListener('visibilitychange', refreshVisible);
+    setInterval(refreshVisible, 20000);
+    galleryChannel?.addEventListener('message', refreshView);
+    await refreshView();
   }
 }
 init().catch((e) => notice(e.message));

@@ -224,33 +224,38 @@ function access(seat, hash) {
         args: [seat.id, now, hash, now],
       };
 }
-const libraryActions = ['new-work', 'list-works', 'complete-work'];
+const libraryActions = ['new-work', 'list-works', 'complete-work', 'withdraw'];
 const missingWork = '내 프로젝트에서 작품을 다시 선택해 주세요.';
 function validId(value) {
   return typeof value === 'string' && /^[0-9a-f]{32}$/.test(value);
 }
 const workTitle = "coalesce(json_extract(w.draft,'$.title'),m.blank_title,w.initial_title)";
 const nextOpening = 'MAX(?,coalesce((SELECT MAX(opened)+1 FROM work_state WHERE seat=?),0))';
-const joinedWorks = 'studio_works w LEFT JOIN work_state m ON m.seat=w.seat AND m.work=w.id';
+const joinedWorks =
+  'studio_works w LEFT JOIN work_state m ON m.seat=w.seat AND m.work=w.id LEFT JOIN publication_state pub ON pub.seat=w.seat AND pub.work=w.id';
 async function library(db, seat, lessonHash) {
   const gate = access(seat, lessonHash);
   const { results } = await db(
-    `SELECT w.id,${workTitle} AS title,max(w.updated,coalesce(m.renamed_at,0)) AS updated,coalesce(m.completed,0) AS completed,
+    `SELECT w.id,${shareFields},${workTitle} AS title,max(w.updated,coalesce(m.renamed_at,0)) AS updated,coalesce(m.completed,0) AS completed,
       w.version IS NOT NULL AS pending,w.published IS NOT NULL AS visible,w.draft IS NOT NULL AS hasDraft
       FROM ${joinedWorks} WHERE w.seat IN (SELECT id FROM seats WHERE ${gate.sql})
       ORDER BY coalesce(m.opened,0) DESC,w.updated DESC,w.id`,
     ...gate.args,
   ).all();
   check(results.length, closed, 401);
-  return results.map(({ id, title, updated, completed, pending, visible, hasDraft }) => ({
-    id,
-    title,
-    updated,
-    completed: !!completed,
-    pending: !!pending,
-    visible: !!visible,
-    hasDraft: !!hasDraft,
-  }));
+  return results.map(
+    ({ id, title, updated, completed, pending, visible, hasDraft, shareVersion, blocked }) => ({
+      shareVersion,
+      blocked: !!blocked,
+      id,
+      title,
+      updated,
+      completed: !!completed,
+      pending: !!pending,
+      visible: !!visible,
+      hasDraft: !!hasDraft,
+    }),
+  );
 }
 // Resolve ownership from the authenticated seat, never from an ID supplied by a client.
 // Without an explicit library opt-in, older editors always stay on the original work.
@@ -289,7 +294,7 @@ async function selectWork(db, seat, lessonHash, path, body) {
     if (recent) id = recent.work;
   }
   const work = await db(
-    `SELECT w.id,w.draft,${workTitle} AS title,w.version IS NOT NULL AS pending,
+    `SELECT w.id,w.draft,${shareFields},${workTitle} AS title,w.version IS NOT NULL AS pending,
      w.published IS NOT NULL AS visible,coalesce(m.completed,0) AS completed
      FROM ${joinedWorks} WHERE w.seat=? AND w.id=?`,
     seat.id,
@@ -478,19 +483,114 @@ async function generate(env, seat, work, body, db, lessonHash) {
     ).run();
   }
 }
+// A publication update is a separate intent. Autosaves and clients without
+// this contract can only change their private draft.
+const changedShare = '전시 상태가 바뀌었어요. 내 프로젝트에서 확인하고 다시 시도해 주세요.';
+const shareFields = "coalesce(pub.epoch,'0') AS shareVersion,coalesce(pub.blocked,0) AS blocked";
+function shareRequest(body) {
+  check(
+    validId(body.workId) && (body.shareVersion === '0' || validId(body.shareVersion)),
+    '전시 상태를 확인할 수 없어요. 다시 입장해 주세요.',
+  );
+}
+function screenPublic(title, code) {
+  // Check common encoded text as well as the raw source. Public viewers can
+  // inspect the source even when the sandbox would omit a tag from the preview.
+  const text = code
+    .replace(/&#(x[0-9a-f]{1,6}|\d{1,7});?/gi, (_, n) => {
+      const value = n[0].toLowerCase() === 'x' ? parseInt(n.slice(1), 16) : Number(n);
+      return value <= 0x10ffff ? String.fromCodePoint(value) : '';
+    })
+    .replace(/&(?:nbsp|Tab|NewLine);/gi, ' ')
+    .replace(
+      /&(?:commat|period|colon);/gi,
+      (entity) => ({ '&commat;': '@', '&period;': '.', '&colon;': ':' })[entity.toLowerCase()],
+    );
+  screen(title, text, text.replace(/<[^<>]*>/g, ' '));
+  check(
+    !/(?:https?\s*:|www\.|(?:javascript|data|tel|mailto)\s*:|@\s*[\w.-]+\.[\w.-]+|<\s*\/?\s*(?:script|iframe|object|embed|link|base|form|meta|img|video|audio|svg)\b|\s(?:on\w+|src|href|action)\s*=|@import\b|url\s*\()/i.test(
+      title + '\n' + text.normalize('NFKC'),
+    ),
+    '홈페이지에 공개하기 전에 외부 주소, 연락처, 스크립트와 외부 자료를 빼 주세요.',
+  );
+}
+// Review, moderation and owner withdrawal rotate the share version and change
+// the snapshot in one D1 transaction. Only the matching seat/work can rotate it.
+async function changePublication(env, db, action, body, owner = null, lessonHash = null) {
+  const seat = owner?.id ?? body.id;
+  const id = 'workId' in body ? body.workId : seat;
+  check(validId(id));
+  const approve = action === 'publish',
+    withdraw = action === 'withdraw';
+  if (approve) check(body.consent === true && validId(body.version), '동의와 검토가 필요해요.');
+  if (withdraw) shareRequest(body);
+  const gate = withdraw ? access(owner, lessonHash) : { sql: `id=? AND ${regularSeat}`, args: [seat] };
+  const condition = approve
+    ? ' AND w.version=? AND w.pending IS NOT NULL'
+    : withdraw
+      ? " AND w.published IS NOT NULL AND coalesce(pub.epoch,'0')=? AND coalesce(pub.blocked,0)=0"
+      : '';
+  const epoch = token();
+  const rotate = db(
+    `INSERT INTO publication_state(seat,work,epoch,blocked)
+      SELECT w.seat,w.id,?,? FROM studio_works w
+      LEFT JOIN publication_state pub ON pub.seat=w.seat AND pub.work=w.id
+      WHERE w.id=? AND w.seat IN (SELECT id FROM seats WHERE ${gate.sql})${condition}
+      ON CONFLICT(seat,work) DO UPDATE SET epoch=excluded.epoch,blocked=excluded.blocked`,
+    epoch,
+    Number(action === 'hide'),
+    id,
+    ...gate.args,
+    ...(approve ? [body.version] : withdraw ? [body.shareVersion] : []),
+  );
+  const table = id === seat ? 'seats' : 'extra_works';
+  const updated = Date.now();
+  const change = db(
+    `UPDATE ${table} SET published=${approve ? 'pending' : 'NULL'},published_at=?,pending=NULL,version=NULL,updated=?
+      WHERE id=? AND ${id === seat ? 'id' : 'seat'}=?
+        AND EXISTS(SELECT 1 FROM publication_state WHERE seat=? AND work=? AND epoch=?)`,
+    approve ? updated : null,
+    updated,
+    id,
+    seat,
+    seat,
+    id,
+    epoch,
+  );
+  const [rotated, changed] = await env.DB.batch([rotate, change]);
+  if (!rotated.meta.changes || !changed.meta.changes) {
+    if (withdraw) {
+      const live = access(owner, lessonHash);
+      check(await db(`SELECT 1 FROM seats WHERE ${live.sql}`, ...live.args).first(), closed, 401);
+      check(false, changedShare, 412);
+    }
+    check(false, '제출본이 바뀌었어요. 다시 확인하세요.', 409);
+  }
+  return withdraw ? { ok: true, works: await library(db, owner, lessonHash) } : { ok: true };
+}
 async function handle(req, env, path) {
   const db = (s, ...args) => env.DB.prepare(s).bind(...args);
   if (req.method === 'GET') {
     if (path === 'gallery') {
       const { results } = await env.DB.prepare(
-        "SELECT id,json_extract(published,'$.title') AS title FROM studio_works WHERE published IS NOT NULL ORDER BY published_at DESC LIMIT 100",
+        `SELECT w.id,json_extract(w.published,'$.title') AS title,p.seat IS NOT NULL AS instructor
+         FROM studio_works w LEFT JOIN practice p ON w.seat=p.seat
+         WHERE w.published IS NOT NULL ORDER BY w.published_at DESC,w.id`,
       ).all();
-      return { items: results };
+      const items = [],
+        instructors = [];
+      for (const { id, title, instructor } of results) (instructor ? instructors : items).push({ id, title });
+      return { items, instructors };
     }
     check(/^view\/[a-f0-9]{32}$/.test(path), '작품을 찾을 수 없어요.', 404);
-    const row = await db('SELECT published FROM studio_works WHERE id=?', path.slice(5)).first();
+    const row = await db(
+      `SELECT w.published,p.seat IS NOT NULL AS instructor FROM studio_works w
+       LEFT JOIN practice p ON p.seat=w.seat WHERE w.id=?`,
+      path.slice(5),
+    ).first();
     check(row?.published, '비공개 작품이에요.', 404);
-    return JSON.parse(row.published);
+    const { title, code } = JSON.parse(row.published);
+    return row.instructor ? { title, code, instructor: true } : { title, code };
   }
   check(req.method === 'POST' && req.headers.get('Content-Type') === 'application/json');
   check(Number(req.headers.get('content-length') || 99999) <= 50000);
@@ -663,23 +763,7 @@ async function handle(req, env, path) {
         missingWork,
         404,
       );
-    const table = extra ? 'extra_works' : 'seats';
-    const scope = extra ? 'seat=? AND id=?' : `id=? AND ${regularSeat}`;
-    const args = extra ? [body.id, workId] : [body.id];
-    if (path === 'publish') {
-      check(body.consent === true && typeof body.version === 'string', '동의와 검토가 필요해요.');
-      const r = await db(
-        `UPDATE ${table} SET published_at=?,published=pending,pending=NULL,version=NULL,updated=? WHERE ${scope} AND version=? AND pending IS NOT NULL`,
-        now,
-        now,
-        ...args,
-        body.version,
-      ).run();
-      check(r.meta.changes === 1, '제출본이 바뀌었어요. 다시 확인하세요.', 409);
-    } else {
-      await db(`UPDATE ${table} SET published=NULL,published_at=NULL WHERE ${scope}`, ...args).run();
-    }
-    return { ok: true };
+    return changePublication(env, db, path, body);
   }
   check(
     [
@@ -748,6 +832,7 @@ async function handle(req, env, path) {
   }
   if (path === 'list-works') return { works: await library(db, seat, lessonHash) };
   const work = await selectWork(db, seat, lessonHash, path, body);
+  if (path === 'withdraw') return changePublication(env, db, path, body, seat, lessonHash);
   if (path === 'complete-work') return changeCompletion(db, seat, work, body, lessonHash);
   if (path === 'preference' || path === 'forget') {
     const forget = path === 'forget';
@@ -827,6 +912,8 @@ async function handle(req, env, path) {
       revision: await revisionOf(work),
       pending: !!work.pending,
       visible: !!work.visible,
+      blocked: !!work.blocked,
+      shareVersion: work.shareVersion,
       ends: seat.ends,
       ai: ready(env) && seat.ai === 1,
       practice: testing,
@@ -843,6 +930,17 @@ async function handle(req, env, path) {
   if (testing) {
     gate.sql += ' AND EXISTS (SELECT 1 FROM practice WHERE seat=seats.id AND week=?)';
     gate.args.push(seat.week);
+  }
+  const publishing = path === 'save' && body.publish === true;
+  if (publishing) {
+    shareRequest(body);
+    check(
+      body.emptyTitle !== true &&
+        'revision' in body &&
+        (body.revision === null || typeof body.revision === 'string'),
+      '작품을 먼저 확인해 주세요.',
+    );
+    check(!work.blocked && work.shareVersion === body.shareVersion, changedShare, 412);
   }
   if (path === 'save' && body.emptyTitle === true) {
     check(
@@ -874,6 +972,7 @@ async function handle(req, env, path) {
   }
   const data = project(body);
   screen(body.title, body.code);
+  if (publishing) screenPublic(body.title, body.code);
   // Old manual editors don't send revisions. Lost replies can be retried with the same bytes.
   if ('revision' in body)
     check(
@@ -893,15 +992,22 @@ async function handle(req, env, path) {
     ? ` AND EXISTS(SELECT 1 FROM ${joinedWorks} WHERE w.seat=? AND w.id=? AND ${workTitle} IN (?,?))`
     : '';
   const submitted = path === 'submit';
+  // Repeat the share permission check in the write. An in-flight save may
+  // not republish after a withdrawal, even if the private revision still matches.
+  const shareCondition = publishing
+    ? ` AND coalesce((SELECT epoch FROM publication_state WHERE seat=? AND work=?),'0')=?
+    AND NOT EXISTS(SELECT 1 FROM publication_state WHERE seat=? AND work=? AND blocked=1)`
+    : '';
   const write = db(
-    `UPDATE ${work.source} SET draft=?,updated=?${submitted ? ',pending=?,version=?' : ''}
-       WHERE ${scope} AND draft IS ?${titleCondition}`,
+    `UPDATE ${work.source} SET draft=?,updated=?${submitted ? ',pending=?,version=?' : publishing ? ',published=?,published_at=?,pending=NULL,version=NULL' : ''}
+       WHERE ${scope} AND draft IS ?${titleCondition}${shareCondition}`,
     data,
     now,
-    ...(submitted ? [data, token()] : []),
+    ...(submitted ? [data, token()] : publishing ? [data, now] : []),
     ...where,
     work.draft,
     ...(guardTitle ? [seat.id, work.id, body.previousTitle, body.title.trim()] : []),
+    ...(publishing ? [seat.id, work.id, body.shareVersion, seat.id, work.id] : []),
   );
   const snapshot = db(
     `INSERT INTO ${work.weeks}(${work.column},week,data,first_saved,updated)
@@ -925,6 +1031,10 @@ async function handle(req, env, path) {
   if (written.meta.changes !== 1 || captured.meta.changes !== 1) {
     const live = access(seat, lessonHash);
     check(await db(`SELECT 1 FROM seats WHERE ${live.sql}`, ...live.args).first(), closed, 401);
+    if (publishing) {
+      const current = await selectWork(db, seat, lessonHash, 'save', body);
+      check(!current.blocked && current.shareVersion === body.shareVersion, changedShare, 412);
+    }
     check(false, conflict, 409);
   }
   return {
@@ -932,6 +1042,7 @@ async function handle(req, env, path) {
     week: seat.week,
     updated: now,
     revision: await revisionOf({ id: work.id, draft: data }),
+    ...(publishing ? { published: true, shareVersion: work.shareVersion } : {}),
   };
 }
 export default {

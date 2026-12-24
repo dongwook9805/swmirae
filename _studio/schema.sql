@@ -102,3 +102,13 @@ CREATE VIEW IF NOT EXISTS studio_works AS
   SELECT id,id AS seat,'새 작품' AS initial_title,draft,pending,version,published,published_at,updated FROM seats
   UNION ALL
   SELECT id,seat,initial_title,draft,pending,version,published,published_at,updated FROM extra_works;
+
+-- Changing the publication state invalidates requests queued in other tabs.
+-- A teacher takedown also requires a new review before the next public update.
+CREATE TABLE IF NOT EXISTS publication_state (
+  seat TEXT NOT NULL REFERENCES seats(id) ON DELETE CASCADE,
+  work TEXT NOT NULL,
+  epoch TEXT NOT NULL,
+  blocked INTEGER NOT NULL CHECK(blocked IN (0,1)),
+  PRIMARY KEY(seat,work)
+);
