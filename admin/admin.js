@@ -6,7 +6,10 @@
   const fragment = location.hash;
   const expired = new URLSearchParams(location.search).has('expired');
   const changed = new URLSearchParams(location.search).has('changed');
-  history.replaceState(null, '', location.pathname);
+  // Keep the current login page across reloads without carrying over any
+  // incoming query parameters or the one-time launcher fragment.
+  const loginUrl = './?v=login8';
+  history.replaceState(null, '', loginUrl);
   const loginForm = $('loginForm');
   const currentPassword = $('currentPassword');
   const enter = $('passwordLogin');
@@ -94,7 +97,7 @@
     if (leaving) return;
     leaving = true;
     clearScreen();
-    location.replace('./?expired=1');
+    location.replace(loginUrl + '&expired=1');
   }
   window.addEventListener('admin-expired', endSession);
   window.addEventListener('pagehide', () => {
@@ -115,7 +118,7 @@
     try {
       const result = await closeSession(token);
       if (!result.ok && result.status !== 401) throw Error();
-      location.replace('./');
+      location.replace(loginUrl);
     } catch {
       // The local secret is already gone. Don't claim the server revoked it.
       tell(
@@ -192,7 +195,7 @@
       if (recheck) {
         leaving = true;
         clearScreen();
-        location.replace('./?changed=1');
+        location.replace(loginUrl + '&changed=1');
         return;
       }
       tell(

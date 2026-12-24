@@ -27,7 +27,7 @@ const server = createServer((req, res) => {
     return;
   }
   res.writeHead(302, {
-    Location: 'https://www.swmirae.ai.kr/admin/#teacher=' + key,
+    Location: 'https://www.swmirae.ai.kr/admin/?v=login8#teacher=' + key,
     'Referrer-Policy': 'no-referrer',
     'Cache-Control': 'no-store',
   });
