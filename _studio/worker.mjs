@@ -571,11 +571,15 @@ async function changePublication(env, db, action, body, owner = null, lessonHash
 async function handle(req, env, path) {
   const db = (s, ...args) => env.DB.prepare(s).bind(...args);
   if (req.method === 'GET') {
+    // An expired instructor account cannot withdraw work via the student
+    // dashboard. Hide all its public snapshots, including direct links.
+    const publicWorks = `studio_works w JOIN seats s ON w.seat=s.id LEFT JOIN practice p ON w.seat=p.seat
+        WHERE w.published IS NOT NULL AND (p.seat IS NULL OR s.expires>?)`;
     if (path === 'gallery') {
-      const { results } = await env.DB.prepare(
+      const { results } = await db(
         `SELECT w.id,json_extract(w.published,'$.title') AS title,p.seat IS NOT NULL AS instructor
-         FROM studio_works w LEFT JOIN practice p ON w.seat=p.seat
-         WHERE w.published IS NOT NULL ORDER BY w.published_at DESC,w.id`,
+         FROM ${publicWorks} ORDER BY w.published_at DESC,w.id`,
+        Date.now(),
       ).all();
       const items = [],
         instructors = [];
@@ -584,8 +588,8 @@ async function handle(req, env, path) {
     }
     check(/^view\/[a-f0-9]{32}$/.test(path), '작품을 찾을 수 없어요.', 404);
     const row = await db(
-      `SELECT w.published,p.seat IS NOT NULL AS instructor FROM studio_works w
-       LEFT JOIN practice p ON p.seat=w.seat WHERE w.id=?`,
+      `SELECT w.published,p.seat IS NOT NULL AS instructor FROM ${publicWorks} AND w.id=?`,
+      Date.now(),
       path.slice(5),
     ).first();
     check(row?.published, '비공개 작품이에요.', 404);
@@ -746,7 +750,7 @@ async function handle(req, env, path) {
     check(validId(body.id));
     check(
       !(await db('SELECT 1 FROM practice WHERE seat=?', body.id).first()),
-      '테스트 자리는 전시할 수 없어요.',
+      '강사 작품은 본인의 내 프로젝트에서 관리해 주세요.',
       403,
     );
     if (path === 'remove') {

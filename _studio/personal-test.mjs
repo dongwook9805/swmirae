@@ -603,7 +603,7 @@ test('practice browser must sign a fresh one-use challenge for its own registere
   assert.equal(globalThis.fetch.mock.callCount(), 0);
 });
 
-test('browser sessions never grant class management, student access or publication, and revoke per browser', async (t) => {
+test('browser sessions cannot manage classes or access or publish student works, and revoke per browser', async (t) => {
   const { browser, use, call, db, seats, admin, start, practice, inputs, id } = await deviceFixture(t);
   const lesson = await start(4);
   const a = await browser(),
@@ -1335,4 +1335,20 @@ test('a teacher takedown between reading a work and writing it wins over direct 
   assert.deepEqual(after.draft, before.draft);
   assert.deepEqual(after.history, before.history);
   await call('view/' + workId, null, {}, 404);
+});
+
+test('teacher work stays public between sessions but an expired instructor account leaves no public links', async (t) => {
+  const { db, call, practice, id } = await deviceFixture(t);
+  const room = { lesson: 'TESTDESK' };
+  const first = await call('load', practice, room);
+  const extra = await call('new-work', practice, { ...room, requestId: token() });
+  for (const work of [first, extra]) {
+    await call('save', practice, { ...room, ...manualSave(work, 'teacher') });
+  }
+  db.prepare('UPDATE practice SET ends=0 WHERE seat=?').run(id);
+  assert.equal((await call('gallery')).instructors.length, 2);
+  assert.equal((await call('view/' + extra.workId)).title, 'teacher');
+  db.prepare('UPDATE seats SET expires=0 WHERE id=?').run(id);
+  assert.deepEqual((await call('gallery')).instructors, []);
+  for (const work of [first, extra]) await call('view/' + work.workId, null, {}, 404);
 });

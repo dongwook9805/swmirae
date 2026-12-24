@@ -207,7 +207,7 @@
               cache: 'no-store',
               signal: AbortSignal.timeout(10000),
             });
-            if (!response.ok) return;
+            if (!response.ok) throw Error('gallery');
             const { items = [], instructors = [] } = await response.json();
             const stamp = JSON.stringify([items, instructors]);
             if (stamp === last) return;
@@ -222,7 +222,14 @@
             last = stamp;
             renderCollection();
           } catch {
-            // Preserve the local collection and last good listing while offline.
+            // A title may have been withdrawn while disconnected.
+            last = '';
+            syncCards(studentGrid, [], false);
+            students.hidden = true;
+            syncCards(grid, [], true);
+            liveCount = 0;
+            studioButton.remove();
+            renderCollection();
           } finally {
             loading = false;
             if (again) {

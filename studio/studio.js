@@ -1021,7 +1021,7 @@ function start() {
       $('libraryStatus').hidden = true;
     }
   }
-  function displayWorks(works) {
+  function displayWorks(works, withdrawOnly = false) {
     const current = works.find((work) => work.id === workId);
     if (!current) throw Error('내 프로젝트를 다시 열어 주세요.');
     sharing(current);
@@ -1038,19 +1038,28 @@ function start() {
             const next = await api('withdraw', { workId, shareVersion: current.shareVersion });
             galleryChanged();
             if (lesson) {
-              displayWorks(next.works);
-              state('전시 내림 · 비공개', 'done');
+              displayWorks(next.works, withdrawOnly);
+              if (withdrawOnly) notice('전시를 내렸어요. 편집 중인 내용은 아직 저장되지 않았어요.');
+              else state('전시 내림 · 비공개', 'done');
             }
           } catch (e) {
             if (e.status === 412) {
               const next = await api('list-works');
-              if (lesson) displayWorks(next.works);
+              if (lesson) displayWorks(next.works, withdrawOnly);
             }
             throw e;
           }
         });
       };
     } else workLink.removeAttribute('href');
+    // With an unsaved draft, keep project switching disabled but let the
+    // owner take down the last public snapshot without losing local edits.
+    if (withdrawOnly) {
+      workList.before(controls);
+      $('libraryError').textContent = conflict || '작품을 바꾸려면 편집 중인 내용을 먼저 저장해 주세요.';
+      $('libraryError').hidden = false;
+      return;
+    }
     toggle.hidden = false;
     toggle.textContent = current.completed ? '제작 중으로 변경' : '제작 완료로 표시';
     toggle.disabled = !current.hasDraft;
@@ -1136,14 +1145,14 @@ function start() {
     if ($('ask').disabled || $('testWeek').disabled || $('historyOpen').disabled || $('exit').disabled)
       return notice('진행 중인 작업이 끝난 뒤 다시 눌러 주세요.');
     $('libraryCount').textContent = '';
+    controls.hidden = toggle.hidden = true;
     workList.replaceChildren();
     library.showModal();
     await libraryTask('작품을 저장하고 목록을 확인하고 있어요.', async () => {
-      if (!(await flush()))
-        throw Error(conflict || '저장이 끝나지 않았어요. 닫고 지금 작품을 먼저 저장해 주세요.');
+      const savedDraft = await flush();
       if (!lesson || !library.open) return;
       const { works } = await api('list-works');
-      if (lesson) displayWorks(works);
+      if (lesson) displayWorks(works, !savedDraft || !!conflict);
     });
     if (library.open) $('libraryClose').focus({ preventScroll: true });
   };
