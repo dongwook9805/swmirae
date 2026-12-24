@@ -158,9 +158,9 @@
   }
   function matchingPasswords(input, repeat, message) {
     const password = input.value;
-    const length = Array.from(password).length;
-    if (!password.trim() || length < 15 || length > 128) {
-      tell(message, '공백만 쓰지 말고 15~128자로 입력해 주세요.', true);
+    const problem = passwordProblem(password);
+    if (problem) {
+      tell(message, problem, true);
       input.focus();
       return false;
     }
@@ -407,9 +407,9 @@
   async function signIn(launcherToken) {
     if (leaving || enter.disabled) return;
     const password = currentPassword.value;
-    const length = Array.from(password).length;
-    if (!launcherToken && (!password.trim() || length < 15 || length > 128)) {
-      tell(loginMessage, '강사실 비밀번호를 15~128자로 입력해 주세요.', true);
+    const problem = !launcherToken && passwordProblem(password);
+    if (problem) {
+      tell(loginMessage, problem, true);
       currentPassword.focus();
       return;
     }

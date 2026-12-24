@@ -1,10 +1,19 @@
 'use strict';
 
+function passwordProblem(password) {
+  const min = 8;
+  const length = Array.from(password).length;
+  if (!password.trim()) return '공백만으로는 비밀번호를 만들 수 없어요.';
+  if (length < min) return `비밀번호는 ${min}자 이상이어야 해요. ${min - length}자 더 입력해 주세요.`;
+  if (length > 128) return '비밀번호는 128자까지 입력할 수 있어요.';
+  return '';
+}
+
 // For this one administrator, each password change gets a fresh random salt.
 // Treat the resulting login proof as a secret too. Never persist or log it.
 async function passwordFields(password, creating) {
-  const chars = Array.from(password).length;
-  if (!password.trim() || chars < 15 || chars > 128) throw Error('비밀번호는 15~128자로 입력해 주세요.');
+  const problem = passwordProblem(password);
+  if (problem) throw Error(problem);
   if (!window.isSecureContext || !crypto.subtle)
     throw Error('학원 홈페이지의 안전한 연결에서 강사실을 열어 주세요.');
 
