@@ -1459,8 +1459,10 @@ function start() {
     row.append(box, begin);
     return row;
   }
+  // A work started in a later week still begins by finding its topic.
+  const stageNow = () => (plan.topic || code.value.trim() ? week : 1);
   function countTasks() {
-    const left = tasksLeft(week);
+    const left = tasksLeft(stageNow());
     mission.querySelector('.missionNext').textContent = left.length
       ? '다음: ' + left[0]
       : '이번 단계 할 일을 다 했어!';
@@ -1477,9 +1479,10 @@ function start() {
       tasks = el('ul', '');
     next.className = 'missionNext';
     count.className = 'missionCount';
-    summary.append(el('strong', weekName(week)), next, count);
-    for (const index of [0, 1, 2]) tasks.append(taskRow(week, index));
-    mission.append(summary, el('p', plan.stages[week - 1].goal), tasks);
+    const now = stageNow();
+    summary.append(el('strong', now === week ? weekName(week) : '먼저 주제 찾기'), next, count);
+    for (const index of [0, 1, 2]) tasks.append(taskRow(now, index));
+    mission.append(summary, el('p', plan.stages[now - 1].goal), tasks);
     const late = el('ul', '');
     for (let stage = 1; plan.topic && stage < week; stage++)
       for (const index of [0, 1, 2])

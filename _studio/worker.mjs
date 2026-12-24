@@ -535,7 +535,7 @@ async function generate(env, seat, work, body, db, lessonHash) {
       };
       const partial = enc.encode(code).length > longWork;
       let data = await teach(partial);
-      if (partial && data.code === null && data.edits.length) {
+      if (data.code === null && data.edits.length) {
         data.code = guide.applyEdits(code, data.edits);
         // A passage was not where the AI said it was. Ask once more, for the whole work.
         if (data.code === null) data = await teach(false);

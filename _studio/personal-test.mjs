@@ -1811,11 +1811,14 @@ test('a long work is edited in place, and asked for in full only when a passage 
     assert.equal(inputs.length, before + 2);
     assert.match(instructions.at(-1), /edits는 늘 비워/);
   }
+  // Passages are welcome for a short work too, even though it was asked for in full.
+  const short = await talk(key, { edits: [edits[1]] }, { code: '<h1>고양이</h1>' });
+  assert.equal(short.code, '<h1>강아지</h1>');
   const talkOnly = await talk(key, {}, data);
   assert.equal(talkOnly.code, null);
   await talk(key, {}, { code: '<h1>짧은 작품</h1>' });
   assert.match(instructions.at(-1), /edits는 늘 비워/);
-  assert.equal((await call('load', key)).turns.length, 7);
+  assert.equal((await call('load', key)).turns.length, 8);
 });
 test('editors from before the eight stages keep their own answers and are never sent a plan by the AI', async (t) => {
   const { start, call, ask, talk, seats, inputs } = await fixture(t);
