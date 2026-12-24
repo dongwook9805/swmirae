@@ -1102,6 +1102,14 @@ main:has(#editor:not([hidden])) {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+#openLinked {
+  display: block;
+  width: fit-content;
+  margin-top: 16px;
+}
+.deviceHelp a {
+  white-space: nowrap;
+}
 #deviceKey {
   display: block;
   margin: 18px 0 24px;

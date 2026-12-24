@@ -18,11 +18,24 @@ let lesson = '',
   currentEnds = 0;
 const time = (ends) =>
   new Date(ends).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Seoul' });
+// Once a minute at most, so a session the server keeps refusing never reloads in a loop.
+function mayReopen() {
+  try {
+    const last = Number(sessionStorage.getItem('swmirae-reopened'));
+    sessionStorage.setItem('swmirae-reopened', Date.now());
+    return Date.now() - last > 60000;
+  } catch {
+    return false;
+  }
+}
 function lock() {
+  const linked = key.startsWith('Device ');
   key = lesson = '';
   window.onbeforeunload = null;
   $('libraryDialog').close();
   $('editor').hidden = true;
+  // A registered browser signs in again by itself and returns to the same work.
+  if (linked && mayReopen()) return location.replace('./');
   location.replace($('practiceBadge').hidden ? './?closed' : './?practice=1&closed');
 }
 let key = '',
@@ -232,9 +245,29 @@ async function deviceStore(value) {
     db.close();
   }
 }
+async function copyKey() {
+  const code = $('deviceKey');
+  try {
+    await navigator.clipboard.writeText(code.textContent);
+    notice('복사했어요. 메시지에 붙여 넣어 보내 주세요.');
+  } catch {
+    getSelection().selectAllChildren(code);
+    notice('코드를 선택해 두었어요. 직접 복사해 주세요.');
+  }
+}
 async function setupBrowser() {
+  on($('copyKey'), copyKey);
   if (window.top !== window.self) return;
   $('deviceSetup').hidden = false;
+  // A browser inside another app has its own storage, so what it registers is not found again.
+  if (/KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FB_IAB|; wv\)/i.test(navigator.userAgent)) {
+    $('deviceGuide').textContent =
+      '이 앱 안에서는 등록할 수 없어요. 화면 메뉴에서 다른 브라우저로 열거나, 크롬 주소창에 아래 주소를 넣어 주세요.';
+    $('deviceKey').textContent = location.origin + location.pathname + '?register=1';
+    $('copyKey').textContent = '주소 복사';
+    $('openLinked').hidden = true;
+    return;
+  }
   let record = await deviceStore();
   if (!record) {
     const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, false, [
@@ -248,7 +281,13 @@ async function setupBrowser() {
     await deviceStore(record);
   }
   localStorage.setItem(deviceFlag, '1');
+  navigator.storage?.persist?.().catch(() => {});
   $('deviceKey').textContent = record.publicKey;
+  // Opened again after approval, for example from a bookmark: go straight in.
+  api('device-challenge', { publicKey: record.publicKey }).then(
+    () => location.replace('./'),
+    () => {},
+  );
 }
 async function deviceTicket() {
   const device = await deviceStore();
@@ -724,6 +763,7 @@ function start() {
     $('studentName').hidden = !profile;
     $('studentName').textContent = profile?.nickname || '';
   }
+  let author = '';
   let shareVersion,
     visible = false,
     blocked = false,
@@ -747,7 +787,11 @@ function start() {
         : shareVersion
           ? '비공개'
           : '전시 확인 필요';
-    const target = practice ? '강사 작품' : profile ? '내 작품실' : '학생 작품';
+    const target = practice
+      ? '강사 작품' + (author ? '(' + author + ')' : '')
+      : profile
+        ? '내 작품실'
+        : '학생 작품';
     const detail = blocked
       ? '다시 공개하려면 선생님께 제출해 승인을 받아 주세요.'
       : !direct
@@ -1003,13 +1047,23 @@ function start() {
     $('editor').hidden = false;
     sessionAI = s.ai;
     practice = s.practice === true;
+    author = s.author || '';
     $('myProjects').hidden = !s.workId || !s.works;
     $('practiceBadge').hidden = !practice;
+    if (author) $('practiceBadge').querySelector('span').textContent = author + ' · 유료 AI';
     $('until').textContent = time(s.ends) + (practice ? ' 테스트 종료' : ' 수업 종료');
     endsAt = s.ends;
     const left = s.ends - Date.now();
     if (left > 300000)
-      setTimeout(() => notice('수업이 5분 후에 끝나요. 저장 상태를 확인해 주세요.'), left - 300000);
+      setTimeout(
+        () =>
+          notice(
+            linked
+              ? '5분 뒤에 작업실을 새로 열어요. 저장 상태를 확인해 주세요.'
+              : '수업이 5분 후에 끝나요. 저장 상태를 확인해 주세요.',
+          ),
+        left - 300000,
+      );
     if (left > 10000) setTimeout(saveOnHide, left - 10000);
     if (left > 0) setTimeout(lock, left);
     let checking = false;
@@ -1789,24 +1843,42 @@ function start() {
       if (!code.value.trim()) emptyState();
     }
   });
+  // The entry form asks for a class code, which the owner of a registered browser does not have.
+  function deviceHelp(refused) {
+    const help = el(
+        'p',
+        refused ? '이 기기는 아직 등록되지 않았거나 등록이 풀렸어요. ' : '등록한 기기예요. ',
+      ),
+      link = el('a', refused ? '등록 화면 열기 →' : '작업실 바로 열기 →');
+    help.className = 'deviceHelp';
+    link.href = refused ? './?register=1' : './';
+    help.append(link);
+    $('entryHeading').after(help);
+  }
   async function begin() {
-    if (window.top === window.self && !entryOptions.has('student') && !entryOptions.has('closed')) {
+    let linked = false,
+      refused = false;
+    if (window.top === window.self) {
       try {
-        if (localStorage.getItem(deviceFlag) === '1') {
+        linked = localStorage.getItem(deviceFlag) === '1';
+        if (linked && !entryOptions.has('student') && !entryOptions.has('closed')) {
           $('checkingDevice').hidden = false;
           const ticket = await deviceTicket();
           if (ticket) {
             await enter('TESTDESK', ticket);
             return;
           }
+          linked = false;
         }
       } catch (e) {
         if (lesson) throw e;
-        if (e.status !== 401) notice('자동 입장을 확인하지 못했어요. 새로고침하거나 코드로 입장해 주세요.');
+        refused = e.status === 401;
+        if (!refused) notice('자동 입장을 확인하지 못했어요. 새로고침하거나 코드로 입장해 주세요.');
       } finally {
         $('checkingDevice').hidden = true;
       }
     }
+    if (linked) deviceHelp(refused);
     $('login').hidden = false;
     if (practiceLogin) $('key').focus();
   }
@@ -1862,7 +1934,8 @@ async function init() {
     try {
       const p = await api('view/' + view);
       if (again) return;
-      caption.textContent = p.instructor ? 'SW MIRAE　 /　 강사 작품' : 'SW MIRAE　 /　 학생 작품';
+      caption.textContent =
+        'SW MIRAE　 /　 ' + (p.instructor ? (p.author ? p.author + ' 작품' : '강사 작품') : '학생 작품');
       showCreator(p.profile);
       heading.textContent = p.title;
       status.hidden = true;

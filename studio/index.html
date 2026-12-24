@@ -11,7 +11,7 @@
     <title>코딩 스튜디오 | SW미래영재컴퓨터학원</title>
     <link rel="stylesheet" href="../gallery/style.css" />
     <link rel="stylesheet" href="studio.css?v=open1" />
-    <link rel="stylesheet" href="workspace.css?v=mark2" />
+    <link rel="stylesheet" href="workspace.css?v=device1" />
   </head>
   <body>
     <nav>
@@ -21,10 +21,14 @@
     </nav>
     <main>
       <section class="box" id="deviceSetup" hidden>
-        <h1>강사 브라우저 등록</h1>
-        <p>이 브라우저의 공개키예요. 강사가 등록을 마치면 스튜디오를 열 때 바로 입장해요.</p>
+        <h1>이 기기 등록하기</h1>
+        <p id="deviceGuide">
+          등록하면 수업 코드 없이 스튜디오가 바로 열려요. 아래 등록 코드를 복사해서 등록해 줄 강사에게 보내
+          주세요. 이 코드만으로는 아무도 들어올 수 없으니 카카오톡으로 보내도 괜찮아요.
+        </p>
         <code id="deviceKey"></code>
-        <a class="action" href="./?v=mark2">작업실 열기</a>
+        <button class="action" id="copyKey" type="button">등록 코드 복사</button>
+        <a id="openLinked" href="./">등록됐다고 들었으면 작업실 열기 →</a>
       </section>
       <section class="box" id="checkingDevice" role="status" hidden>
         <h2>강사 작업실을 열고 있어요</h2>
@@ -660,6 +664,6 @@
       </section>
       <div id="notice" role="status" hidden></div>
     </main>
-    <script src="studio.js?v=mark2"></script>
+    <script src="studio.js?v=device1"></script>
   </body>
 </html>
