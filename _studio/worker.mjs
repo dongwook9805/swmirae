@@ -103,13 +103,97 @@ const practiceCode = 'TESTDESK';
 const revisionOf = (seat) => (seat.draft === null ? null : digest(seat.id + ':' + seat.draft));
 const conflict = '다른 창에서 작품이나 주차가 바뀌었어요. 지금 코드를 내려받은 뒤 다시 입장해 주세요.';
 const regularSeat = 'NOT EXISTS (SELECT 1 FROM practice WHERE seat=seats.id)';
+const deviceDenied = '이 브라우저의 자동 입장을 확인할 수 없어요.';
+const bytes = (hex) => Uint8Array.from(hex.match(/../g), (pair) => parseInt(pair, 16));
+async function deviceEntry(path, body, db) {
+  const { publicKey, nonce, signature } = body;
+  check(typeof publicKey === 'string' && /^04[a-f0-9]{128}$/.test(publicKey), deviceDenied, 401);
+  const now = Date.now();
+  if (path === 'device-challenge') {
+    const challenge = token();
+    const opened = await db(
+      `INSERT INTO practice_sessions(nonce,public_key,expires)
+       SELECT ?,d.public_key,? FROM practice_devices d JOIN seats s ON s.id=d.seat
+       WHERE d.public_key=? AND s.expires>? AND (
+          SELECT COUNT(*) FROM practice_sessions ps
+          WHERE ps.public_key=d.public_key AND ps.hash IS NULL AND ps.expires>?
+       )<8`,
+      challenge,
+      now + 60000,
+      publicKey,
+      now,
+      now,
+    ).run();
+    check(opened.meta.changes === 1, deviceDenied, 401);
+    return { nonce: challenge };
+  }
+  check(
+    typeof nonce === 'string' &&
+      /^[a-f0-9]{32}$/.test(nonce) &&
+      typeof signature === 'string' &&
+      /^[a-f0-9]{128}$/.test(signature),
+    deviceDenied,
+    401,
+  );
+  const approved = await db(
+    `SELECT 1 FROM practice_sessions WHERE nonce=? AND public_key=? AND hash IS NULL AND expires>?`,
+    nonce,
+    publicKey,
+    now,
+  ).first();
+  check(approved, deviceDenied, 401);
+  const key = await crypto.subtle.importKey(
+    'raw',
+    bytes(publicKey),
+    { name: 'ECDSA', namedCurve: 'P-256' },
+    false,
+    ['verify'],
+  );
+  check(
+    await crypto.subtle.verify(
+      { name: 'ECDSA', hash: 'SHA-256' },
+      key,
+      bytes(signature),
+      enc.encode('swmirae-studio/practice/v1:' + nonce),
+    ),
+    deviceDenied,
+    401,
+  );
+  const accessToken = token();
+  const hash = await digest(accessToken);
+  const issued = Date.now();
+  // One successful signature consumes the challenge, even for concurrent requests.
+  const used = await db(
+    `UPDATE practice_sessions SET hash=?,expires=(
+       SELECT MIN(s.expires, CASE WHEN p.ends>? THEN p.ends ELSE ? END)
+       FROM practice_devices d JOIN practice p ON d.seat=p.seat JOIN seats s ON s.id=p.seat
+       WHERE d.public_key=practice_sessions.public_key
+     ) WHERE nonce=? AND public_key=? AND hash IS NULL AND expires>?
+     AND EXISTS (SELECT 1 FROM practice_devices d JOIN seats s ON s.id=d.seat WHERE d.public_key=? AND s.expires>?)`,
+    hash,
+    issued,
+    issued + 120 * 60000,
+    nonce,
+    publicKey,
+    issued,
+    publicKey,
+    issued,
+  ).run();
+  check(used.meta.changes === 1, deviceDenied, 401);
+  return { token: accessToken };
+}
+const deviceSeat = `SELECT d.seat FROM practice_sessions ps
+ JOIN practice_devices d ON d.public_key=ps.public_key WHERE ps.hash=? AND ps.expires>?`;
+
 // A teacher test credential is valid only in its private session, never in a regular lesson.
 function access(seat, hash) {
   const now = Date.now();
   return seat.practice
     ? {
-        sql: 'id=? AND expires>? AND EXISTS (SELECT 1 FROM practice WHERE seat=seats.id AND ends=? AND ends>?)',
-        args: [seat.id, now, seat.ends, now],
+        sql:
+          'id=? AND expires>? AND EXISTS (SELECT 1 FROM practice WHERE seat=seats.id AND ends=? AND ends>?)' +
+          (seat.deviceHash ? ` AND id IN (${deviceSeat})` : ''),
+        args: [seat.id, now, seat.ends, now, ...(seat.deviceHash ? [seat.deviceHash, now] : [])],
       }
     : {
         sql: `id=? AND expires>? AND ${regularSeat} AND EXISTS (SELECT 1 FROM lesson WHERE singleton=1 AND hash=? AND ends>?)`,
@@ -263,11 +347,33 @@ async function handle(req, env, path) {
   }
   check(req.method === 'POST' && req.headers.get('Content-Type') === 'application/json');
   check(Number(req.headers.get('content-length') || 99999) <= 50000);
-  const key = req.headers.get('Authorization')?.match(/^Bearer ([a-f0-9]{32})$/)?.[1];
-  check(key, '개인 입장 코드를 확인하세요.', 401);
-  const hash = await digest(key);
+  const enrollment = path === 'device-challenge' || path === 'device-login';
+  const auth = req.headers.get('Authorization')?.match(/^(Bearer|Device) ([a-f0-9]{32})$/);
+  const device = auth?.[1] === 'Device';
+  if (device || enrollment) check(req.headers.get('Origin') === site, deviceDenied, 401);
+  check(enrollment || auth, '개인 입장 코드를 확인하세요.', 401);
   const body = await req.json();
+  if (enrollment) return deviceEntry(path, body, db);
+  if (device)
+    check(
+      body.lesson === practiceCode &&
+        ['load', 'save', 'ai', 'forget', 'preference', 'status', 'test-week', 'device-unlink'].includes(path),
+      deviceDenied,
+      401,
+    );
+  const hash = await digest(auth[2]);
   const now = Date.now();
+  if (path === 'device-unlink') {
+    check(device, deviceDenied, 401);
+    const revoked = await db(
+      'DELETE FROM practice_devices WHERE public_key IN (SELECT public_key FROM practice_sessions WHERE hash=? AND expires>?)',
+      hash,
+      now,
+    ).run();
+    // D1 also counts the sessions removed by the cascading foreign key.
+    check(revoked.meta.changes > 0, deviceDenied, 401);
+    return { ok: true };
+  }
   if (['desk', 'start', 'stop', 'open', 'publish', 'hide', 'remove'].includes(path)) {
     check(
       await db('SELECT 1 FROM teachers WHERE hash=? AND expires>?', hash, now).first(),
@@ -362,22 +468,24 @@ async function handle(req, env, path) {
   check(typeof body.lesson === 'string' && /^[A-HJ-NP-Z2-9]{8}$/.test(body.lesson), closed, 401);
   const lessonHash = await digest(body.lesson);
   const testing = body.lesson === practiceCode;
+  const identity = device ? `s.id IN (${deviceSeat})` : 's.hash=?';
+  const bindIdentity = device ? [hash, now] : [hash];
   if (testing && path === 'load') {
     // Never touch a live student lesson. Reopening an expired private tab starts another two hours.
     await db(
-      `UPDATE practice SET ends=? WHERE ends<=? AND seat=(
-        SELECT id FROM seats WHERE hash=? AND expires>?)`,
-      now + 7200000,
+      `UPDATE practice SET ends=${device ? '(SELECT expires FROM practice_sessions WHERE hash=?)' : '?'} WHERE ends<=? AND seat=(
+        SELECT s.id FROM seats s WHERE ${identity} AND s.expires>?)`,
+      device ? hash : now + 7200000,
       now,
-      hash,
+      ...bindIdentity,
       now,
     ).run();
   }
   const seat = testing
     ? await db(
         `SELECT s.id,s.draft,p.ends,1 AS ai,p.week FROM seats s JOIN practice p ON p.seat=s.id
-      WHERE s.hash=? AND s.expires>? AND p.ends>?`,
-        hash,
+      WHERE ${identity} AND s.expires>? AND p.ends>?`,
+        ...bindIdentity,
         now,
         now,
       ).first()
@@ -393,15 +501,17 @@ async function handle(req, env, path) {
       ).first();
   check(seat, closed, 401);
   seat.practice = testing;
+  if (device) seat.deviceHash = hash;
   if (path === 'status') return { ends: seat.ends };
   if (path === 'test-week') {
     check(testing, '강사용 테스트에서만 바꿀 수 있어요.', 403);
     check(Number.isInteger(body.week) && body.week >= 1 && body.week <= 8);
     const changed = await db(
-      'UPDATE practice SET week=? WHERE seat=? AND ends>?',
+      `UPDATE practice SET week=? WHERE seat=? AND ends>? ${device ? 'AND seat IN (' + deviceSeat + ')' : ''}`,
       body.week,
       seat.id,
       Date.now(),
+      ...(device ? [hash, Date.now()] : []),
     ).run();
     check(changed.meta.changes === 1, closed, 401);
     return { ok: true };
@@ -527,13 +637,14 @@ export default {
   async scheduled(_event, env) {
     // Once a day, purge private history whose seat is no longer usable. Leave public projects alone.
     const now = Date.now();
-    await env.DB.batch(
-      ['turns', 'projects'].map((table) =>
+    await env.DB.batch([
+      ...['turns', 'projects', 'practice_devices'].map((table) =>
         env.DB.prepare(`DELETE FROM ${table} WHERE seat IN (SELECT id FROM seats WHERE expires<=?)`).bind(
           now,
         ),
       ),
-    );
+      env.DB.prepare('DELETE FROM practice_sessions WHERE expires<=?').bind(now),
+    ]);
   },
   async fetch(req, env) {
     const headers = {
