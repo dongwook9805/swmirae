@@ -1543,7 +1543,7 @@ async function init() {
   if (location.hash.startsWith('#teacher=')) {
     const fragment = location.hash;
     history.replaceState(null, '', location.pathname);
-    location.replace('../admin/' + (/^#teacher=[0-9a-f]{32}$/.test(fragment) ? fragment : ''));
+    location.replace('../admin/?v=login8' + (/^#teacher=[0-9a-f]{32}$/.test(fragment) ? fragment : ''));
     return;
   }
   if (!view) {
