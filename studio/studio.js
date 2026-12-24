@@ -325,7 +325,7 @@ function start() {
   if (practiceLogin) {
     $('lesson').value = 'TESTDESK';
     $('login').querySelector('.entry-tip').textContent =
-      '강사 1인용 테스트예요. 유료 AI를 사용하면 요금이 발생해요. 120분 뒤 같은 개인 코드로 다시 입장할 수 있어요.';
+      '강사 1인용 테스트예요. 유료 AI를 사용하면 요금이 발생해요. 시간이 끝나면 같은 개인 코드로 다시 입장할 수 있어요.';
   }
   // Topic, features and weekly tasks from the server. Absent with a server that predates them.
   let plan = null;
