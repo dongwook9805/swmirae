@@ -82,10 +82,12 @@ function screen(...values) {
   for (const value of values) {
     const raw = value.normalize('NFKC').replace(/[\u200B-\u200F\uFEFF]/g, '');
     const compact = raw.replace(/\s+/g, '');
+    const digits = compact.replace(/[.()‐‑‒–—−-]/g, '');
     check(
-      !/(?:실명|성명|내이름|제이름|저는[가-힣]{2,4}입니다|이름[:=]|[가-힣]{2,}(?:초등학교|중학교|고등학교)|\d학년\d반|우리집|집주소|거주지|[가-힣]{2,}(?:로|길)\d+|\d+동\d+호|전화번호|생년월일|mynameis|homeaddress|@(?:[a-z0-9-]+\.)+[a-z]+|01[016789][.()-]?\d{3,4}[.()-]?\d{4}|\d{6}-?[1-4]\d{6})/i.test(
-        compact,
-      ) &&
+      !/(?:\+?820?1[016789]|01[016789])\d{7,8}/.test(digits) &&
+        !/(?:실명|성명|내이름|제이름|저는[가-힣]{2,4}입니다|이름[:=]|[가-힣]{2,}(?:초등학교|중학교|고등학교)|\d학년\d반|우리집|집주소|거주지|[가-힣]{2,}(?:로|길)\d+|\d+동\d+호|전화번호|생년월일|mynameis|homeaddress|@(?:[a-z0-9-]+\.)+[a-z]+|01[016789][.()-]?\d{3,4}[.()-]?\d{4}|\d{6}-?[1-4]\d{6})/i.test(
+          compact,
+        ) &&
         !/(?:^|[>\s:])[김이박최정강조윤장임한오서신권황안송전홍유고문손양배백허남심노하곽성차주우구나민진지엄채원천방공현함변염여추도소석선설마길연위표명기반왕금옥육인맹제모탁국어은편용][가-힣]{1,3}(?=입니다|이에요|예요)/u.test(
           raw,
         ),
@@ -173,7 +175,7 @@ async function generate(env, seat, body, db, lessonHash) {
       .map((x) => x.text)
       .join('');
     const result = chat ? parseReply(output) : { code: content(output, 20000) };
-    if (remember) screen(result.reply, ...(result.code ? [result.code] : []));
+    screen(result.reply || '', result.code || '');
     await moderate(chat ? [result.reply, result.code].filter(Boolean).join('\n') : result.code);
     await stillOpen();
     if (remember) {
@@ -359,35 +361,30 @@ async function handle(req, env, path) {
     check(changed.meta.changes === 1, closed, 401);
     return { ok: true };
   }
-  if (path === 'preference') {
-    check(typeof body.enabled === 'boolean');
-    const gate = access(seat, lessonHash);
-    if (body.enabled)
-      await db(
-        `DELETE FROM memory_off WHERE seat IN (SELECT id FROM seats WHERE ${gate.sql})`,
-        ...gate.args,
-      ).run();
-    else
-      await env.DB.batch([
-        db(`INSERT OR IGNORE INTO memory_off(seat) SELECT id FROM seats WHERE ${gate.sql}`, ...gate.args),
-        db(
-          `UPDATE generations SET ticket='cleared:'||ticket WHERE seat IN (SELECT id FROM seats WHERE ${gate.sql}) AND ticket NOT LIKE 'cleared:%'`,
-          ...gate.args,
-        ),
-      ]);
-    return { ok: true };
-  }
-  if (path === 'forget') {
+  if (path === 'preference' || path === 'forget') {
+    const forget = path === 'forget';
+    if (!forget) check(typeof body.enabled === 'boolean');
     const gate = access(seat, lessonHash);
     const allowed = `SELECT id FROM seats WHERE ${gate.sql}`;
-    // Invalidate the in-flight generation and remove stored messages in the same transaction.
-    await env.DB.batch([
-      db(
-        `UPDATE generations SET ticket='cleared:'||ticket WHERE seat IN (${allowed}) AND ticket NOT LIKE 'cleared:%'`,
-        ...gate.args,
-      ),
-      db(`DELETE FROM turns WHERE seat IN (${allowed})`, ...gate.args),
-    ]);
+    const statements = [db(allowed, ...gate.args)];
+    if (forget || !body.enabled) {
+      statements.push(
+        db(
+          `UPDATE generations SET ticket='cleared:'||ticket WHERE seat IN (${allowed}) AND ticket NOT LIKE 'cleared:%'`,
+          ...gate.args,
+        ),
+      );
+    }
+    const change = forget
+      ? `DELETE FROM turns WHERE seat IN (${allowed})`
+      : body.enabled
+        ? `DELETE FROM memory_off WHERE seat IN (${allowed})`
+        : `INSERT OR IGNORE INTO memory_off(seat) ${allowed}`;
+    statements.push(db(change, ...gate.args));
+    // A valid, already-empty conversation and a closed lesson can both affect zero rows.
+    // Confirm access inside the same transaction, including when the operation is idempotent.
+    const [authorized] = await env.DB.batch(statements);
+    check(authorized.results.length === 1, closed, 401);
     return { ok: true };
   }
   if (!seat.week) {

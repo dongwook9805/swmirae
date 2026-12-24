@@ -25,7 +25,7 @@ async function fixture(t) {
           return {
             bind,
             first: () => stmt.get(...args) ?? null,
-            run: () => ({ meta: stmt.run(...args) }),
+            run: () => (/^SELECT/.test(sql) ? { results: stmt.all(...args) } : { meta: stmt.run(...args) }),
             all: () => ({ results: stmt.all(...args) }),
           };
         }
@@ -91,7 +91,7 @@ async function fixture(t) {
   });
   const ask = (key, prompt, data = {}, status = 200) =>
     call('ai', key, { chat: true, memory: true, prompt, code: '<main></main>', ...data }, status);
-  return { admin, db, seats, inputs, start, call, ask };
+  return { admin, db, seats, inputs, start, call, ask, env };
 }
 
 test('six seats retain only their own latest save per week across eight classes', async (t) => {
@@ -284,4 +284,39 @@ test('memory preference follows the individual seat on re-entry', async (t) => {
   await ask(a, 'third');
   assert.equal(inputs.at(-1).recent[0].prompt, 'first');
   assert.equal((await call('load', a)).turns.length, 2);
+});
+
+test('reject a phone number in a prompt or project before any AI request', async (t) => {
+  const { seats, start, ask, call } = await fixture(t);
+  await start(1);
+  const key = seats[0].code;
+  const international = '+82 (0)10-' + '0'.repeat(4) + '-' + '0'.repeat(4);
+  await ask(key, international, {}, 400);
+  await ask(key, 'edit', { code: '<main>' + international.replace('(0)', '') + '</main>' }, 400);
+  await call('save', key, draft(international), 400);
+  assert.equal(globalThis.fetch.mock.callCount(), 0);
+  assert.deepEqual((await call('load', key)).turns, []);
+});
+
+test('closing a lesson immediately before the transaction must not signal deletion or opt-out', async (t) => {
+  const { db, seats, start, ask, call, env } = await fixture(t);
+  const key = seats[0].code;
+  await start(1);
+  await ask(key, 'keep');
+  const batch = env.DB.batch;
+  for (const path of ['forget', 'preference']) {
+    env.DB.batch = (stmts) => {
+      db.exec('DELETE FROM lesson');
+      return batch(stmts);
+    };
+    await call(path, key, { enabled: false }, 401);
+    env.DB.batch = batch;
+    await start(2);
+    const restored = await call('load', key);
+    assert.equal(restored.memory, true);
+    assert.equal(restored.turns.length, 1);
+  }
+  await call('forget', key);
+  await call('forget', key);
+  assert.deepEqual((await call('load', key)).turns, []);
 });
