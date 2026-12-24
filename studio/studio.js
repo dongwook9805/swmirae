@@ -57,10 +57,11 @@ async function api(path, data = {}, credential = key) {
                   path === 'new-work' ||
                   path === 'complete-work' ||
                   path === 'check-task' ||
+                  path === 'undo-plan' ||
                   path.startsWith('device-')
                 ? AbortSignal.timeout(12000)
                 : // The server gives up on its own well before this. It only covers a connection that went silent.
-                  AbortSignal.timeout(420000),
+                  AbortSignal.timeout(430000),
           headers: {
             ...(credential
               ? { Authorization: credential.startsWith('Device ') ? credential : 'Bearer ' + credential }
@@ -289,6 +290,8 @@ function start() {
   }
   // Topic, features and weekly tasks from the server. Absent with a server that predates them.
   let plan = null;
+  // The last question of an interview that was cut short, so a returning student answers that one.
+  let asked = null;
   function setWeek(value) {
     const moved = week !== value;
     week = value;
@@ -336,8 +339,16 @@ function start() {
     if (plan.cards.length) {
       heading.textContent = '어떤 작품을 만들까?';
       $('hello').textContent = '네 이야기를 듣고 고른 주제야. 마음에 드는 걸 눌러 봐.';
-      $('hello').after(choiceList([...topicChoices(), '다른 주제도 보여 줘']));
+      $('hello').after(choiceList(openChoices()));
       $('prompt').placeholder = '섞거나 바꾸고 싶으면 적어 봐';
+      return;
+    }
+    if (asked) {
+      heading.textContent = '하던 이야기를 이어서 하자';
+      $('hello').textContent = asked.question;
+      $('hello').after(choiceList(openChoices()));
+      $('suggestions').hidden = true;
+      $('prompt').placeholder = '골라도 되고, 네 생각을 적어도 돼';
       return;
     }
     heading.textContent = plan.started ? '하던 이야기를 이어서 하자' : '먼저 네 이야기를 들려줘';
@@ -442,6 +453,7 @@ function start() {
       await serialize(async () => {
         await api('test-week', { week: pick });
         setWeek(pick);
+        welcome();
         notice('이제부터 바꾼 내용은 ' + pick + '주차에 기록돼요.');
       });
     } catch (e) {
@@ -628,6 +640,8 @@ function start() {
   code.oninput = () => {
     clearTimeout(editTimer);
     editTimer = setTimeout(finishEdit, 600);
+    // Writing the first line by hand starts the work without a topic.
+    if (plan && listed !== stageNow()) showMission();
     schedule();
   };
   title.oninput = () => {
@@ -1081,6 +1095,7 @@ function start() {
     historyBack.length = historyForward.length = 0;
     versions = s.history || [];
     plan = s.plan ?? null;
+    asked = plan?.started && !plan.topic ? lastQuestion(s.turns?.at(-1)) : null;
     $('historyList').replaceChildren();
     $('pastView').replaceChildren();
     $('weekTitle').textContent = '';
@@ -1098,7 +1113,7 @@ function start() {
       showMemoryHint();
       showMission();
       // Before the topic is chosen the conversation itself is the task, so leave the room to it.
-      mission.open = !!plan?.topic && !matchMedia('(max-width: 820px)').matches;
+      mission.open = !!plan?.topic && matchMedia('(min-width: 821px) and (min-height: 760px)').matches;
       welcome();
       prompt.value = drafts.get(workId) || '';
       messages.replaceChildren();
@@ -1422,7 +1437,11 @@ function start() {
   const mission = el('details', '');
   mission.id = 'mission';
   mission.hidden = true;
-  feed.before(mission);
+  // A phone has no height to spare, so there the line scrolls away with the conversation.
+  const compact = matchMedia('(max-width: 820px)');
+  const placeMission = () => (compact.matches ? feed.prepend(mission) : feed.before(mission));
+  compact.addEventListener('change', placeMission);
+  placeMission();
   const taskBit = (stage, index) => 1 << ((stage - 1) * 3 + index);
   const tasksLeft = (stage) =>
     plan.stages[stage - 1].tasks.filter((_, index) => !(plan.done & taskBit(stage, index)));
@@ -1434,10 +1453,14 @@ function start() {
     box.type = 'checkbox';
     box.checked = !!(plan.done & taskBit(stage, index));
     box.setAttribute('aria-label', text + ' 끝냄');
+    // The box stays enabled while saving so that a keyboard user keeps their place.
+    let busy = false;
     box.onchange = async () => {
+      if (busy) return void (box.checked = !box.checked);
       const target = plan,
-        id = workId;
-      box.disabled = true;
+        id = workId,
+        bit = taskBit(stage, index);
+      busy = true;
       try {
         const { done } = await api('check-task', {
           workId: id,
@@ -1445,13 +1468,16 @@ function start() {
           task: index + 1,
           done: box.checked,
         });
-        if (id === workId) plan.done = done;
+        if (id !== workId) return;
+        // Replies can arrive out of order, so take only the check this one is about.
+        plan.done = (plan.done & ~bit) | (done & bit);
         if (target === plan) countTasks();
+        else showMission();
       } catch (e) {
         box.checked = !box.checked;
-        if (lesson) notice(e.message);
+        if (lesson) notice(e.status ? e.message : '체크를 저장하지 못했어요. 인터넷 연결을 확인해 주세요.');
       } finally {
-        box.disabled = false;
+        busy = false;
       }
     };
     begin.type = 'button';
@@ -1462,8 +1488,15 @@ function start() {
   }
   // A work started in a later week still begins by finding its topic.
   const stageNow = () => (plan.topic || code.value.trim() ? week : 1);
+  let listed = 0;
   function countTasks() {
-    const left = tasksLeft(stageNow());
+    const left = tasksLeft(listed);
+    const late = mission.querySelector('.missionLate'),
+      rest = late?.querySelectorAll('input:not(:checked)').length;
+    if (late)
+      late.querySelector('summary').textContent = rest
+        ? '지난 단계에서 남은 일 ' + rest + '개'
+        : '지난 단계 일도 다 했어!';
     mission.querySelector('.missionNext').textContent = left.length
       ? '다음: ' + left[0]
       : '이번 단계 할 일을 다 했어!';
@@ -1473,6 +1506,7 @@ function start() {
   function showMission() {
     mission.hidden = !plan;
     mission.replaceChildren();
+    listed = 0;
     if (!plan) return;
     const summary = el('summary', ''),
       next = el('span', ''),
@@ -1480,7 +1514,7 @@ function start() {
       tasks = el('ul', '');
     next.className = 'missionNext';
     count.className = 'missionCount';
-    const now = stageNow();
+    const now = (listed = stageNow());
     summary.append(el('strong', now === week ? weekName(week) : '먼저 주제 찾기'), next, count);
     for (const index of [0, 1, 2]) tasks.append(taskRow(now, index));
     mission.append(summary, el('p', plan.stages[now - 1].goal), tasks);
@@ -1490,10 +1524,41 @@ function start() {
         if (!(plan.done & taskBit(stage, index))) late.append(taskRow(stage, index));
     if (late.childElementCount) {
       const rest = el('details', '');
-      rest.append(el('summary', '지난 단계에서 남은 일 ' + late.childElementCount + '개'), late);
+      rest.className = 'missionLate';
+      rest.append(el('summary', ''), late);
       mission.append(rest);
     }
     countTasks();
+  }
+  // Refusing an answer, or taking it back, also takes back the topic and checks that came with it.
+  async function undoPlan(result, turn, named) {
+    if (!result.plan) return;
+    const id = workId,
+      given = title.value;
+    let answer;
+    try {
+      answer = await api('undo-plan', { workId: id, turn: result.plan.turn });
+    } catch {
+      if (!lesson || id !== workId) return;
+      plan = result.plan;
+      showMission();
+      notice('작품은 그대로 두었지만 주제와 할 일은 되돌리지 못했어요. 인터넷 연결을 확인해 주세요.');
+      return;
+    }
+    if (!lesson || id !== workId) return;
+    plan = answer.plan;
+    showMission();
+    // Only the latest answer can be taken back this way. An older one gives back just the code.
+    if (!answer.undone) return;
+    turn.querySelector('.doneNote')?.remove();
+    if (given === result.plan.topic && plan.topic !== given && named !== given) {
+      title.value = named;
+      schedule();
+    }
+    if (openChoices().length && !code.value.trim()) {
+      say('주제를 고르기 전으로 돌아왔어. 다시 골라 봐.').append(choiceList(openChoices()));
+      bottom();
+    }
   }
   // What the AI just finished, so the student sees the checklist move without opening it.
   function takePlan(next, turn) {
@@ -1519,6 +1584,16 @@ function start() {
       turn.append(note);
     }
   }
+  // What a student can still answer before a topic is chosen.
+  const openChoices = () =>
+    plan?.topic ? [] : plan?.cards.length ? [...topicChoices(), '다른 주제도 보여 줘'] : (asked?.ideas ?? []);
+  function lastQuestion(turn) {
+    const lines = turn?.reply.split('\n') ?? [],
+      first = lines.findIndex((line) => line.startsWith('① '));
+    return first > 0
+      ? { question: lines[first - 1], ideas: lines.slice(first).map((v) => v.slice(2)) }
+      : null;
+  }
   const topicChoices = () =>
     plan?.topic
       ? []
@@ -1540,7 +1615,7 @@ function start() {
       number.setAttribute('aria-hidden', 'true');
       if (item.title) {
         button.className = 'topicCard';
-        label.append(el('small', item.why));
+        if (item.why) label.append(el('small', item.why));
       }
       button.append(number, label);
       button.onclick = () => pickIdea(item.text ?? item);
@@ -1567,7 +1642,7 @@ function start() {
   function showMemoryHint() {
     $('memoryHint').textContent = $('memory').checked
       ? memoryHint
-      : '이번 요청과 코드, 정한 주제와 할 일만 OpenAI에 전송해요. 새 대화는 저장하지 않아요.';
+      : '이번 요청과 코드, 추천하거나 정한 주제와 할 일만 OpenAI에 전송해요. 새 대화는 저장하지 않아요.';
   }
   $('memory').onchange = async () => {
     const choice = $('memory').checked;
@@ -1603,6 +1678,7 @@ function start() {
       $('pastTurns').replaceChildren();
       $('pastChat').hidden = true;
       $('pastChat').open = false;
+      asked = null;
       if (plan) Object.assign(plan, { cards: [], started: false });
       welcome();
       feed.scrollTop = 0;
@@ -1658,6 +1734,7 @@ function start() {
       });
       pending.remove();
       if (!lesson) return;
+      if (result.plan) asked = null;
       if (result.code === null) {
         const turn = say(result.reply);
         if (result.plan) takePlan(result.plan, turn);
@@ -1666,20 +1743,22 @@ function start() {
       }
       if (original !== code.value && !confirm('직접 편집한 코드를 AI 수정안으로 바꿀까요?')) {
         messages.querySelector('.guideIdeas')?.remove();
-        const turn = say('지금 편집 중인 작품을 그대로 두었어요.');
-        if (result.plan) takePlan(result.plan, turn);
+        await undoPlan(result, say('지금 편집 중인 작품을 그대로 두었어요.'), title.value);
         return;
       }
+      const named = title.value;
       if (!title.value.trim() || title.value === '새 작품')
         title.value = result.plan?.topic || headingOf(result.code) || '새 작품';
       update(result.code, 'ai');
       showCode(false);
       const turn = say(result.reply || '수정한 작품을 미리보기에서 확인해 봐.');
       if (result.plan) takePlan(result.plan, turn);
-      action(turn, '수정 전으로 되돌리기', () => {
+      action(turn, '수정 전으로 되돌리기', async () => {
+        if (generating) throw Error('AI가 답을 마친 뒤 되돌릴 수 있어요.');
         if (code.value !== result.code && !confirm('이 요청 직전 모습으로 돌아갈까요?')) return;
         update(original);
         showCode(false);
+        await undoPlan(result, turn, named);
       });
       guide(turn, result);
       bottom();
@@ -1693,7 +1772,10 @@ function start() {
         e.name === 'TimeoutError'
           ? '답이 오지 않아요. 잠시 뒤 다시 보내 주세요.'
           : '연결이 끊겼어요. 인터넷 연결을 확인해 주세요.';
-      say(e.status ? e.message : lost, 'failed');
+      const turn = say(e.status ? e.message : lost, 'failed');
+      // The greeting, and any choices in it, makes way for the first message.
+      if (openChoices().length && !code.value.trim() && !messages.querySelector('.guideIdeas'))
+        turn.append(choiceList(openChoices()));
       bottom();
     } finally {
       waits.forEach(clearTimeout);

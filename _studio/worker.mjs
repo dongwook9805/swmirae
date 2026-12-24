@@ -2,6 +2,7 @@ import { site, enc, digest, token, check, validId } from './common.mjs';
 import { adminAction, teacherGrant } from './admin-auth.mjs';
 import { dashboard, exhibitedWorks, accountUsage } from './dashboard.mjs';
 import * as guide from './guide.mjs';
+import { wording } from './wording.mjs';
 
 function content(s, max) {
   check(
@@ -218,7 +219,8 @@ function access(seat, hash) {
         args: [seat.id, now, hash, now],
       };
 }
-const libraryActions = ['new-work', 'list-works', 'complete-work', 'withdraw', 'check-task'];
+const workActions = ['complete-work', 'check-task', 'undo-plan'];
+const libraryActions = ['new-work', 'list-works', 'withdraw', ...workActions];
 const missingWork = '내 프로젝트에서 작품을 다시 선택해 주세요.';
 const workTitle = "coalesce(json_extract(w.draft,'$.title'),m.blank_title,w.initial_title)";
 const nextOpening = 'MAX(?,coalesce((SELECT MAX(opened)+1 FROM work_state WHERE seat=?),0))';
@@ -274,7 +276,7 @@ async function selectWork(db, seat, lessonHash, path, body) {
     ).first();
     check(created, closed, 401);
     id = created.id;
-  } else if ('workId' in body || path === 'complete-work' || path === 'check-task') {
+  } else if ('workId' in body || workActions.includes(path)) {
     check(validId(body.workId));
     id = body.workId;
   } else if (path === 'load' && body.library === true) {
@@ -337,6 +339,28 @@ async function changeTask(env, db, seat, work, body, lessonHash) {
   ]);
   check(changed.meta.changes, closed, 401);
   return { done: row.results[0].done };
+}
+// Taking back an answer also takes back the topic, tasks and checks it brought.
+async function undoPlan(db, seat, work, body, lessonHash) {
+  const row = await db(planQuery, seat.id, work.id).first();
+  const back = guide.stepBack(guide.readPlan(row), body.turn);
+  let undone = false;
+  if (back) {
+    const gate = access(seat, lessonHash);
+    // Another answer or a cleared chat in the meantime changes the stored text, and then nothing happens.
+    const { meta } = await db(
+      `UPDATE work_plan SET plan=?,done=(done&~?)|? WHERE work=? AND plan=?
+       AND seat IN (SELECT id FROM seats WHERE ${gate.sql})`,
+      JSON.stringify(back.plan),
+      back.gained,
+      back.lost,
+      work.id,
+      row.plan,
+      ...gate.args,
+    ).run();
+    undone = meta.changes > 0;
+  }
+  return { undone, plan: guide.showPlan(guide.readPlan(await db(planQuery, seat.id, work.id).first())) };
 }
 async function changeCompletion(env, db, seat, work, body, lessonHash) {
   check(typeof body.completed === 'boolean');
@@ -425,7 +449,7 @@ async function generate(env, seat, work, body, db, lessonHash) {
      ON CONFLICT(seat) DO UPDATE SET ticket=excluded.ticket,until_ms=excluded.until_ms
      WHERE generations.until_ms<=?`,
     ticket,
-    Date.now() + engine.ms + 105000,
+    Date.now() + engine.ms + 185000,
     ...permit.args,
     Date.now(),
   ).run();
@@ -458,30 +482,38 @@ async function generate(env, seat, work, body, db, lessonHash) {
           ).all()
         ).results.reverse()
       : [];
-    for (const turn of recent) screen(turn.prompt, turn.reply);
+    // Check each line alone. Joined, a title ending in '길' and the next number look like a street address.
+    for (const turn of recent)
+      screen(turn.prompt, ...turn.reply.split('\n').map((line) => line.replace(/^[①-⑤] /, '')));
     const context = remember ? { week: seat.week, recent } : {};
     const guided = body.chat === true && body.guide === true;
-    const plan = guided ? guide.readPlan(await db(planQuery, seat.id, work.id).first()) : null;
+    const stored = guided ? guide.readPlan(await db(planQuery, seat.id, work.id).first()) : null;
+    const plan = stored && !remember ? guide.forgetful(stored) : stored;
     // The editor sends an empty shell when nothing has been made yet.
     const hasCode = !!code.replace(/<\/?main>/g, '').trim();
     const deadline = Date.now() + engine.ms;
     const post = async (path, payload, ms = 45000) => {
       await stillOpen();
-      const began = Date.now();
-      const send = () =>
-        fetch('https://api.openai.com/v1/' + path, {
-          method: 'POST',
-          headers: { Authorization: 'Bearer ' + env.OPENAI_API_KEY, 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-          signal: AbortSignal.timeout(ms),
-        });
+      // A busy service turns a request away at once, and doing so is not billed. Knock again after the wait
+      // it asks for. Never repeat a request that ran for a while, since that work may have been paid for.
+      const tries = path === 'moderations' ? 4 : 2;
+      let r;
       try {
-        let r = await send();
-        // A busy service turns a request away at once, and doing so is not billed. Knock once more.
-        // Never repeat one that ran for a while, since that work may have been paid for.
-        if ((r.status === 429 || r.status >= 500) && Date.now() - began < 10000) {
-          await new Promise((resolve) => setTimeout(resolve, 1200));
-          r = await send();
+        for (let tried = 1; ; tried++) {
+          const began = Date.now();
+          r = await fetch('https://api.openai.com/v1/' + path, {
+            method: 'POST',
+            headers: { Authorization: 'Bearer ' + env.OPENAI_API_KEY, 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+            signal: AbortSignal.timeout(ms),
+          });
+          const busy = r.status === 429 || r.status >= 500;
+          if (!busy || tried === tries || Date.now() - began > 10000) break;
+          const asked =
+            Number(r.headers.get('retry-after-ms')) || Number(r.headers.get('retry-after')) * 1000;
+          const wait = asked || 1000 * 2 ** (tried - 1);
+          if (wait > 5000 || r.headers.get('x-should-retry') === 'false') break;
+          await new Promise((resolve) => setTimeout(resolve, wait));
         }
         if (!r.ok) {
           // For the operator's live log only: a status and a fixed code, never the student's words.
@@ -496,11 +528,16 @@ async function generate(env, seat, work, body, db, lessonHash) {
         throw e;
       }
     };
-    const moderate = async (input) => {
-      const m = await post('moderations', { model: 'omni-moderation-latest', input });
+    // Recent turns were checked before they were stored, and a line needs checking only once per request.
+    const checked = new Set();
+    const moderate = async (lines) => {
+      const fresh = [...new Set(lines)].filter((line) => line && !checked.has(line));
+      if (!fresh.length) return;
+      const m = await post('moderations', { model: 'omni-moderation-latest', input: fresh.join('\n') });
       check(suitable(m.results?.[0]), '수업에 적합한 내용인지 선생님과 확인하세요.');
+      fresh.forEach((line) => checked.add(line));
     };
-    await moderate([prompt, code, ...recent.flatMap((t) => [t.prompt, t.reply])].join('\n'));
+    await moderate([prompt, ...wording(code)]);
     const chat = body.chat === true;
     const coach = chat && (guided || body.coach === true);
     const answer = async (format, instructions, input) => {
@@ -529,7 +566,8 @@ async function generate(env, seat, work, body, db, lessonHash) {
     let result, planned;
     if (guided) {
       const teach = async (edits) => {
-        const state = guide.guideRequest({ week: seat.week, plan, remember, hasCode, edits });
+        const resumed = recent.length > 0;
+        const state = guide.guideRequest({ week: seat.week, plan, remember, hasCode, edits, resumed });
         const data = readJson(
           await answer(guide.guideFormat, helper + ' ' + state.instructions, {
             ...input,
@@ -537,15 +575,15 @@ async function generate(env, seat, work, body, db, lessonHash) {
           }),
         );
         check(data && Array.isArray(data.edits), invalid, 502);
-        return data;
+        const patched = data.code === null && data.edits.length > 0;
+        if (patched) data.code = guide.applyEdits(code, data.edits);
+        return { data, missed: patched && data.code === null };
       };
       const partial = enc.encode(code).length > longWork;
-      let data = await teach(partial);
-      if (data.code === null && data.edits.length) {
-        data.code = guide.applyEdits(code, data.edits);
-        // A passage was not where the AI said it was. Ask once more, for the whole work.
-        if (data.code === null) data = await teach(false);
-      }
+      let { data, missed } = await teach(partial);
+      // A passage was not where the AI said it was. Ask once more, for the whole work.
+      if (missed) ({ data, missed } = await teach(false));
+      check(!missed, invalid, 502);
       const { reply, question, ideas } = data;
       result = checkReply({ reply, question, ideas, code: data.code }, true);
       try {
@@ -588,7 +626,7 @@ async function generate(env, seat, work, body, db, lessonHash) {
     ].filter(Boolean);
     screen(...words);
     if (result.code) screenCode(result.code);
-    await moderate([...words, result.code].filter(Boolean).join('\n'));
+    await moderate([...words, ...wording(result.code ?? '')]);
     await stillOpen();
     // Both writes need the same live ticket, so clearing the chat meanwhile cancels them together.
     const gate = access(seat, lessonHash);
@@ -613,7 +651,10 @@ async function generate(env, seat, work, body, db, lessonHash) {
           `INSERT INTO work_plan(seat,work,plan,done) SELECT id,?,?,? ${live}
            ON CONFLICT(seat,work) DO UPDATE SET plan=excluded.plan,done=(work_plan.done&?)|excluded.done`,
           work.id,
-          JSON.stringify({ ...planned.stored, done: undefined }),
+          JSON.stringify({
+            ...(remember ? planned.plan : { ...guide.forgetful(planned.plan), memo: stored.memo }),
+            done: undefined,
+          }),
           planned.done,
           ...gate.args,
           ticket,
@@ -1213,7 +1254,7 @@ async function handle(req, env, path) {
     if (forget)
       statements.push(
         db(
-          `UPDATE work_plan SET plan=json_set(plan,'$.memo','','$.answers',0,'$.cards',json('[]'))
+          `UPDATE work_plan SET plan=json_remove(json_set(plan,'$.memo','','$.answers',0,'$.cards',json('[]')),'$.before')
            WHERE work=? AND seat IN (${allowed})`,
           work.id,
           ...gate.args,
@@ -1241,6 +1282,7 @@ async function handle(req, env, path) {
     const next = latest && day(latest.saved) < day(seat.ends - 7200000);
     seat.week = latest ? Math.min(8, latest.week + (next ? 1 : 0)) : 1;
   }
+  if (path === 'undo-plan') return undoPlan(db, seat, work, body, lessonHash);
   if (path === 'check-task') return changeTask(env, db, seat, work, body, lessonHash);
   if (path === 'load' || path === 'new-work') {
     const history = (

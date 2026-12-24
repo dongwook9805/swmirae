@@ -1667,7 +1667,7 @@ test('a first lesson turns answers into topics, then into a first screen with th
   // Choosing a topic is not yet agreeing to its three features.
   assert.equal(picked.plan.done, 0b11);
   assert.equal((await talk(a, { done: ['1-3'] }, { code: '<h1>고양이</h1>' })).plan.done, 0b111);
-  picked.plan.done = 0b111;
+  Object.assign(picked.plan, { done: 0b111, turn: 4 });
   assert.deepEqual(
     picked.plan.stages.map((stage) => stage.tasks),
     fresh.stages.map((stage, i) => topic.tasks[i - 1] ?? stage.tasks),
@@ -1714,8 +1714,101 @@ test('changing one feature keeps progress, a new topic starts over, and half an 
     { topic: '공룡 도감', features: ['공룡 고르기', '공룡 비교하기', '공룡 찾기'], tasks: [['하나']] },
     data,
   );
-  assert.equal(other.plan.done, 0b111);
+  // The new three features still need the student's agreement.
+  assert.equal(other.plan.done, 0b11);
   assert.equal(other.plan.stages[1].tasks[0], '첫 번째 기능 작동시키기');
+});
+test('replacing a feature reopens only the tasks that built it', async (t) => {
+  const { nextPlan, readPlan } = await import('./guide.mjs');
+  const all = (1 << 24) - 1;
+  const plan = readPlan({ plan: JSON.stringify(topic), done: all });
+  const left = (change) => {
+    const { done, keep } = nextPlan(
+      plan,
+      { ...topic, ...change },
+      { week: 8, remember: true, hasCode: true },
+    );
+    return [1, 2, 3, 4, 5, 6, 7, 8].flatMap((w) =>
+      [1, 2, 3]
+        .filter((n) => !(((all & keep) | done) & (1 << ((w - 1) * 3 + n - 1))))
+        .map((n) => w + '-' + n),
+    );
+  };
+  const [one, two, three] = topic.features;
+  assert.deepEqual(left({}), []);
+  assert.deepEqual(left({ features: [two, one, three] }), []);
+  assert.deepEqual(left({ features: ['강아지 움직이기', two, three] }), ['2-1', '2-2', '2-3']);
+  assert.deepEqual(left({ features: [one, '비 내리기', three] }), ['3-1']);
+  assert.deepEqual(left({ features: [one, two, '비 내리기'] }), ['3-2']);
+  // One feature in common does not make a different game the same work.
+  assert.equal(left({ topic: '공룡 도감', features: ['공룡 고르기', '공룡 찾기', three] }).length, 22);
+  assert.equal(left({ features: ['공룡 고르기', '공룡 비교하기', '공룡 찾기'] }).length, 22);
+});
+test('taking back an answer takes back its topic and checks, but only for the latest answer', async (t) => {
+  const { start, call, talk, seats, db } = await fixture(t);
+  await start(3);
+  const [key, other] = seats.map((s) => s.code),
+    data = { code: '<h1>고양이</h1>' };
+  const { workId } = await call('load', key);
+  const undo = async (turn, undone = true) => {
+    const answer = await call('undo-plan', key, { workId, turn });
+    assert.equal(answer.undone, undone);
+    return answer.plan;
+  };
+  const tick = (week, task, done) => call('check-task', key, { workId, week, task, done });
+  // Refusing the first screen brings the recommended topics back.
+  const cards = (await talk(key, { cards: threeCards, memo: '고양이를 좋아함' })).plan;
+  const picked = (await talk(key, { ...topic, ...data })).plan;
+  await call('undo-plan', other, { workId, turn: picked.turn }, 404);
+  const back = await undo(picked.turn);
+  assert.deepEqual([back.topic, back.features, back.cards, back.done], ['', [], threeCards, cards.done]);
+  assert.deepEqual(back.stages, cards.stages);
+  assert.equal(JSON.parse(db.prepare('SELECT plan FROM work_plan').get().plan).memo, '고양이를 좋아함');
+  await talk(key, { ...topic, ...data });
+  // A new topic clears later checks. Taking it back restores them, without losing one made meanwhile.
+  const old = (await talk(key, { done: ['1-3', '2-1', '2-2'] }, data)).plan;
+  assert.equal(old.done, 0b11111);
+  const next = (await talk(key, { ...topic, topic: '공룡 도감', features: ['가', '나', '다'] }, data)).plan;
+  assert.deepEqual([next.topic, next.done], ['공룡 도감', 0b11]);
+  assert.equal((await undo(old.turn, false)).topic, '공룡 도감');
+  await tick(3, 3, true);
+  const restored = await undo(next.turn);
+  assert.deepEqual(
+    [restored.topic, restored.features, restored.stages, restored.done],
+    [old.topic, old.features, old.stages, 0b100011111],
+  );
+  assert.deepEqual(await undo(next.turn, false), restored);
+  assert.deepEqual((await call('load', key)).plan, restored);
+  // An ordinary answer only gives back the checks it made itself.
+  const more = (await talk(key, { done: ['2-2', '2-3'] }, data)).plan;
+  assert.equal(more.done, 0b100111111);
+  assert.equal((await undo(more.turn)).done, 0b100011111);
+  // Nothing from the cleared chat can come back.
+  const last = (await talk(key, {}, data)).plan;
+  await call('forget', key);
+  assert.deepEqual((await undo(last.turn, false)).cards, []);
+  assert(!db.prepare('SELECT plan FROM work_plan').get().plan.includes('before'));
+});
+test('unfinished features come before decorating, testing or presenting, and are all sent', async (t) => {
+  const { start, talk, seats, inputs, instructions } = await fixture(t);
+  await start(5);
+  const [a, b, c] = seats.map((s) => s.code),
+    data = { code: '<h1>고양이</h1>' };
+  await talk(a, { ...topic, ...data });
+  await talk(a, {}, data);
+  assert.match(instructions.at(-1), /아직 만들지 않은 기능\(2-1, 3-1, 3-2\)/);
+  assert.equal(inputs.at(-1).guide.earlier.length, 10);
+  const all = ['2-1', '2-2', '2-3', '3-1', '3-2', '3-3', '4-1', '4-2', '4-3'];
+  assert.equal((await talk(a, { done: all }, data)).plan.done, 0b111111111011);
+  await talk(a, {}, data);
+  assert.doesNotMatch(instructions.at(-1), /아직 만들지 않은 기능/);
+  // A work from before the eight stages keeps what already runs.
+  const old = await talk(b, { ...topic, done: all }, data);
+  assert.equal(old.plan.done, 0b111111111111);
+  // A topic without a first screen yet asks for one, however late it is.
+  await talk(c, topic);
+  await talk(c, {});
+  assert.match(instructions.at(-1), /지금 작품이 비어 있어/);
 });
 test('students can check tasks up to this week, and the AI and a finished work keep those checks', async (t) => {
   const { start, call, talk, seats } = await fixture(t);
@@ -1763,12 +1856,20 @@ test('clearing the chat removes what the student said, and without memory it is 
   assert.deepEqual(shown.plan.cards, threeCards);
   assert(!stored(seats[1].id).includes('좋아'));
   await talk(b, topic);
-  assert.deepEqual(
-    inputs.at(-1).guide.cards.map((card) => card.title),
-    threeCards.map((card) => card.title),
-  );
+  const titles = threeCards.map(({ title }) => ({ title, why: '' }));
+  assert.deepEqual(inputs.at(-1).guide.cards, titles);
   assert.equal(inputs.at(-1).guide.memo, undefined);
   assert.equal(inputs.at(-1).recent, undefined);
+  // Switching memory off keeps an earlier note for later, but sends it nowhere, not even to be checked.
+  await talk(a, { cards: threeCards, memo: '고양이를 좋아함' });
+  await call('preference', a, { enabled: false });
+  const before = globalThis.fetch.mock.calls.length;
+  await talk(a, {});
+  assert(globalThis.fetch.mock.calls.slice(before).every((c) => !/고양이를 좋아/.test(c.arguments[1].body)));
+  assert.equal(JSON.parse(stored(seats[0].id)).memo, '고양이를 좋아함');
+  await call('preference', a, { enabled: true });
+  await talk(a, {});
+  assert.equal(inputs.at(-1).guide.memo, '고양이를 좋아함');
   // A topic is part of the work and outlives the chat.
   await call('forget', b);
   assert.equal((await call('load', b)).plan.topic, topic.topic);
@@ -1811,6 +1912,13 @@ test('a long work is edited in place, and asked for in full only when a passage 
     assert.equal(inputs.length, before + 2);
     assert.match(instructions.at(-1), /edits는 늘 비워/);
   }
+  // A second answer with wrong passages must not be stored as if the work had changed.
+  const saved = (await call('load', key)).turns.length;
+  const wrong = { edits: [{ find: '없는 줄', replace: '' }], done: ['4-1'] };
+  await talk(key, [wrong, wrong], data, 502);
+  const kept = await call('load', key);
+  assert.equal(kept.turns.length, saved);
+  assert.equal(kept.plan.done & (1 << 9), 0);
   // Passages are welcome for a short work too, even though it was asked for in full.
   const short = await talk(key, { edits: [edits[1]] }, { code: '<h1>고양이</h1>' });
   assert.equal(short.code, '<h1>강아지</h1>');
@@ -1819,6 +1927,15 @@ test('a long work is edited in place, and asked for in full only when a passage 
   await talk(key, {}, { code: '<h1>짧은 작품</h1>' });
   assert.match(instructions.at(-1), /edits는 늘 비워/);
   assert.equal((await call('load', key)).turns.length, 8);
+});
+test('a card title next to a number is not taken for a street address in the next request', async (t) => {
+  const { start, ask, talk, seats } = await fixture(t);
+  await start(1);
+  const key = seats[0].code;
+  const titles = ['동물친구 우주로', '달나라 가는 길', '비밀 놀이동산'];
+  await talk(key, { cards: titles.map((title) => ({ title, why: '네가 우주를 좋아한다고 해서' })) });
+  await talk(key, {});
+  await ask(key, '설명해 줘');
 });
 test('editors from before the eight stages keep their own answers and are never sent a plan by the AI', async (t) => {
   const { start, call, ask, talk, seats, inputs } = await fixture(t);
@@ -1887,39 +2004,97 @@ test('the screen shows the same stage names as the server', async () => {
   );
 });
 
-test('a request the AI service turns away at once is sent one more time, and never more', async (t) => {
+test('a busy AI service is asked again only a few times, and only when it answers at once', async (t) => {
   const logged = t.mock.method(console, 'error', () => {});
   const { start, call, ask, talk, seats } = await fixture(t);
   await start(1);
   const key = seats[0].code,
     answer = globalThis.fetch;
-  for (const [refusals, status] of [
-    [[503], 200],
-    [[429], 200],
-    [[500, 500], 502],
-    [[400], 502],
-    [[429, 429], 502],
+  const soon = { 'retry-after-ms': '1' };
+  for (const [path, refusals, headers, count, status] of [
+    ['responses', [503], soon, 2, 200],
+    ['responses', [429], soon, 2, 200],
+    ['responses', [500, 500], soon, 2, 502],
+    ['responses', [400], soon, 1, 502],
+    ['responses', [429], { 'retry-after': '60' }, 1, 502],
+    ['responses', [429], { ...soon, 'x-should-retry': 'false' }, 1, 502],
+    // The check before and after an answer shares one small limit, so it waits a little longer.
+    ['moderations', [429, 429, 429], soon, 5, 200],
+    ['moderations', [429, 429, 429, 429], soon, 4, 502],
   ]) {
     const left = [...refusals],
       sent = [];
     globalThis.fetch = (url, options) => {
       sent.push(url.split('/').at(-1));
-      return url.endsWith('responses') && left.length
-        ? new Response('{}', { status: left.shift() })
+      return url.endsWith(path) && left.length
+        ? new Response('{}', { status: left.shift(), headers })
         : answer(url, options);
     };
     if (status === 200) await talk(key, {});
     else await ask(key, '학생의 말', { guide: true, coach: true }, status);
-    assert.equal(
-      sent.filter((path) => path === 'responses').length,
-      Math.min(2, refusals.length + (status === 200)),
-    );
+    assert.equal(sent.filter((v) => v === path).length, count);
   }
   globalThis.fetch = answer;
-  assert.equal((await call('load', key)).turns.length, 2);
+  assert.equal((await call('load', key)).turns.length, 3);
   // The live log names the failure and nothing about the student.
   assert.deepEqual(
-    logged.mock.calls.map((c) => c.arguments),
-    [500, 400, 429].map((status) => ['openai', 'responses', status, '']),
+    logged.mock.calls.map((c) => c.arguments.slice(0, 3).join(' ')),
+    ['responses 500', 'responses 400', 'responses 429', 'responses 429', 'moderations 429'].map(
+      (v) => 'openai ' + v,
+    ),
   );
+});
+test('the content check reads every word a person could see, without the layout around it', async (t) => {
+  const { wording } = await import('./wording.mjs');
+  const seen = (code) => wording(code).join('\n');
+  for (const [code, word] of [
+    ['<h1>나쁜말</h1>', '나쁜말'],
+    ['<button title="badword">ok</button>', 'badword'],
+    ['<input placeholder="badword">', 'badword'],
+    ['<img alt=badword>', 'badword'],
+    ['<p>badword', 'badword'],
+    ["<script>say('badword')</script>", 'badword'],
+    ['<script>say(`one\nbadword`)</script>', 'badword'],
+    ['<script>const 나쁜말 = 1</script>', '나쁜말'],
+    ['<script>// badword</script>', 'badword'],
+    ['<script>/* a\n badword */</script>', 'badword'],
+    ["<script>say('it\\'s badword')</script>", 'badword'],
+    ['<style>p::after{content:"badword"}</style>', 'badword'],
+    ['<style>p::after{content:"\\62 adword"}</style>', '62 adword'],
+    ["<script>say('\\u0062adword')</script>", 'u0062adword'],
+    ['<script>say("badword")', 'badword'],
+    ['<!-- badword -->', 'badword'],
+    ['<svg><text x="1" y="2">badword</text></svg>', 'badword'],
+    ['<button onclick="say(\'badword\')">ok</button>', 'badword'],
+  ])
+    assert(seen(code).includes(word), code);
+  assert.equal(
+    seen(
+      '<div class="card" style="color:red"><svg><path d="M1 2 3 4"/></svg></div><style>p{color:red}</style><script>let score=0;score+=1</script>',
+    ),
+    '',
+  );
+  for (const text of ["'", '`', '<script>', '<style ', '/*', '<!--', ' class="'])
+    for (const code of [
+      text.repeat(40000 / text.length),
+      '<script>' + text.repeat(39900 / text.length) + '</script>',
+    ]) {
+      const began = performance.now();
+      wording(code);
+      assert(performance.now() - began < 1000, text);
+    }
+  // One request never checks the same line twice, and still checks what the AI added.
+  const { start, talk, seats } = await fixture(t);
+  await start(2);
+  const old = '<h1>고양이 상자</h1>\n<style>h1{color:red}</style>';
+  await talk(seats[0].code, { code: old + '\n<p>새로운 줄</p>' }, { code: old });
+  const [before, after] = globalThis.fetch.mock.calls
+    .filter((c) => c.arguments[0].endsWith('moderations'))
+    .map((c) => JSON.parse(c.arguments[1].body).input);
+  assert.match(before, /고양이 상자/);
+  assert.doesNotMatch(before, /color/);
+  assert.doesNotMatch(after, /고양이 상자/);
+  assert.match(after, /새로운 줄/);
+  await talk(seats[0].code, { code: old + '<p>blocked-output</p>' }, { code: old }, 400);
+  await talk(seats[0].code, {}, { code: old + '<p>blocked-output</p>' }, 400);
 });
