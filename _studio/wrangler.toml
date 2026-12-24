@@ -9,3 +9,5 @@ enabled = false
 binding = "DB"
 database_name = "swmirae-studio"
 database_id = "cca79b63-75d4-46a1-976a-ae481ee0de61"
+[triggers]
+crons = ["31 18 * * *"]

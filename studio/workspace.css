@@ -295,7 +295,7 @@ main:has(#editor:not([hidden])) {
   flex-direction: column;
   gap: 21px;
 }
-#feed:has(.turn) .intro {
+#feed:has(#messages .turn) .intro {
   display: none;
 }
 .turn {
@@ -666,5 +666,308 @@ main:has(#editor:not([hidden])) {
   #code {
     font-size: 13px;
     padding: 10px;
+  }
+}
+#emptyProject {
+  border-radius: 14px;
+  overflow: auto;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(#dee5f6 0.95px, transparent 1.05px) 50% 50% / 22px 22px,
+    #f8faff;
+  padding: 28px 20px;
+}
+.blankSheet {
+  text-align: center;
+  background: radial-gradient(ellipse closest-side, #f8faff 69%, transparent);
+  padding: 32px 18px;
+}
+#editor .blankSheet svg {
+  width: min(260px, 90%);
+  height: auto;
+}
+.blankSheet h2 {
+  font-size: clamp(21px, 2.1vw, 31px);
+  margin: 14px 0 7px;
+  letter-spacing: -0.055em;
+  line-height: 1.4;
+}
+.blankSheet p {
+  font-size: 16px;
+  color: #586984;
+}
+#tryOptions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 20px;
+}
+#editor #tryOptions button {
+  background: white;
+  color: #3458b0;
+  border: 1px solid #d1dbf7;
+}
+#editor #tryOptions button[aria-pressed='true'] {
+  color: white;
+  background: var(--blue);
+}
+#editor #historyOpen {
+  color: #304c9c;
+  background: #edf2ff;
+}
+.lessonWeekLabel,
+.memoryLabel,
+#practiceBadge {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 600;
+}
+.lessonWeekLabel {
+  margin: 18px 0;
+  gap: 10px;
+  font-size: 15px;
+  white-space: normal;
+  flex-wrap: wrap;
+}
+#lessonWeek,
+#testWeek {
+  border: 1px solid #cbd4e2;
+  border-radius: 8px;
+  padding: 8px;
+  min-width: 0;
+  background: white;
+  color: #1d366b;
+  font: inherit;
+  max-width: 100%;
+}
+#practiceBadge {
+  color: #924400;
+}
+#testWeek {
+  padding: 5px;
+}
+.memoryLabel {
+  margin-left: auto;
+  color: #42577d;
+  cursor: pointer;
+}
+#memory {
+  margin: 0;
+  accent-color: var(--blue);
+  width: 15px;
+  height: 15px;
+}
+#editor #clearChat {
+  margin-left: 0;
+}
+#pastChat {
+  margin-bottom: 16px;
+  border-radius: 11px;
+  background: #f3f6fc;
+  padding: 10px 13px;
+}
+#pastChat summary {
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+  color: #375590;
+}
+#pastTurns {
+  display: grid;
+  gap: 9px;
+  margin-top: 14px;
+  font-size: 13px;
+  min-width: 0;
+}
+#pastTurns strong {
+  color: #53678c;
+  font-size: 12px;
+}
+#pastTurns .bubble {
+  font-size: 14px;
+}
+#historyPanel {
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  padding: 22px;
+  background: #13244a73;
+}
+.historyCard {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  width: min(910px, 100%);
+  background: white;
+  border-radius: 22px;
+  box-shadow: 0 10px 60px #17255042;
+  padding: 26px;
+}
+.historyCard header,
+.historyCard footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.historyCard footer,
+#historyHint {
+  font-size: 14px;
+  color: #65748f;
+}
+#weekTitle {
+  overflow-wrap: anywhere;
+}
+#historyList {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 6px;
+}
+#editor #historyList button {
+  flex-direction: column;
+  gap: 4px;
+  padding: 11px 2px;
+}
+#editor #historyList span {
+  font-weight: 500;
+  font-size: 12px;
+}
+#editor #historyList button[aria-pressed='true'] {
+  background: var(--blue);
+  color: white;
+}
+#pastView {
+  display: grid;
+  place-items: center;
+  min-height: 160px;
+  height: min(47dvh, 510px);
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  overflow: hidden;
+  background: #f7f9ff;
+}
+#pastView iframe {
+  margin: 0;
+  height: 100%;
+  min-height: 0;
+  background: white;
+}
+@media (max-width: 1150px) {
+  #state {
+    display: none;
+  }
+  .projectbar {
+    gap: 8px;
+    padding: 0 12px;
+  }
+  #editor .actions button {
+    padding: 9px;
+  }
+  .actions {
+    gap: 6px;
+  }
+  .nameField {
+    flex: 1;
+    min-width: 60px;
+  }
+  #title {
+    max-width: 100%;
+  }
+}
+@media (max-width: 940px) {
+  .endTime {
+    display: none;
+  }
+}
+@media (max-width: 820px) {
+  #emptyProject {
+    padding: 10px;
+  }
+  .blankSheet {
+    padding: 4px;
+  }
+  #editor .blankSheet svg {
+    width: clamp(80px, 17vh, 145px);
+  }
+  .blankSheet p {
+    font-size: 14px;
+  }
+  .projectbar {
+    gap: 5px;
+    padding: 0 8px;
+  }
+  .projectbar:has(#practiceBadge:not([hidden])) {
+    flex-wrap: wrap;
+    padding-block: 5px;
+  }
+  #practiceBadge {
+    order: 3;
+    width: 100%;
+    justify-content: center;
+    font-size: 12px;
+  }
+  #testWeek {
+    font-size: 13px;
+    padding: 2px 4px;
+  }
+  .actions {
+    gap: 3px;
+  }
+  #editor .actions button {
+    padding: 8px 6px;
+  }
+  #title {
+    min-width: 0;
+  }
+  .nameField {
+    min-width: 0;
+  }
+  #weekLabel {
+    display: none;
+  }
+  #historyPanel {
+    padding: 8px;
+  }
+  .historyCard {
+    padding: 14px;
+    gap: 8px;
+  }
+  #historyList {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  #editor #historyList button {
+    padding: 6px 2px;
+    font-size: 13px;
+  }
+  #pastView {
+    height: 40dvh;
+  }
+  #pastView p {
+    font-size: 15px;
+  }
+  #historyHint,
+  .historyCard footer {
+    font-size: 12px;
+  }
+  #editor #tryOptions button {
+    font-size: 12px;
+    padding: 8px;
+  }
+  #tryOptions {
+    margin-top: 8px;
+  }
+}
+@media (max-width: 380px) {
+  .studioBrand {
+    display: none;
   }
 }

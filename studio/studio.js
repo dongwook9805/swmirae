@@ -13,7 +13,7 @@ function lock() {
   key = lesson = '';
   window.onbeforeunload = null;
   $('editor').hidden = true;
-  location.replace('./?closed');
+  location.replace($('practiceBadge').hidden ? './?closed' : './?practice=1&closed');
 }
 let key = teacher ? location.hash.slice(9) : '',
   saved = '',
@@ -101,40 +101,210 @@ function preview(frame, code) {
     '<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src &apos;none&apos;; style-src &apos;unsafe-inline&apos;; base-uri &apos;none&apos;; form-action &apos;none&apos;"><style>body{margin:0;font:18px/1.5 system-ui;overflow-wrap:anywhere}summary{cursor:pointer}</style>' +
     out.innerHTML;
 }
+function weekOptions(select) {
+  for (let week = 1; week <= 8; week++) select.append(new Option(week + '주차', String(week)));
+}
+function savedIdeas(title, html) {
+  const words = title + ' ' + html.replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '').replace(/<[^>]+>/g, ' ');
+  if (/축구|야구|농구|선수|스포츠/.test(words))
+    return [
+      '선수마다 펼쳐 보는 소개를 만들자',
+      '좋아하는 선수에 별표를 켤 수 있게 해 줘',
+      '팀별로 카드를 분류해 줘',
+    ];
+  if (/체크|습관|할 일|계획|루틴|도전/.test(words) || /<input\b/i.test(html))
+    return [
+      '모두 체크하면 축하 문구를 보여 줘',
+      '완료한 항목에는 줄을 그어 줘',
+      '누르면 표시가 바뀌는 원리를 알려 줘',
+    ];
+  if (/퀴즈|문제|정답/.test(words))
+    return [
+      '정답을 보기 전에 힌트를 펼치게 해 줘',
+      '같은 주제로 문제 하나를 더 내 줘',
+      '정답을 펼치는 원리를 알려 줘',
+    ];
+  if (/여행|여정|여행지/.test(words))
+    return [
+      '여행 일정을 날짜별로 접어 보고 싶어',
+      '준비물 체크리스트를 만들어 줘',
+      '장소마다 추천 이유를 담아 줘',
+    ];
+  if (/도감|수집|동물|카드|모음/.test(words))
+    return [
+      '카드를 누르면 특징을 펼쳐 보여 줘',
+      '좋아하는 카드에 표시할 수 있게 해 줘',
+      '비슷한 카드를 한 줄에 모아 줘',
+    ];
+  if (/웹툰|만화|이야기/.test(words))
+    return [
+      '다음 장면을 눌러 펼치게 해 줘',
+      '주인공 소개 카드를 추가해 줘',
+      '등장인물마다 말풍선 색을 바꿔 줘',
+    ];
+  const topic = Array.from(title).slice(0, 15).join('');
+  return [
+    topic + '에 어울리는 기능 하나를 제안해 줘',
+    /<details\b/i.test(html) ? '펼친 부분에 강조 색을 넣어 줘' : '내용을 접고 펼치는 버튼을 달아 줘',
+    '작은 화면에서도 읽기 편하게 바꿔 줘',
+  ];
+}
+function headingOf(value) {
+  const template = document.createElement('template');
+  template.innerHTML = value;
+  const text = template.content.querySelector('h1')?.textContent.replace(/\s+/g, ' ').trim();
+  return text
+    ? Array.from(text)
+        .slice(0, 24)
+        .join('')
+        .slice(0, 30)
+        .replace(/[\uD800-\uDBFF]$/, '')
+    : '';
+}
+
 function start() {
   const code = $('code'),
     title = $('title');
   let frame = $('editor').querySelector('iframe');
-  title.value = '우주 퀴즈 카드';
-  code.value = `<style>
-body{color:white;background:radial-gradient(ellipse at 85% 15%,#514998 0,transparent 50%),linear-gradient(150deg,#141a48,#21275e 70%,#373676);min-height:100vh;display:grid;align-items:center;font-family:system-ui,sans-serif}
-main{width:min(80%,630px);margin:35px auto;position:relative}
-header{position:relative;padding:32px 0}
-small{color:#ffe489;font-weight:bold;letter-spacing:3px;font-size:13px}
-h1{font-size:clamp(30px,6vw,54px);margin:10px 0 0;letter-spacing:-.06em}
-p{color:#d6defe;font-size:16px;margin:5px 0}
-.planet{position:absolute;right:6%;top:17%;width:22%;aspect-ratio:1;border-radius:50%;background:linear-gradient(#ffed98,#ffab6e 42%,#ff8069 43% 56%,#ffae77 57% 65%,#f47370 66%);transform:rotate(-22deg);box-shadow:inset -9px -12px 0 #862b6938,0 0 60px #ff92714a}
-.planet:before{content:"";position:absolute;inset:34% -32%;border:7px solid #ffe9a7;border-top-color:transparent;border-radius:50%}
-.planet:after{content:"✦";color:#ffe69a;position:absolute;left:-30%;top:-17%;font-size:24px;text-shadow:170px 36px white,-16px 130px #ffecad,115px 190px #bcc9ff}
-details{background:#ffffff12;border:1px solid #ffffff38;border-radius:18px;margin:13px 0;padding:20px 24px}
-summary{cursor:pointer;display:flex;align-items:center;gap:16px;font-weight:bold}
-summary:after{content:"+";margin-left:auto;font-size:22px}
-details[open] summary:after{content:"−"}
-b{color:#ffdf8a;font:700 16px monospace}
-details p{margin:16px 0 0 37px;color:#ffedba}
-@media(max-width:520px){main{width:90%;margin:14px auto}header{padding:12px 0}details{padding:13px;font-size:15px}p{font-size:14px}.planet:after{display:none}}
-</style>
-<main>
-<header>
-<div class="planet"></div>
-<small>✦ SPACE QUIZ</small>
-<h1>우주 탐험대</h1>
-<p>질문을 눌러 정답을 확인해 봐!</p>
-</header>
-<details><summary><b>01</b>태양에 가장 가까운 행성은?</summary><p>수성이야. 태양 주위를 88일 만에 한 바퀴 돌아.</p></details>
-<details><summary><b>02</b>붉은 행성의 이름은?</summary><p>화성이야. 표면에 붉은 산화 철이 많아.</p></details>
-<details><summary><b>03</b>태양계에서 가장 큰 행성은?</summary><p>목성이야. 줄무늬가 보이는 거대한 행성이지.</p></details>
-</main>`;
+  title.value = '새 작품';
+  code.value = '';
+  let week = 1,
+    versions = [],
+    selected,
+    practice = false,
+    sessionAI = false;
+  const practiceLogin = new URLSearchParams(location.search).get('practice') === '1';
+  if (practiceLogin) {
+    $('lesson').value = 'TESTDESK';
+    $('login').querySelector('.entry-tip').textContent =
+      '강사 1인용 테스트예요. 유료 AI를 사용하면 요금이 발생해요. 120분 뒤 같은 개인 코드로 다시 입장할 수 있어요.';
+  }
+  function setWeek(value) {
+    week = value;
+    $('weekLabel').textContent = value + '주차';
+    $('testWeek').value = String(value);
+  }
+  const originalSuggestions = Array.from(
+    $('suggestions').querySelectorAll('span'),
+    (item) => item.textContent,
+  );
+  function welcome() {
+    const name = title.value || '새 작품',
+      existing = !!code.value.trim();
+    const suggestions = existing ? savedIdeas(name, code.value) : originalSuggestions;
+    const last = versions.find((row) => row.title === name && row.code === code.value);
+    $('feed').querySelector('.intro h2').textContent = existing
+      ? '지난 작품을 이어서 만들어 볼까?'
+      : '오늘은 뭘 만들어 볼까?';
+    $('hello').textContent = existing
+      ? (last ? last.week + '주차에 저장한 ' : '') +
+        '「' +
+        name +
+        '」을 열었어. 오늘은 어떤 부분을 바꿔 볼까?'
+      : '누가 쓰면 좋을지, 뭘 할 수 있으면 좋을지 한 문장으로 말해 줘.';
+    $('prompt').placeholder = existing ? '다음엔 어떤 걸 바꿔 볼까?' : '나는 ___할 때 쓸 ___을 만들고 싶어';
+    for (const [i, b] of [...$('suggestions').children].entries())
+      b.querySelector('span').textContent = suggestions[i];
+  }
+  function emptyState(waiting = false) {
+    const empty = !code.value.trim();
+    $('emptyProject').hidden = !empty;
+    frame.hidden = empty;
+    $('emptyHeading').textContent = waiting ? '첫 아이디어를 살펴보고 있어' : '네 작품이 여기에 나타날 거야';
+    $('emptyHint').textContent = waiting
+      ? '완성되면 어떤 것부터 확인해 볼까?'
+      : sessionAI
+        ? '채팅창에 첫 아이디어를 적어 봐.'
+        : '편집기에 HTML을 입력해 봐. 결과가 바로 보여.';
+    $('tryOptions').hidden = !waiting;
+    for (const b of $('tryOptions').children) {
+      b.setAttribute('aria-pressed', 'false');
+      b.onclick = () => {
+        for (const item of $('tryOptions').children) item.setAttribute('aria-pressed', item === b);
+        $('emptyHint').textContent = '좋아! 먼저 ' + b.textContent + '부터 확인해 보자.';
+      };
+    }
+  }
+  function showWeek(chosen) {
+    selected = versions.find((v) => v.week === chosen);
+    $('historyRestore').disabled = !selected;
+    for (const b of $('historyList').children)
+      b.setAttribute('aria-pressed', b.dataset.week === String(chosen));
+    $('pastView').replaceChildren();
+    if (!selected) {
+      $('weekTitle').textContent = chosen + '주차';
+      $('pastView').append(el('p', '아직 저장한 작품이 없어요.'));
+      return;
+    }
+    const date = new Date(selected.updated).toLocaleDateString('ko-KR', {
+      month: 'long',
+      day: 'numeric',
+      timeZone: 'Asia/Seoul',
+    });
+    $('weekTitle').textContent = chosen + '주차 · ' + selected.title + ' · ' + date;
+    const prior = el('iframe', '');
+    prior.title = '주차별 작품 미리보기';
+    prior.setAttribute('sandbox', '');
+    preview(prior, selected.code);
+    $('pastView').append(prior);
+  }
+  function historyVisibility(open) {
+    $('historyPanel').hidden = !open;
+    workspace.inert = open;
+    $('editor').querySelector('.projectbar').inert = open;
+    if (open) $('historyClose').focus();
+    else {
+      $('pastView').replaceChildren();
+      $('historyOpen').focus();
+    }
+  }
+  $('historyOpen').onclick = () => {
+    $('historyList').replaceChildren();
+    for (let n = 1; n <= 8; n++) {
+      const recorded = versions.some((v) => v.week === n);
+      const b = el('button', n + '주차');
+      b.append(el('span', recorded ? '저장됨' : n === week ? '이번 주' : '미저장'));
+      b.dataset.week = n;
+      b.onclick = () => showWeek(n);
+      $('historyList').append(b);
+    }
+    historyVisibility(true);
+    const latest = versions.reduce((v, x) => (!v || v.updated < x.updated ? x : v), null);
+    showWeek(latest?.week ?? week);
+  };
+  $('historyClose').onclick = () => historyVisibility(false);
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !$('historyPanel').hidden) historyVisibility(false);
+  });
+  $('historyRestore').onclick = () => {
+    if (
+      !selected ||
+      !confirm(selected.week + '주차 작품을 편집기에 불러올까요? 지금 저장하지 않은 내용은 바뀌어요.')
+    )
+      return;
+    historyVisibility(false);
+    title.value = selected.title;
+    update(selected.code);
+    if (sessionAI) showCode(false);
+    welcome();
+    notice('작품을 불러왔어요. 저장을 누르면 ' + week + '주차에 반영돼요.');
+  };
+  weekOptions($('testWeek'));
+  $('testWeek').onchange = async () => {
+    if (!practice) return;
+    const pick = Number($('testWeek').value);
+    $('testWeek').disabled = true;
+    try {
+      await api('test-week', { week: pick });
+      setWeek(pick);
+      notice('저장하면 ' + pick + '주차에 기록돼요.');
+    } catch (e) {
+      setWeek(week);
+      notice(e.message);
+    } finally {
+      $('testWeek').disabled = false;
+    }
+  };
   const project = () => ({ title: title.value, code: code.value });
   let rendered = '';
   const run = () => {
@@ -146,6 +316,7 @@ details p{margin:16px 0 0 37px;color:#ffedba}
     preview(next, rendered);
     frame.replaceWith(next);
     frame = next;
+    emptyState();
   };
   const workspace = $('editor').querySelector('.workspace'),
     stage = frame.parentElement,
@@ -260,9 +431,10 @@ details p{margin:16px 0 0 37px;color:#ffedba}
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   };
   $('login').hidden = false;
+  if (practiceLogin) $('key').focus();
   if (new URLSearchParams(location.search).has('closed')) {
     notice('수업이 종료됐어요. 다음 수업에서 다시 만나요!');
-    history.replaceState(null, '', location.pathname);
+    history.replaceState(null, '', location.pathname + (practiceLogin ? '?practice=1' : ''));
   }
   for (const id of ['lesson', 'key']) {
     $(id).onkeydown = (e) => {
@@ -283,7 +455,13 @@ details p{margin:16px 0 0 37px;color:#ffedba}
     lesson = entry;
     $('lesson').value = '';
     $('editor').hidden = false;
-    $('until').textContent = time(s.ends) + ' 수업 종료';
+    sessionAI = s.ai;
+    practice = s.practice === true;
+    versions = s.history || [];
+    setWeek(s.week || 1);
+    $('practiceBadge').hidden = !practice;
+    $('submit').hidden = practice;
+    $('until').textContent = time(s.ends) + (practice ? ' 테스트 종료' : ' 수업 종료');
     const left = s.ends - Date.now();
     if (left > 300000) setTimeout(() => notice('수업이 5분 후에 끝나요. 지금 저장하세요.'), left - 300000);
     if (left > 0) setTimeout(lock, left);
@@ -326,7 +504,8 @@ details p{margin:16px 0 0 37px;color:#ffedba}
     }
     run();
     $('undo').disabled = true;
-    $('save').disabled = $('submit').disabled = false;
+    $('save').disabled = false;
+    $('submit').disabled = practice;
     $('ai').hidden = !s.ai;
     if (!s.ai) {
       $('canvas').before(source);
@@ -338,14 +517,17 @@ details p{margin:16px 0 0 37px;color:#ffedba}
         liveTimer = setTimeout(run, 250);
       });
     }
-    if (s.draft) {
-      $('hello').textContent = '저장한 작품을 불러왔어. 오늘은 어떤 부분을 바꿔 볼까?';
-      for (const [i, text] of [
-        '작품의 색을 바꿔 줘',
-        '글자를 더 읽기 쉽게 해 줘',
-        '지금 코드를 설명해 줘',
-      ].entries()) {
-        $('suggestions').children[i].querySelector('span').textContent = text;
+    if (sessionAI) {
+      $('memory').checked = s.memory !== false;
+      showMemoryHint();
+      welcome();
+      const turns = s.turns || [];
+      $('pastChat').hidden = !turns.length;
+      $('pastChat').querySelector('summary').textContent = '지난 대화 · ' + turns.length + '쌍';
+      for (const item of turns) {
+        $('pastTurns').append(el('strong', item.week + '주차'));
+        say(item.prompt, 'mine', $('pastTurns'));
+        say(item.reply, '', $('pastTurns'));
       }
     }
     $('state').textContent = s.pending ? '검토 대기' : s.visible ? '전시 중' : s.draft ? '저장됨' : '';
@@ -358,9 +540,16 @@ details p{margin:16px 0 0 37px;color:#ffedba}
   };
   for (const cmd of ['save', 'submit'])
     on($(cmd), async () => {
+      if (!code.value.trim()) throw Error('먼저 작품을 만들어 주세요.');
+      if (!title.value.trim() || title.value === '새 작품') title.value = headingOf(code.value) || '새 작품';
       const data = project();
       if (cmd === 'submit' && !confirm('작품에 개인정보가 없나요? 지금 버전을 선생님께 제출할까요?')) return;
-      await api(cmd, data);
+      const result = await api(cmd, data);
+      const recorded = result.week || week;
+      versions = versions.filter((v) => v.week !== recorded);
+      versions.push({ ...data, week: recorded, updated: result.updated || Date.now() });
+      if (!practice) setWeek(recorded);
+
       saved = JSON.stringify(data);
       const status = cmd === 'save' ? '개인 저장 완료' : '제출 완료 · 검토 대기';
       $('state').textContent = dirty() ? '저장 전' : status;
@@ -372,7 +561,7 @@ details p{margin:16px 0 0 37px;color:#ffedba}
   function bottom() {
     feed.scrollTop = feed.scrollHeight;
   }
-  function say(text, kind = '') {
+  function say(text, kind = '', destination = messages) {
     const turn = el('div', '');
     turn.className = 'turn ' + kind;
     if (kind !== 'mine') {
@@ -384,14 +573,50 @@ details p{margin:16px 0 0 37px;color:#ffedba}
     const body = el('p', text);
     body.className = 'bubble';
     turn.append(body);
-    messages.append(turn);
-    bottom();
+    destination.append(turn);
+    if (destination === messages) bottom();
     return turn;
   }
-  $('clearChat').onclick = () => {
-    if (messages.childElementCount && confirm('현재 화면의 대화만 지울까요? 작품은 그대로 남아요.'))
-      messages.replaceChildren();
+  const memoryHint = $('memoryHint').textContent;
+  function showMemoryHint() {
+    $('memoryHint').textContent = $('memory').checked
+      ? memoryHint
+      : '이번 요청과 코드만 OpenAI에 전송해요. 새 대화는 저장하지 않아요.';
+  }
+  $('memory').onchange = async () => {
+    const choice = $('memory').checked;
+    $('ask').disabled = $('memory').disabled = $('clearChat').disabled = true;
+    try {
+      await api('preference', { enabled: choice });
+      notice(
+        choice
+          ? '대화를 기억할게요.'
+          : '새 대화는 기억하지 않아요. 지난 대화는 지우기 버튼으로 삭제할 수 있어요.',
+      );
+    } catch (e) {
+      $('memory').checked = false;
+      notice('설정을 저장하지 못했어요. 다음 입장 시 다시 확인해 주세요.');
+    } finally {
+      showMemoryHint();
+      $('ask').disabled = $('memory').disabled = $('clearChat').disabled = false;
+    }
   };
+  on($('clearChat'), async () => {
+    if (!confirm('내 자리의 모든 대화와 AI 기억을 지울까요? 작품과 제작 기록은 그대로 남아요.')) return;
+    $('ask').disabled = $('memory').disabled = true;
+    try {
+      await api('forget');
+      messages.replaceChildren();
+      $('pastTurns').replaceChildren();
+      $('pastChat').hidden = true;
+      $('pastChat').open = false;
+      welcome();
+      feed.scrollTop = 0;
+      notice('대화와 AI 기억을 지웠어요.');
+    } finally {
+      $('ask').disabled = $('memory').disabled = false;
+    }
+  });
   for (const b of $('suggestions').children)
     b.onclick = () => {
       prompt.value = b.querySelector('span').textContent;
@@ -415,11 +640,18 @@ details p{margin:16px 0 0 37px;color:#ffedba}
       throw Error('작품이 길어요. 코드를 줄인 뒤 다시 요청해 주세요.');
     prompt.value = '';
     $('clearChat').disabled = true;
+    $('pastChat').open = false;
+    $('memory').disabled = true;
+    if (!original.trim()) {
+      showCode(false);
+      emptyState(true);
+    }
     const sent = say(request, 'mine');
     const pending = say('작품을 살펴보고 있어요', 'waiting');
     try {
       const result = await api('ai', {
         chat: true,
+        memory: $('memory').checked,
         prompt: request,
         code: original.trim() ? original : '<main></main>',
       });
@@ -433,6 +665,7 @@ details p{margin:16px 0 0 37px;color:#ffedba}
         say('지금 편집 중인 작품을 그대로 두었어요.');
         return;
       }
+      if (!title.value.trim() || title.value === '새 작품') title.value = headingOf(result.code) || '새 작품';
       update(result.code);
       showCode(false);
       const turn = say(result.reply || '수정한 작품을 미리보기에서 확인해 봐.');
@@ -450,6 +683,8 @@ details p{margin:16px 0 0 37px;color:#ffedba}
       bottom();
     } finally {
       $('clearChat').disabled = false;
+      $('memory').disabled = false;
+      if (!code.value.trim()) emptyState();
     }
   });
 }
@@ -511,7 +746,7 @@ async function desk(before) {
       });
     }
     action(item, '자리 삭제', async () => {
-      if (confirm('이 자리의 초안과 공개본을 모두 삭제할까요? 되돌릴 수 없어요.')) {
+      if (confirm('이 자리의 대화, 주차별 기록, 초안과 공개본을 모두 삭제할까요? 되돌릴 수 없어요.')) {
         await api('remove', { id });
         await desk();
       }
@@ -525,6 +760,7 @@ async function init() {
   if (!teacher && !view) return start();
   $('editor').hidden = true;
   if (teacher) {
+    weekOptions($('lessonWeek'));
     $('useAI').onchange = () => {
       $('requirements').hidden = !$('useAI').checked;
       $('verified').checked = false;
@@ -550,7 +786,11 @@ async function init() {
       )
         return;
       $('codes').replaceChildren();
-      const result = await api('start', { ai, verified: $('verified').checked });
+      const result = await api('start', {
+        week: Number($('lessonWeek').value),
+        ai,
+        verified: $('verified').checked,
+      });
       currentCode = result.lesson;
       currentEnds = result.ends;
       session = result;

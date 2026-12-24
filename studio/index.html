@@ -10,8 +10,8 @@
     />
     <title>코딩 스튜디오 | SW미래영재컴퓨터학원</title>
     <link rel="stylesheet" href="../gallery/style.css" />
-    <link rel="stylesheet" href="studio.css?v=chat1" />
-    <link rel="stylesheet" href="workspace.css?v=chat1" />
+    <link rel="stylesheet" href="studio.css?v=personal1" />
+    <link rel="stylesheet" href="workspace.css?v=personal1" />
   </head>
   <body>
     <nav>
@@ -89,6 +89,10 @@
               <path d="m16 4 4 4 M4 20l5-1L21 7a2 2 0 0 0 0-3l-1-1a2 2 0 0 0-3 0L5 15z" /></svg
           ></label>
           <span id="state" role="status"></span>
+          <label id="practiceBadge" hidden
+            >강사 테스트 · 유료 AI
+            <select id="testWeek" aria-label="테스트 주차"></select
+          ></label>
           <div class="actions">
             <span class="endTime"
               ><svg
@@ -103,7 +107,9 @@
                 <path d="M22 12a10 10 0 1 0-20 0a10 10 0 1 0 20 0M12 6v6l4 2" /></svg
               ><span id="until"></span
             ></span>
-            <button id="save" disabled>
+            <button id="historyOpen" aria-controls="historyPanel">
+              <span id="weekLabel">1주차</span> 제작 기록</button
+            ><button id="save" disabled>
               <svg
                 aria-hidden="true"
                 viewBox="0 0 24 24"
@@ -162,13 +168,18 @@
                   <path d="M10 3Q11 12 19 12Q11 13 10 21Q9 13 1 12Q9 11 10 3ZM19 2v6m-3-3h6" /></svg
               ></span>
               <h2>AI 채팅</h2>
-              <button id="clearChat" title="이 화면에서 대화 지우기">대화 지우기</button>
+              <label class="memoryLabel"><input type="checkbox" id="memory" checked /> 대화 기억</label>
+              <button id="clearChat" title="내 자리의 대화와 AI 기억 지우기">대화 지우기</button>
             </div>
             <div id="feed">
+              <details id="pastChat" hidden>
+                <summary>지난 대화</summary>
+                <div id="pastTurns"></div>
+              </details>
               <div class="intro">
                 <div class="buddy" aria-hidden="true"><span></span></div>
-                <h2>어떤 작품을 만들어 볼까?</h2>
-                <p id="hello">만들고 싶은 걸 말해 줘. 작품을 고치거나 코드가 어떻게 작동하는지 알려 줄게.</p>
+                <h2>오늘은 뭘 만들어 볼까?</h2>
+                <p id="hello">누가 쓰면 좋을지, 뭘 할 수 있으면 좋을지 한 문장으로 말해 줘.</p>
                 <div id="suggestions">
                   <button>
                     <svg
@@ -183,7 +194,7 @@
                       <path
                         d="M12 2a10 10 0 0 0 0 20c6 0-2-7 4-7 9 0 6-13-4-13M7 12h.5M9 7h.5M14 6h.5M18 10h.5"
                       /></svg
-                    ><span>배경을 보라색 밤하늘로 바꿔 줘</span
+                    ><span>내가 좋아하는 걸 소개하고 싶어</span
                     ><svg
                       aria-hidden="true"
                       viewBox="0 0 24 24"
@@ -207,7 +218,7 @@
                       stroke-linejoin="round"
                     >
                       <path d="M4 12h16M12 4v16" /></svg
-                    ><span>달에 관한 퀴즈를 추가해 줘</span
+                    ><span>매일 쓸 수 있는 도구를 만들래</span
                     ><svg
                       aria-hidden="true"
                       viewBox="0 0 24 24"
@@ -231,7 +242,7 @@
                       stroke-linejoin="round"
                     >
                       <path d="M9 21h6M9 17C9 14 5 13 5 9A7 7 0 0 1 19 9C19 13 15 14 15 17Z" /></svg
-                    ><span>정답을 펼치는 원리를 알려 줘</span
+                    ><span>아직 모르겠어. 같이 찾아보자</span
                     ><svg
                       aria-hidden="true"
                       viewBox="0 0 24 24"
@@ -255,7 +266,7 @@
                   id="prompt"
                   maxlength="280"
                   aria-label="AI에게 메시지 보내기"
-                  placeholder="만들고 싶은 걸 입력해 봐"
+                  placeholder="나는 ___할 때 쓸 ___을 만들고 싶어"
                 ></textarea>
                 <div>
                   <span class="shortcut">Shift + Enter로 줄바꿈</span
@@ -275,8 +286,10 @@
                 </div>
               </div>
               <p>
-                요청과 현재 코드가 OpenAI에 전송돼요. 이름·학교·연락처는 넣지 말고 이상한 답은 선생님께 알려
-                주세요.
+                <span id="memoryHint"
+                  >최근 대화 40쌍이 내 자리에 저장되고, 최근 3쌍은 요청·코드와 함께 OpenAI에 전송돼요.</span
+                >
+                이름·학교·연락처는 빼고, 이상한 답은 선생님께 알려 주세요.
               </p>
             </div>
           </section>
@@ -392,6 +405,71 @@
               </button>
             </div>
             <div class="stage">
+              <div id="emptyProject" hidden>
+                <div class="blankSheet">
+                  <svg viewBox="0 0 280 170" aria-hidden="true">
+                    <defs>
+                      <linearGradient id="g" x1="0" y1="0" x2=".4" y2="1">
+                        <stop stop-color="#779aff" />
+                        <stop offset="1" stop-color="#315bee" />
+                      </linearGradient>
+                    </defs>
+                    <ellipse cx="136" cy="144" rx="96" ry="12" fill="#e3eafa" />
+                    <g transform="rotate(-10 138 87)">
+                      <rect x="65" y="26" width="146" height="109" rx="15" fill="#b6c8ff" />
+                    </g>
+                    <g transform="rotate(5 136 84)">
+                      <rect
+                        x="65"
+                        y="29"
+                        width="152"
+                        height="109"
+                        rx="15"
+                        fill="white"
+                        stroke="#2951c9"
+                        stroke-width="3"
+                      />
+                      <path d="M65 53V44Q65 29 80 29H202Q217 29 217 44V53Z" fill="#4267ef" />
+                      <g fill="white">
+                        <circle cx="79" cy="41" r="3" />
+                        <circle cx="89" cy="41" r="3" />
+                        <circle cx="99" cy="41" r="3" />
+                      </g>
+                      <path
+                        d="M124 81 108 94 124 107M157 81l16 13-16 13M146 74l-11 40"
+                        stroke="url(#g)"
+                        stroke-width="8"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        fill="none"
+                      />
+                    </g>
+                    <g transform="rotate(34 212 100)">
+                      <rect x="201" y="51" width="22" height="79" rx="5" fill="#ffb22e" />
+                      <path d="M201 130h22l-11 24z" fill="#fbd497" />
+                      <path d="m208 145 4 9 4-9z" fill="#223365" />
+                      <path d="M201 71h22" stroke="#fff" stroke-width="5" />
+                      <rect x="201" y="49" rx="5" width="22" height="16" fill="#ff786b" />
+                    </g>
+                    <path
+                      d="M35 48Q37 65 54 67Q37 69 35 86Q33 69 16 67Q33 65 35 48M228 8Q230 21 243 23Q230 25 228 38Q226 25 213 23Q226 21 228 8"
+                      fill="#ffb523"
+                    />
+                    <path
+                      d="M44 109v17m-9-8h18m198-19v12m-6-6h12"
+                      stroke="#4777fa"
+                      stroke-width="5"
+                      stroke-linecap="round"
+                    />
+                    <circle cx="164" cy="10" r="4" fill="#6fcebc" />
+                  </svg>
+                  <h2 id="emptyHeading">네 작품이 여기에 나타날 거야</h2>
+                  <p id="emptyHint">채팅창에 첫 아이디어를 적어 봐.</p>
+                  <div id="tryOptions" hidden>
+                    <button>눌렀을 때의 반응</button><button>글자와 색깔</button>
+                  </div>
+                </div>
+              </div>
               <iframe title="작품 미리보기" sandbox=""></iframe>
             </div>
             <div class="source" hidden>
@@ -422,6 +500,22 @@
             </div>
           </section>
         </div>
+        <section id="historyPanel" hidden aria-label="나의 주차별 제작 기록">
+          <div class="historyCard">
+            <header>
+              <h2>제작 기록</h2>
+              <button id="historyClose">닫기</button>
+            </header>
+            <p id="historyHint">주차별로 마지막에 저장하거나 제출한 작품이 남아요.</p>
+            <div id="historyList"></div>
+            <strong id="weekTitle"></strong>
+            <div id="pastView"></div>
+            <footer>
+              <span>불러온 작품은 다시 저장할 때만 반영돼요.</span
+              ><button id="historyRestore" class="primary">편집기에 불러오기</button>
+            </footer>
+          </div>
+        </section>
       </section>
       <section id="viewer" hidden>
         <small>SW MIRAE　 /　 STUDENT</small>
@@ -437,6 +531,12 @@
             <strong id="liveState" role="status">확인 중</strong>
           </div>
           <p>수업은 120분 후에 닫혀요. 새 코드를 발급하면 이전 수업이 바로 종료돼요.</p>
+          <label class="lessonWeekLabel"
+            >이번 수업 주차
+            <select id="lessonWeek">
+              <option value="0">자동 · 개인별 첫 저장부터 7일씩</option>
+            </select></label
+          >
           <div id="current" hidden>
             <span>학생에게 알려 줄 수업 코드</span><strong id="classCode"></strong
             ><button id="conceal">가리기</button>
@@ -444,7 +544,10 @@
           <div id="controlsAI" hidden>
             <label><input type="checkbox" id="useAI" /> 이번 수업에 유료 AI 사용</label>
             <div id="requirements" hidden>
-              <p>횟수와 금액 상한 없이 요청량에 따라 과금됩니다. 학생의 요청과 코드가 OpenAI에 전송됩니다.</p>
+              <p>
+                횟수와 금액 상한 없이 요청량에 따라 과금됩니다. 학생의 요청과 코드가 OpenAI에 전송됩니다. 대화
+                기억을 켜면 최근 대화 40쌍이 개인 자리에 저장되고 요청할 때마다 최근 3쌍이 함께 전송됩니다.
+              </p>
               <label
                 ><input id="verified" type="checkbox" /> 보호자 동의, 연령별 개인정보 보호 요건과 수업 중
                 지도·신고 절차를 확인했습니다.</label
@@ -479,6 +582,6 @@
       </section>
       <div id="notice" role="status" hidden></div>
     </main>
-    <script src="studio.js?v=chat1"></script>
+    <script src="studio.js?v=personal1"></script>
   </body>
 </html>

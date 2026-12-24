@@ -1,0 +1,322 @@
+// node --test _studio/personal-test.mjs
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { randomBytes, createHash } from 'node:crypto';
+import { DatabaseSync } from 'node:sqlite';
+import { readFileSync } from 'node:fs';
+import worker from './worker.mjs';
+
+const token = () => randomBytes(16).toString('hex');
+const digest = (value) => createHash('sha256').update(value).digest('hex');
+const draft = (title) => ({ title, code: '<h1>' + title + '</h1>' });
+const now = Date.now;
+async function fixture(t) {
+  const db = new DatabaseSync(':memory:');
+  t.after(() => db.close());
+  db.exec('PRAGMA foreign_keys=ON');
+  db.exec(readFileSync(new URL('./schema.sql', import.meta.url), 'utf8'));
+  const env = {
+    STUDENT_AI: 'enabled',
+    OPENAI_API_KEY: 'mock',
+    DB: {
+      prepare(sql) {
+        const stmt = db.prepare(sql);
+        function bind(...args) {
+          return {
+            bind,
+            first: () => stmt.get(...args) ?? null,
+            run: () => (/^SELECT/.test(sql) ? { results: stmt.all(...args) } : { meta: stmt.run(...args) }),
+            all: () => ({ results: stmt.all(...args) }),
+          };
+        }
+        return bind();
+      },
+      batch(stmts) {
+        db.exec('BEGIN');
+        try {
+          const result = stmts.map((stmt) => stmt.run());
+          db.exec('COMMIT');
+          return result;
+        } catch (e) {
+          db.exec('ROLLBACK');
+          throw e;
+        }
+      },
+    },
+  };
+  const admin = token();
+  db.prepare('INSERT INTO teachers VALUES(?,?)').run(digest(admin), now() + 60000);
+  let lesson;
+  async function call(path, key, data = {}, status = 200) {
+    const body = JSON.stringify({ lesson, ...data });
+    const response = await worker.fetch(
+      new Request(
+        'https://test/api/' + path,
+        key
+          ? {
+              method: 'POST',
+              body,
+              headers: {
+                'Content-Type': 'application/json',
+                'Content-Length': String(Buffer.byteLength(body)),
+                Authorization: 'Bearer ' + key,
+              },
+            }
+          : {},
+      ),
+      env,
+    );
+    assert.equal(response.status, status, path.startsWith('view/') ? 'view' : path);
+    return response.json();
+  }
+  const start = async (week) => {
+    const info = await call('start', admin, { week, ai: true, verified: true });
+    lesson = info.lesson;
+    return info;
+  };
+  const { seats } = await call('open', admin);
+  const inputs = [];
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    const body = JSON.parse(options.body);
+    if (url.endsWith('moderations'))
+      return Response.json({ results: [{ flagged: body.input.includes('blocked-output') }] });
+    const input = JSON.parse(body.input);
+    inputs.push(input);
+    const reply = input.prompt === 'filter' ? 'blocked-output' : 'reply ' + input.prompt;
+    const code = input.prompt === 'edit' ? '<p>edited</p>' : null;
+    return Response.json({
+      status: 'completed',
+      output: [{ content: [{ type: 'output_text', text: JSON.stringify({ reply, code }) }] }],
+    });
+  });
+  const ask = (key, prompt, data = {}, status = 200) =>
+    call('ai', key, { chat: true, memory: true, prompt, code: '<main></main>', ...data }, status);
+  return { admin, db, seats, inputs, start, call, ask, env };
+}
+
+test('six seats retain only their own latest save per week across eight classes', async (t) => {
+  const { admin, seats, start, call, ask } = await fixture(t);
+  assert.equal(seats.length, 6);
+  for (let week = 1; week <= 8; week++) {
+    await start(week);
+    await Promise.all(
+      seats.map(async ({ code }, i) => {
+        const entry = await call('load', code);
+        assert.equal(entry.week, week);
+        assert.equal(entry.history.length, week - 1);
+        if (week === 1) {
+          assert.equal(entry.draft, null);
+          await ask(code, 'record-' + i);
+        } else {
+          assert.deepEqual(entry.draft, draft('task-' + i + '-' + (week - 1)));
+        }
+        await call('save', code, draft('first'));
+        const saved = await call('save', code, {
+          ...draft('task-' + i + '-' + week),
+          week: week === 1 ? 8 : 1,
+        });
+        assert.equal(saved.week, week);
+        assert(Number.isSafeInteger(saved.updated));
+      }),
+    );
+  }
+  for (const [i, { code }] of seats.entries()) {
+    const entry = await call('load', code);
+    assert.deepEqual(
+      entry.turns.map((x) => x.prompt),
+      ['record-' + i],
+    );
+    assert.deepEqual(
+      entry.history.map(({ week, title, code }) => ({ week, title, code })),
+      Array.from({ length: 8 }, (_, n) => ({ week: n + 1, ...draft('task-' + i + '-' + (n + 1)) })),
+    );
+  }
+  const { code, id } = seats[0];
+  const project = draft('published');
+  await call('submit', code, project);
+  const own = await call('load', code);
+  assert.equal(own.history.length, 8);
+  assert.equal(own.history.at(-1).title, project.title);
+  const desk = await call('desk', admin);
+  assert(!JSON.stringify(desk).includes('record-'));
+  assert(!JSON.stringify(desk).includes('task-'));
+  const row = desk.rows.find((r) => r.id === id);
+  await call('publish', admin, { id, version: row.version, consent: true });
+  assert.deepEqual(await call('view/' + id), project);
+  const items = (await call('gallery')).items;
+  assert.equal(items.length, 1);
+  assert.deepEqual(Object.keys(items[0]).sort(), ['id', 'title']);
+});
+
+test('private chat restores 40 approved pairs, replays only last three and forgets just one seat', async (t) => {
+  const { seats, start, inputs, call, ask } = await fixture(t);
+  const [a, b] = seats.map((s) => s.code);
+  const first = await start(1);
+  const pairs = [];
+  for (let i = 0; i < 42; i++) {
+    const prompt = i === 0 ? 'edit' : 'turn-' + i;
+    await ask(a, prompt, { recent: ['untrusted'], history: ['untrusted'] });
+    const input = inputs.at(-1);
+    assert.deepEqual(input.recent ?? [], pairs.slice(-3));
+    assert(!JSON.stringify(input).includes('untrusted'));
+    pairs.push({ week: 1, prompt, reply: 'reply ' + prompt });
+  }
+  await start(2);
+  const restored = await call('load', a);
+  assert.deepEqual(restored.turns, pairs.slice(-40));
+  await ask(b, 'separate');
+  assert.deepEqual(inputs.at(-1).recent ?? [], []);
+  await ask(a, 'return');
+  assert.deepEqual(inputs.at(-1).recent, pairs.slice(-3));
+  await call('forget', a, { lesson: first.lesson }, 401);
+  await call('forget', a, { lesson: undefined }, 401);
+  const previous = await call('load', a);
+  assert.equal(previous.turns.at(-1).week, 2);
+  await ask(a, 'legacy', { memory: undefined });
+  assert.deepEqual(inputs.at(-1).recent ?? [], []);
+  const before = inputs.length;
+  await ask(a, '가상초등학교', {}, 400);
+  assert.equal(inputs.length, before);
+  await ask(a, 'filter', {}, 400);
+  assert.deepEqual((await call('load', a)).turns, previous.turns);
+  await call('save', a, draft('saved'));
+  await call('forget', a);
+  const clean = await call('load', a);
+  assert.deepEqual(clean.turns, []);
+  assert.deepEqual(clean.draft, draft('saved'));
+  assert.equal(clean.history.length, 1);
+  assert.equal((await call('load', b)).turns[0].prompt, 'separate');
+  await ask(a, 'after');
+  assert.deepEqual(inputs.at(-1).recent ?? [], []);
+});
+
+test('practice credential, timer and week are independent of the current student class', async (t) => {
+  const { admin, seats, db, start, call, ask } = await fixture(t);
+  const student = seats[0].code;
+  const practice = token(),
+    id = token(),
+    own = { lesson: 'TESTDESK' };
+  db.prepare('INSERT INTO seats(id,hash,expires,updated) VALUES(?,?,?,?)').run(
+    id,
+    digest(practice),
+    now() + 86400000,
+    now(),
+  );
+  db.prepare('INSERT INTO practice(seat,week,ends) VALUES(?,1,0)').run(id);
+  await call('load', student, own, 401);
+  await call('load', token(), own, 401);
+  const entry = await call('load', practice, own);
+  assert.equal(entry.practice, true);
+  assert.equal(entry.week, 1);
+  assert(entry.ends > now());
+  await call('save', practice, { ...own, ...draft('private') });
+  await ask(practice, 'demo', own);
+  const active = await start(3);
+  await call('load', practice, {}, 401);
+  await call('test-week', student, { week: 7 }, 403);
+  await call('test-week', practice, { ...own, week: 7 });
+  await call('submit', practice, { ...own, ...draft('private') }, 403);
+  await call('forget', student, own, 401);
+  const normal = await call('load', student);
+  assert.equal(normal.week, 3);
+  assert.equal(normal.draft, null);
+  assert.deepEqual(normal.turns, []);
+  await call('stop', admin, { ends: active.ends });
+  const activePractice = await call('load', practice, own);
+  assert.equal(activePractice.week, 7);
+  assert.equal(activePractice.draft.title, 'private');
+  assert.equal(activePractice.turns.length, 1);
+  db.prepare('UPDATE practice SET ends=0 WHERE seat=?').run(id);
+  await call('save', practice, { ...own, ...draft('expired') }, 401);
+  const resumed = await call('load', practice, own);
+  assert(resumed.ends > now());
+  assert.equal(resumed.draft.title, 'private');
+});
+test('automatic weeks use first saved date in Korea and expired history gets purged', async (t) => {
+  const { admin, db, seats, start, call, ask } = await fixture(t);
+  const [a, b] = seats;
+  await start(0);
+  await call('save', a.code, draft('test'));
+  await call('save', b.code, draft('keep'));
+  await ask(a.code, 'test');
+  await ask(b.code, 'keep');
+  db.prepare('UPDATE projects SET first_saved=first_saved-? WHERE seat=?').run(86400000 * 7, a.id);
+  assert.equal((await call('load', a.code)).week, 2);
+  assert.equal((await call('load', b.code)).week, 1);
+  db.prepare('UPDATE seats SET expires=0 WHERE id=?').run(a.id);
+  await worker.scheduled(
+    {},
+    {
+      DB: {
+        prepare(sql) {
+          return { bind: (n) => () => db.prepare(sql).run(n) };
+        },
+        batch: (stmts) => stmts.map((q) => q()),
+      },
+    },
+  );
+  for (const table of ['projects', 'turns']) {
+    assert.deepEqual(
+      db
+        .prepare('SELECT seat FROM ' + table)
+        .all()
+        .map((x) => x.seat),
+      [b.id],
+    );
+  }
+  await call('remove', admin, { id: b.id });
+  for (const table of ['projects', 'turns'])
+    assert.equal(db.prepare('SELECT count(*) AS n FROM ' + table).get().n, 0);
+});
+test('memory preference follows the individual seat on re-entry', async (t) => {
+  const { seats, call, start, ask, inputs } = await fixture(t);
+  const [a, b] = seats.map((s) => s.code);
+  await start(1);
+  await ask(a, 'first');
+  await call('preference', a, { enabled: false });
+  await start(2);
+  assert.equal((await call('load', a)).memory, false);
+  assert.equal((await call('load', b)).memory, true);
+  await ask(a, 'second');
+  assert.equal(inputs.at(-1).recent, undefined);
+  assert.equal((await call('load', a)).turns.length, 1);
+  await call('preference', a, { enabled: true });
+  await ask(a, 'third');
+  assert.equal(inputs.at(-1).recent[0].prompt, 'first');
+  assert.equal((await call('load', a)).turns.length, 2);
+});
+
+test('reject a phone number in a prompt or project before any AI request', async (t) => {
+  const { seats, start, ask, call } = await fixture(t);
+  await start(1);
+  const key = seats[0].code;
+  const international = '+82 (0)10-' + '0'.repeat(4) + '-' + '0'.repeat(4);
+  await ask(key, international, {}, 400);
+  await ask(key, 'edit', { code: '<main>' + international.replace('(0)', '') + '</main>' }, 400);
+  await call('save', key, draft(international), 400);
+  assert.equal(globalThis.fetch.mock.callCount(), 0);
+  assert.deepEqual((await call('load', key)).turns, []);
+});
+
+test('closing a lesson immediately before the transaction must not signal deletion or opt-out', async (t) => {
+  const { db, seats, start, ask, call, env } = await fixture(t);
+  const key = seats[0].code;
+  await start(1);
+  await ask(key, 'keep');
+  const batch = env.DB.batch;
+  for (const path of ['forget', 'preference']) {
+    env.DB.batch = (stmts) => {
+      db.exec('DELETE FROM lesson');
+      return batch(stmts);
+    };
+    await call(path, key, { enabled: false }, 401);
+    env.DB.batch = batch;
+    await start(2);
+    const restored = await call('load', key);
+    assert.equal(restored.memory, true);
+    assert.equal(restored.turns.length, 1);
+  }
+  await call('forget', key);
+  await call('forget', key);
+  assert.deepEqual((await call('load', key)).turns, []);
+});
