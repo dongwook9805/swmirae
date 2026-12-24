@@ -308,19 +308,12 @@ main:has(#editor:not([hidden])) {
   font-weight: 800;
   color: #324568;
 }
-.speaker .buddy {
-  width: 26px;
-  height: 25px;
-  border-radius: 9px;
-  transform: none;
-  box-shadow: none;
-}
-.speaker .buddy:after {
-  display: none;
-}
-.speaker .buddy span {
-  transform: scale(0.57);
-  margin-left: -6px;
+/* The academy's monitor logo, cropped from images/logo.png. */
+.speaker .mark {
+  flex: none;
+  width: 32px;
+  height: 28px;
+  background: url('../images/mark.png') center / contain no-repeat;
 }
 .bubble {
   white-space: pre-wrap;
