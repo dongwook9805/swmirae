@@ -84,7 +84,7 @@ async function fixture(t) {
     const input = JSON.parse(body.input);
     inputs.push(input);
     engines.push([body.model, body.reasoning.effort, body.max_output_tokens]);
-    const reply = input.prompt === 'filter' ? 'blocked-output' : 'reply ' + input.prompt;
+    const reply = input.prompt === 'filter' ? 'blocked-output' : 'reply ' + input.prompt.slice(0, 99);
     const code = input.prompt === 'edit' ? '<p>edited</p>' : null;
     const suggestion = {};
     if (body.text?.format?.name === 'studio_coach') {
@@ -424,36 +424,34 @@ test('coach uses the same safety checks for follow-ups and supports ending a con
   assert.equal((await call('load', key)).turns[0].reply, 'reply finish');
 });
 
-test('the teacher sets the class model and effort, and a student request cannot change them', async (t) => {
-  const { admin, db, seats, engines, start, call, ask } = await fixture(t);
-  const key = seats[0].code;
-  const paid = { ai: true, verified: true };
+test('every class and the private test seat use one fixed model with room and time for a whole game', async (t) => {
+  const { use, browser, engines, call, admin, start, seats, ask, db } = await deviceFixture(t);
+  const fixed = ['gpt-6.2-sol', 'medium', 32000];
   const expensive = { model: 'astra', effort: 'xhigh' };
+  // Screens cached from before still send a choice. It is ignored rather than refused.
+  const info = await call('start', admin, { ai: true, verified: true, ...expensive });
+  assert.deepEqual(Object.keys(info).sort(), ['ai', 'ends', 'lesson', 'week']);
+  assert.deepEqual(Object.keys((await call('desk', admin)).session).sort(), ['ai', 'ends', 'week']);
   await start(1);
-  await ask(key, 'default', expensive);
-  assert.deepEqual(engines.at(-1), ['gpt-6.2-sol', 'low', 2200]);
-  const info = await call('start', admin, { ...paid, model: 'terra', effort: 'high' });
-  assert.deepEqual([info.model, info.effort], ['terra', 'high']);
-  const own = { lesson: info.lesson };
-  await ask(key, 'chosen', { ...own, ...expensive });
-  assert.deepEqual(engines.at(-1), ['gpt-6.1-terra', 'high', 16000]);
-  const { session } = await call('desk', admin);
-  assert.deepEqual([session.model, session.effort], ['terra', 'high']);
-  for (const wrong of [
-    { model: 'gpt-6.3-astra' },
-    { effort: 'max' },
-    { model: 'constructor' },
-    { model: '' },
-  ])
-    await call('start', admin, { ...paid, ...wrong }, 400);
-  await call('status', key, own);
-  // A lesson opened before this table existed keeps the previous behavior.
-  db.exec('DELETE FROM lesson_ai');
-  await ask(key, 'older', own);
-  assert.deepEqual(engines.at(-1), ['gpt-6.2-sol', 'low', 2200]);
-  assert.equal((await call('desk', admin)).session.model, 'sol');
+  await ask(seats[0].code, 'student', expensive);
+  assert.deepEqual(engines.at(-1), fixed);
+  const key = await (await browser()).login();
+  await use('load', key);
+  const timeout = t.mock.method(AbortSignal, 'timeout');
+  await use('ai', key, { prompt: 'try', code: '<main></main>', ...expensive });
+  assert.deepEqual(engines.at(-1), fixed);
+  // Input check, generation, output check.
+  assert.deepEqual(
+    timeout.mock.calls.map((c) => c.arguments[0]),
+    [45000, 240000, 45000],
+  );
+  assert.equal(db.prepare('SELECT count(*) AS n FROM generations').get().n, 0);
+});
+
+test('a new lesson clears locks left by students, never the one held by the private test seat', async (t) => {
+  const { db, seats, start, ask } = await fixture(t);
+  const key = seats[0].code;
   await start(2);
-  // A page closed mid-answer can leave a lock behind. Only a student lock ends with its lesson.
   const practice = token();
   db.prepare('INSERT INTO seats(id,hash,expires,updated) VALUES(?,?,?,0)').run(
     practice,
@@ -473,36 +471,113 @@ test('the teacher sets the class model and effort, and a student request cannot 
       .map((r) => r.seat),
     [practice],
   );
-  assert.equal(db.prepare('SELECT count(*) AS n FROM lesson_ai').get().n, 1);
 });
 
-test('the private test seat picks a model per request with room and time to match the effort', async (t) => {
-  const { use, browser, engines, db } = await deviceFixture(t);
-  const key = await (await browser()).login();
-  const ask = (data, status) => use('ai', key, { prompt: 'try', code: '<main></main>', ...data }, status);
-  const timeout = t.mock.method(AbortSignal, 'timeout');
-  await use('load', key);
-  await ask({});
-  assert.deepEqual(engines.at(-1), ['gpt-6.2-sol', 'low', 2200]);
-  for (const [model, effort, engine, ms] of [
-    ['astra', 'medium', ['gpt-6.3-astra', 'medium', 8000], 90000],
-    ['terra', 'high', ['gpt-6.1-terra', 'high', 16000], 180000],
-    ['luna', 'xhigh', ['gpt-6-luna', 'xhigh', 25000], 240000],
-  ]) {
-    timeout.mock.resetCalls();
-    await ask({ model, effort });
-    assert.deepEqual(engines.at(-1), engine);
-    // Input check, generation, output check.
-    assert.deepEqual(
-      timeout.mock.calls.map((c) => c.arguments[0]),
-      [45000, ms, 45000],
+test('works may use scripts and grow to a whole game, within the size the database and AI accept', async (t) => {
+  const { call, start, seats, ask, inputs } = await fixture(t);
+  const { code: key } = seats[0];
+  await start(1);
+  const game =
+    '<canvas id="c"></canvas><button onclick="go()">시작</button><svg xmlns="http://www.w3.org/2000/svg"></svg><script>const hero = { 이름: \'토끼\' }; // 왼쪽으로 10칸\nconst step = 0.0166666667; function go() {}</script>';
+  const padded = (size) => game + '<!--' + 'x'.repeat(size - Buffer.byteLength(game) - 7) + '-->';
+  const work = await call('load', key);
+  const saved = await call('save', key, { ...manualSave(work, 'game'), code: padded(60000) });
+  assert(saved.published);
+  assert.equal((await call('view/' + work.workId)).code, padded(60000));
+  await call('save', key, { title: 'big', code: padded(60001) }, 400);
+  await ask(key, 'play', { code: padded(40000) });
+  assert.equal(inputs.at(-1).code, padded(40000));
+  await ask(key, 'play', { code: padded(40001) }, 400);
+  await ask(key, '가'.repeat(1000));
+  await ask(key, '가'.repeat(1001), {}, 400);
+});
+
+test('privacy checks stay fast on the longest work, whatever it is made of', async (t) => {
+  const { call, start, seats } = await fixture(t);
+  await start(1);
+  const work = await call('load', seats[0].code);
+  let revision = null;
+  for (const [i, unit] of [
+    'x',
+    '가',
+    '0',
+    '\n',
+    ' ',
+    '@',
+    '<',
+    'a.',
+    '전 ',
+    '구 ',
+    '이름',
+    '"@a.',
+  ].entries()) {
+    const code = '<p>' + unit.repeat(Math.floor(59900 / Buffer.byteLength(unit))) + '</p>';
+    const began = performance.now();
+    const status = unit === '"@a.' ? undefined : 200;
+    const saved = await call(
+      'save',
+      seats[0].code,
+      { workId: work.workId, revision, title: 't' + i, code },
+      status,
     );
+    revision = saved.revision ?? revision;
+    assert(performance.now() - began < 400, 'slow on ' + JSON.stringify(unit));
   }
-  const count = engines.length;
-  await ask({ model: 'unknown' }, 400);
-  await ask({ effort: 'none' }, 400);
-  assert.equal(engines.length, count);
-  assert.equal(db.prepare('SELECT count(*) AS n FROM generations').get().n, 0);
+});
+
+test('everyday answers are not mistaken for personal information, and personal information still is', async (t) => {
+  const { start, seats, ask, inputs } = await fixture(t);
+  const { code: key } = seats[0];
+  await start(1);
+  for (const prompt of [
+    '고양이예요',
+    '나는 공룡이야',
+    '장난감이에요',
+    '우리 집 강아지',
+    '나는 초등학교 5학년이야',
+    '주인공 이름: 토끼',
+    '왼쪽으로 10칸 움직여 줘',
+    '점수는 10 100 1000 이렇게 올라가',
+  ])
+    await ask(key, prompt);
+  const sent = inputs.length;
+  for (const prompt of [
+    '저는 김가상입니다',
+    '나는 박가상이야',
+    '가상초등학교 다녀',
+    '우리 집 주소는',
+    '가상구 예시로 123',
+    '0 1 0 1 2 3 4 5 6 7 8',
+    '5학년 3반',
+  ])
+    await ask(key, prompt, {}, 400);
+  for (const code of ['<p>010-1234-5678</p>', '<p>me@example.com</p>', '<p>이름: 김가상</p>'])
+    await ask(key, 'look', { code }, 400);
+  assert.equal(inputs.length, sent);
+});
+
+test('a playful fight is allowed while every other moderation category stops the request', async (t) => {
+  const { start, seats, ask, inputs } = await fixture(t);
+  const { code: key } = seats[0];
+  await start(1);
+  const reply = globalThis.fetch;
+  let categories;
+  t.mock.method(globalThis, 'fetch', async (url, options) =>
+    url.endsWith('moderations')
+      ? Response.json({ results: [{ flagged: true, categories }] })
+      : reply(url, options),
+  );
+  categories = { violence: true, 'violence/graphic': false, sexual: false };
+  await ask(key, 'space battle');
+  assert.equal(inputs.length, 1);
+  for (categories of [
+    { violence: true, 'violence/graphic': true },
+    { violence: false, sexual: true },
+    { violence: false },
+    undefined,
+  ])
+    await ask(key, 'space battle', {}, 400);
+  assert.equal(inputs.length, 1);
 });
 
 test('a slow answer is reported as such, and the seat stays reserved for as long as it may take', async (t) => {
@@ -515,7 +590,7 @@ test('a slow answer is reported as such, and the seat stays reserved for as long
     reserved = db.prepare('SELECT until_ms FROM generations').get().until_ms - now();
     throw new DOMException('timed out', 'TimeoutError');
   });
-  const request = { prompt: 'try', code: '<main></main>', model: 'astra', effort: 'xhigh' };
+  const request = { prompt: 'try', code: '<main></main>' };
   assert.match((await use('ai', key, request, 504)).error, /늦어져서/);
   // Input check, generation and output check can each use their full time.
   assert(reserved > 45000 + 240000 + 45000);
@@ -1263,8 +1338,9 @@ test('manual publication rejects risky content and personal information for stud
       { title: '가상초등학교' },
       { code: '<p>우리 집 주소</p>' },
       { code: '<a href="https://example.invalid/">링크</a>' },
-      { code: '<script>void 0</script>' },
-      { code: '<button onclick="void 0">버튼</button>' },
+      { code: '<script src="//cdn.example.invalid/a.js"></script>' },
+      { code: '<img src="data:image/png;base64,AAAA">' },
+      { code: '<p>가상</p><b>초등</b><b>학교</b>' },
       { code: '<style>body { background: url(https://example.invalid/image) }</style>' },
     ])
       await call('save', key, { ...submit, ...invalid }, 400);

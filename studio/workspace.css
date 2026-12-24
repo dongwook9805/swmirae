@@ -454,6 +454,49 @@ main:has(#editor:not([hidden])) {
   max-width: 390px;
   box-shadow: 0 0 0 1px #d2dbef;
 }
+.stage:has(.playBar:not([hidden])) {
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+.playBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #fff4e3;
+  color: #6b3a00;
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.playBar[hidden] {
+  display: none;
+}
+.playBar span {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+.playBar button {
+  border: 1px solid #e6c79a;
+  border-radius: 9px;
+  padding: 7px 12px;
+  background: white;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+#editor #halt {
+  border: 1px solid #e3c1bd;
+  border-radius: 9px;
+  padding: 6px 11px;
+  background: #fff6f5;
+  color: #a4281c;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
 .source {
   min-height: 0;
   display: flex;
@@ -640,9 +683,6 @@ main:has(#editor:not([hidden])) {
     align-items: center;
     border-radius: 13px;
   }
-  .composer:has(.aiPick:not([hidden])) {
-    display: block;
-  }
   .composerWrap p {
     font-size: 11px;
     padding: 5px 1px 0;
@@ -738,8 +778,7 @@ main:has(#editor:not([hidden])) {
   flex-wrap: wrap;
 }
 #lessonWeek,
-#testWeek,
-.aiPick select {
+#testWeek {
   border: 1px solid #cbd4e2;
   border-radius: 8px;
   padding: 8px;
@@ -754,26 +793,6 @@ main:has(#editor:not([hidden])) {
 }
 #testWeek {
   padding: 5px;
-}
-.aiPick {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  font-weight: 700;
-}
-#requirements .aiPick {
-  margin-bottom: 10px;
-}
-.composer .aiPick {
-  flex-wrap: nowrap;
-  gap: 5px;
-  min-width: 0;
-}
-.composer .aiPick select {
-  padding: 5px;
-  font-size: 12px;
-  font-weight: 600;
 }
 .memoryLabel {
   margin-left: auto;

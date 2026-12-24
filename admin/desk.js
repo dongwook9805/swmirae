@@ -220,12 +220,7 @@ async function desk(before, reviewSeat, pages = []) {
   $('controlsAI').hidden = !ready;
   $('aiUnavailable').hidden = ready;
   $('liveState').textContent = active
-    ? (active.ai
-        ? 'AI 수업 · ' + aiName(active.model ?? 'sol') + ' ' + (active.effort ?? 'low')
-        : '직접 코딩') +
-      ' · ' +
-      time(active.ends) +
-      ' 종료'
+    ? (active.ai ? 'AI 수업' : '직접 코딩') + ' · ' + time(active.ends) + ' 종료'
     : '입장 닫힘';
   $('overviewLesson').textContent = active
     ? $('liveState').textContent
@@ -349,12 +344,7 @@ async function desk(before, reviewSeat, pages = []) {
       if (work.pending) {
         const pending = JSON.parse(work.pending);
         review.append(el('h2', pending.title), el('pre', pending.code));
-        const frame = el('iframe', '');
-        frame.setAttribute('sandbox', '');
-        frame.loading = 'lazy';
-        frame.title = '제출본 ' + number;
-        review.append(frame);
-        preview(frame, pending.code);
+        review.append(player('제출본 ' + number, pending.code, { lazy: true }));
         const agree = el('label', '작품과 개인정보를 검토했고 학생·보호자에게 공개 동의를 받았습니다. ');
         const check = el('input', '');
         check.type = 'checkbox';
@@ -385,13 +375,6 @@ async function desk(before, reviewSeat, pages = []) {
 }
 function initDesk() {
   weekOptions($('lessonWeek'));
-  const pick = aiPicker();
-  pick.box.prepend('모델');
-  pick.effort.before('effort');
-  $('requirements').prepend(
-    pick.box,
-    el('p', 'effort가 높을수록 오래 생각하고 요금이 늘어요. xhigh는 답 하나에 몇 분 걸릴 수 있어요.'),
-  );
   $('useAI').onchange = () => {
     $('requirements').hidden = !$('useAI').checked;
     $('verified').checked = false;
@@ -406,13 +389,7 @@ function initDesk() {
     if (
       !confirm(
         (session ? '이전 수업이 종료되고 미저장 내용은 사라져요. ' : '') +
-          (ai
-            ? '사용량에 따라 비용이 발생하는 AI 수업(' +
-              aiName(pick.model.value) +
-              ' ' +
-              pick.effort.value +
-              ')'
-            : '직접 코딩 수업') +
+          (ai ? '사용량에 따라 비용이 발생하는 AI 수업' : '직접 코딩 수업') +
           '을 120분간 열까요?',
       )
     )
@@ -427,8 +404,6 @@ function initDesk() {
       week: Number($('lessonWeek').value),
       ai,
       verified: $('verified').checked,
-      model: pick.model.value,
-      effort: pick.effort.value,
     });
     currentCode = result.lesson;
     currentEnds = result.ends;

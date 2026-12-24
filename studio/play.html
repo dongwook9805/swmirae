@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <meta name="referrer" content="no-referrer" />
+    <!-- A work may run any script in here, but nothing in it can reach another address. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src data: blob:; base-uri 'none'; form-action 'none'"
+    />
+    <title>작품 실행</title>
+  </head>
+  <body>
+    <script>
+      'use strict';
+      (() => {
+        // Without the sandbox this page would share the homepage's origin, so refuse to run anything.
+        // The studio embeds it with allow-scripts and without allow-same-origin, which makes the origin opaque.
+        if (self.origin !== 'null' || parent === self) {
+          document.body.textContent = '작품은 코딩 스튜디오에서 열 수 있어요.';
+          return;
+        }
+        const host = parent;
+        const tell = (studio, data) => host.postMessage({ ...data, studio }, '*');
+        // Browser storage is closed to an opaque origin. Keep the same methods working in memory.
+        function storage(entries, changed) {
+          const data = new Map(entries);
+          const update = (fn) => {
+            fn();
+            changed?.([...data]);
+          };
+          const methods = {
+            getItem: (k) => data.get(String(k)) ?? null,
+            setItem: (k, v) => update(() => data.set(String(k), String(v))),
+            removeItem: (k) => update(() => data.delete(String(k))),
+            clear: () => update(() => data.clear()),
+            key: (i) => [...data.keys()][i] ?? null,
+          };
+          return new Proxy(
+            {},
+            {
+              get: (_, k) => (k === 'length' ? data.size : (methods[k] ?? data.get(k))),
+              set: (_, k, v) => (methods.setItem(k, v), true),
+              has: (_, k) => k in methods || data.has(k),
+              deleteProperty: (_, k) => (methods.removeItem(k), true),
+              ownKeys: () => [...data.keys()],
+              getOwnPropertyDescriptor: (_, k) =>
+                data.has(k)
+                  ? { value: data.get(k), enumerable: true, configurable: true, writable: true }
+                  : undefined,
+            },
+          );
+        }
+        // Dialogs would freeze the page around the work, so show the message inside it.
+        function toast(text) {
+          const note = document.createElement('div');
+          note.setAttribute('role', 'status');
+          note.style.cssText =
+            'all:initial;position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:2147483647;max-width:84%;padding:12px 18px;border-radius:14px;background:#17233c;color:#fff;font:600 16px/1.45 system-ui;box-shadow:0 8px 30px #0005;white-space:pre-wrap;cursor:pointer';
+          note.textContent = String(text ?? '').slice(0, 600);
+          note.onclick = () => note.remove();
+          (document.body || document.documentElement).append(note);
+          setTimeout(() => note.remove(), 3500);
+        }
+        function define(name, value) {
+          Object.defineProperty(window, name, { value, configurable: true, writable: true });
+        }
+        const frame =
+          '<!doctype html><meta charset="utf-8">' +
+          '<meta name="viewport" content="width=device-width,initial-scale=1">' +
+          '<style>body{margin:0;font:18px/1.5 system-ui;overflow-wrap:anywhere}summary{cursor:pointer}</style>';
+        addEventListener('message', function begin(e) {
+          if (e.source !== host || typeof e.data?.code !== 'string') return;
+          removeEventListener('message', begin);
+          define(
+            'localStorage',
+            storage(Array.isArray(e.data.store) ? e.data.store : [], (store) => tell('store', { store })),
+          );
+          define('sessionStorage', storage([]));
+          define('alert', toast);
+          define('confirm', (text) => (toast(text), true));
+          define('prompt', (text, value = null) => (toast(text), value));
+          // Opening the document drops its old listeners, so add these afterwards.
+          document.open();
+          addEventListener('error', (e) => e.message && tell('error', { text: e.message }));
+          addEventListener('unhandledrejection', (e) =>
+            tell('error', { text: String(e.reason?.message ?? e.reason) }),
+          );
+          addEventListener('securitypolicyviolation', () => tell('blocked'));
+          // Following an outside address would only replace the work with the browser's error page.
+          const outside = (e, address) => {
+            if (e.defaultPrevented || !address || /^(?:#|javascript:)/i.test(address)) return;
+            e.preventDefault();
+            tell('blocked');
+          };
+          addEventListener('click', (e) =>
+            outside(e, e.target.closest?.('a[href], area[href]')?.getAttribute('href')),
+          );
+          addEventListener('submit', (e) => outside(e, e.target.getAttribute('action')));
+          document.write(frame + e.data.code);
+          document.close();
+          setTimeout(() => tell('started'), 200);
+          setInterval(() => tell('alive'), 1000);
+        });
+        tell('ready');
+      })();
+    </script>
+  </body>
+</html>

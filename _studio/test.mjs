@@ -119,7 +119,13 @@ test('6 seats, draft isolation, review snapshots, cost gates and removal', async
     await call('start', admin, { ai: true }, 403);
     lesson = (await call('start', admin, { ai: true, verified: true })).lesson;
     assert.equal((await call('load', seats[1].code)).ai, true);
-    for (const prompt of ['내 이름은 예시야', '가상초등학교', '우리 집 주소', '예시로 123', '가상중학교']) {
+    for (const prompt of [
+      '내 이름은 예시야',
+      '가상초등학교',
+      '우리 집 주소',
+      '가상구 예시로 123',
+      '가상중학교',
+    ]) {
       await call('ai', seats[1].code, { ...d, prompt }, 400);
       await call('ai', seats[1].code, { prompt: '꾸며 줘', code: '<p>' + prompt + '</p>' }, 400);
     }
@@ -145,9 +151,9 @@ test('6 seats, draft isolation, review snapshots, cost gates and removal', async
       assert.equal(body.text.format.strict, true);
       assert.deepEqual(body.text.format.schema.properties.code.type, ['string', 'null']);
       assert.equal(body.store, false);
-      assert.equal(body.max_output_tokens, 2200);
+      assert.equal(body.max_output_tokens, 32000);
       assert.equal(body.model, 'gpt-6.2-sol');
-      assert.deepEqual(body.reasoning, { effort: 'low' });
+      assert.deepEqual(body.reasoning, { effort: 'medium' });
       assert.deepEqual(JSON.parse(body.input), { prompt: request.prompt, code: d.code });
       return Response.json({
         status: 'completed',
@@ -165,7 +171,7 @@ test('6 seats, draft isolation, review snapshots, cost gates and removal', async
       await call('ai', seats[1].code, chat, 502);
     for (output of [
       JSON.stringify({ ...edited, reply: '  ' }),
-      JSON.stringify({ ...edited, code: 'x'.repeat(10001) }),
+      JSON.stringify({ ...edited, code: 'x'.repeat(40001) }),
     ])
       await call('ai', seats[1].code, chat, 400);
     assert.equal(db.prepare('SELECT count(*) AS n FROM generations').get().n, 0);
