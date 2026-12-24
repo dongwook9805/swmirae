@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko" class="scroll-smooth">
+<html lang="ko">
 
 <head>
   <meta charset="UTF-8">
@@ -7,7 +7,7 @@
   <title>율하 코딩학원 SW미래영재컴퓨터학원 | 김해·장유 초중등 코딩·파이썬·AI</title>
   <meta name="description" content="김해 율하동 경보코아 코딩학원. 초등 엔트리·스크래치부터 파이썬, AI 앱 만들기까지 수준별 소수 그룹 수업. KAIST 출신 강사, 2027 겨울방학 특강 1월 11일 개강, 무료 상담. 상담 신청 후 온라인 게임 만들기를 체험할 수 있어요.">
   <link rel="canonical" href="https://www.swmirae.ai.kr/">
-  <meta name="theme-color" content="#070C18">
+  <meta name="theme-color" content="#F7F3EA">
   <meta name="naver-site-verification" content="9ae78bd66d848ff5fcc7ff760eb2fac3dd759fb8" />
 
   <!-- 링크 공유 미리보기 (당근·블로그) -->
@@ -67,812 +67,1171 @@
       {"@type": "Question", "name": "자격증 수업도 하나요?",
        "acceptedAnswer": {"@type": "Answer", "text": "ITQ, DIAT, GTQ, 컴퓨터활용능력 1급·2급과 COS 엔트리, COS Pro 파이썬·C, 인공지능 자격증 AICE를 준비할 수 있어요. 학교 정보 수행평가와 탐구보고서도 함께 준비해요."}},
       {"@type": "Question", "name": "수업료와 시간은 어떻게 되나요?",
-       "acceptedAnswer": {"@type": "Answer", "text": "학년·과정·주 몇 회인지에 따라 달라서 상담 때 안내드립니다. 운영 시간은 평일 오후 1시~8시입니다."}},
+       "acceptedAnswer": {"@type": "Answer", "text": "학년, 과정, 주 몇 회인지에 따라 달라서 상담 때 안내드려요. 운영 시간은 평일 오후 1시~8시입니다."}},
       {"@type": "Question", "name": "노트북이나 준비물이 필요한가요?",
        "acceptedAnswer": {"@type": "Answer", "text": "학원에 1인 1PC가 있어요. 동영상이나 프로젝트 작업을 할 때는 노트북을 가져와야 할 수 있어요."}}
     ]
   }
   </script>
 
-  <!-- Resources -->
-  <link rel="icon" type="image/png" href="/images/Gemini_Generated_Image_5q7wm5q7wm5q7wm5.png" />
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = { theme: { extend: {
-      colors: { brand: { blue: '#2563EB', sky: '#3B82F6', yellow: '#FFC93C', sun: '#F5A400', ink: '#0B1220', paper: '#FAFAF7' } },
-      fontFamily: { sans: ['Pretendard Variable', 'Pretendard', 'Noto Sans KR', 'sans-serif'], mono: ['JetBrains Mono', 'ui-monospace', 'monospace'] }
-    } } };
-  </script>
-  <script src="https://cdn.jsdelivr.net/npm/feather-icons@4.29.1/dist/feather.min.js"></script>
+  <link rel="icon" type="image/png" sizes="192x192" href="/images/icon-192.png">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 
   <style>
-    :root { --sab: env(safe-area-inset-bottom, 0px); }
-    html { scroll-padding-top: 76px; }
-    body { background:#FAFAF7; color:#0B1220; -webkit-font-smoothing: antialiased; word-break: keep-all; letter-spacing: -0.01em; }
-    .safe-bottom { padding-bottom: calc(12px + var(--sab)); }
-    .glass { background: rgba(250,250,247,.82); backdrop-filter: blur(14px); }
-    .hl { background: linear-gradient(transparent 58%, #FFC93C 58%, #FFC93C 92%, transparent 92%); padding: 0 .08em; }
-    .grid-bg { background-image: linear-gradient(rgba(11,18,32,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(11,18,32,.05) 1px, transparent 1px); background-size: 28px 28px; }
-    details > summary { list-style: none; cursor: pointer; } details > summary::-webkit-details-marker { display:none; }
-    details[open] .faq-icon { transform: rotate(45deg); }
-    .reveal { opacity: 0; transform: translateY(18px); transition: opacity .7s cubic-bezier(.2,.7,.2,1), transform .7s cubic-bezier(.2,.7,.2,1); }
-    .reveal.in { opacity: 1; transform: none; }
-    .marquee { display:flex; width:max-content; animation: marquee 28s linear infinite; }
-    @keyframes marquee { to { transform: translateX(-50%); } }
-    .caret::after { content:'▍'; color:#FFC93C; animation: blink 1s steps(1) infinite; }
-    @keyframes blink { 50% { opacity: 0; } }
-    .lift { transition: transform .25s ease, box-shadow .25s ease; } .lift:hover { transform: translateY(-4px); box-shadow: 0 18px 40px -18px rgba(11,18,32,.25); }
-    .hide-scroll::-webkit-scrollbar { display:none; } .hide-scroll { scrollbar-width:none; }
-    @media (prefers-reduced-motion: reduce) { .reveal { opacity:1; transform:none; transition:none; } .marquee { animation:none; } .caret::after { animation:none; } }
-    .pm-tabs { display:flex; gap:6px; overflow-x:auto; }
-    .pm-tabs button { flex:none; font-size:12px; font-weight:700; padding:6px 10px; border-radius:999px; color:rgba(255,255,255,.65); background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.08); }
-    .pm-tabs button.is-on { color:#0B1220; background:#FFC93C; border-color:#FFC93C; }
-    .pm-prompts { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px; min-height:80px; justify-content:flex-end; }
-    .pm-prompts li { display:flex; align-items:flex-start; gap:8px; font-size:13px; line-height:1.45; color:#EAF1FF; }
-    .pm-prompts li.pm-old { opacity:.5; }
-    .pm-you { flex:none; font-size:10px; font-weight:800; color:#0B1220; background:#7DB4FF; border-radius:6px; padding:1px 6px; margin-top:2px; }
-    .pm-text { flex:1; }
-    .pm-state { flex:none; font-size:10px; font-weight:800; color:#5EE6A8; margin-top:3px; }
-    .pm-state.pm-build { color:#FFC93C; }
-    .pm-caret::after { content:'▍'; color:#FFC93C; animation: blink 1s steps(1) infinite; }
-    .pm-steps span { width:22px; height:5px; border-radius:9px; background:rgba(255,255,255,.12); display:inline-block; }
-    .pm-steps span.on { background:#5EE6A8; }
-    @media (prefers-reduced-motion: reduce) { .pm-caret::after { animation:none; } }
-    /* ── 2026-12 디자인 개편 ── */
-    #scroll-bar { position:fixed; top:0; left:0; right:0; height:3px; z-index:60; transform:scaleX(0); transform-origin:left; background:linear-gradient(90deg,#3B82F6,#FFC93C); pointer-events:none; }
-    .site-header { transition: background-color .3s ease, border-color .3s ease; border-bottom:1px solid transparent; }
-    .site-header:not(.at-top), .site-header.menu-open { background: rgba(250,250,247,.86); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-bottom-color: rgba(11,18,32,.06); }
-    .hd-name { color:#0B1220; } .hd-sub { color:#64748b; } .hd-menu { color:#0B1220; }
-    .hd-nav a { color:#475569; transition: color .2s ease; } .hd-nav a:hover { color:#0B1220; }
-    .hd-cta { background:#0B1220; color:#fff; transition: background-color .2s ease, color .2s ease; } .hd-cta:hover { background:#000; }
-    .site-header.at-top:not(.menu-open) .hd-name { color:#fff; }
-    .site-header.at-top:not(.menu-open) .hd-name .text-brand-blue { color:#7DB4FF; }
-    .site-header.at-top:not(.menu-open) .hd-sub { color:rgba(255,255,255,.55); }
-    .site-header.at-top:not(.menu-open) .hd-menu { color:#fff; }
-    .site-header.at-top:not(.menu-open) .hd-nav a { color:rgba(255,255,255,.72); }
-    .site-header.at-top:not(.menu-open) .hd-nav a:hover { color:#fff; }
-    .site-header.at-top:not(.menu-open) .hd-cta { background:#FFC93C; color:#0B1220; }
-    .hero-dark { background:
-      radial-gradient(900px 560px at 88% -8%, rgba(59,130,246,.38), transparent 62%),
-      radial-gradient(760px 520px at -12% 34%, rgba(37,99,235,.24), transparent 62%),
-      radial-gradient(640px 420px at 58% 108%, rgba(255,201,60,.13), transparent 62%),
-      #070C18; }
-    .process-dark { background:
-      radial-gradient(820px 480px at 100% 0%, rgba(59,130,246,.26), transparent 62%),
-      radial-gradient(620px 420px at 0% 100%, rgba(255,201,60,.10), transparent 62%),
-      #070C18; }
-    .grid-dark { background-image: linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px); background-size: 44px 44px; -webkit-mask-image: radial-gradient(ellipse 90% 70% at 50% 0%, #000 35%, transparent 80%); mask-image: radial-gradient(ellipse 90% 70% at 50% 0%, #000 35%, transparent 80%); }
-    .hero-orb { position:absolute; border-radius:999px; filter: blur(70px); pointer-events:none; animation: orb 14s ease-in-out infinite alternate; }
-    .hero-orb-a { width:360px; height:360px; right:-80px; top:120px; background: rgba(59,130,246,.28); }
-    .hero-orb-b { width:300px; height:300px; left:-120px; bottom:40px; background: rgba(255,201,60,.10); animation-delay:-6s; }
-    @keyframes orb { to { transform: translate3d(-40px, 30px, 0) scale(1.12); } }
-    .hl-glow { color:#FFC93C; text-shadow: 0 0 42px rgba(255,201,60,.35); }
-    .chip-dark { font-size:12px; font-weight:600; color:rgba(255,255,255,.78); background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.12); border-radius:999px; padding:4px 10px; }
-    .demo-frame { background: linear-gradient(135deg, rgba(125,180,255,.7), rgba(255,255,255,.08) 40%, rgba(255,201,60,.55)); }
-    .stat-tile { background: rgba(11,19,38,.78); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
-    .eyebrow { display:inline-flex; align-items:center; gap:.55em; font-size:13px; font-weight:800; letter-spacing:.1em; }
-    .eyebrow::before { content:''; width:18px; height:2px; border-radius:2px; background: currentColor; }
-    .fact-tile { border-radius:18px; background:#FAFAF7; box-shadow: inset 0 0 0 1px rgba(11,18,32,.06); padding:14px 18px; }
-    .fact-tile dt { font-size:12px; font-weight:700; color:#64748b; } .fact-tile dd { margin-top:2px; font-weight:800; font-size:16px; letter-spacing:-.01em; }
-    .proj-card { position:relative; border-radius:26px; background:#FAFAF7; box-shadow: inset 0 0 0 1px rgba(11,18,32,.06); padding:24px; }
-    .proj-icon { width:44px; height:44px; border-radius:14px; display:flex; align-items:center; justify-content:center; }
-    .proj-grade { display:block; margin-top:18px; font-size:12px; font-weight:800; color:#2563EB; letter-spacing:.02em; }
-    .proj-card h4 { margin-top:4px; font-size:21px; font-weight:800; letter-spacing:-.02em; }
-    .proj-card p { margin-top:8px; font-size:15px; line-height:1.6; color:#475569; }
-    .flow-step { display:flex; gap:12px; align-items:flex-start; }
-    .flow-step > span { font-family:'JetBrains Mono', ui-monospace, monospace; font-weight:700; font-size:13px; color:#2563EB; background:rgba(37,99,235,.09); border-radius:8px; padding:3px 7px; margin-top:1px; }
-    .flow-step b { display:block; font-weight:800; } .flow-step p { margin-top:2px; font-size:14px; line-height:1.5; color:#475569; }
-    .step-card { border-radius:22px; background: rgba(255,255,255,.045); border:1px solid rgba(255,255,255,.09); padding:20px; transition: background-color .25s ease, border-color .25s ease, transform .25s ease; }
-    .step-card:hover { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.18); transform: translateY(-3px); }
-    .step-card-last { background: rgba(255,201,60,.12); border-color: rgba(255,201,60,.35); }
-    .step-top { display:flex; align-items:center; justify-content:space-between; gap:8px; }
-    .step-no { font-family:'JetBrains Mono', ui-monospace, monospace; font-weight:700; font-size:13px; color:rgba(255,255,255,.4); }
-    .step-ver { font-family:'JetBrains Mono', ui-monospace, monospace; font-weight:700; font-size:11px; color:#5EE6A8; background:rgba(94,230,168,.1); border:1px solid rgba(94,230,168,.25); border-radius:999px; padding:2px 8px; white-space:nowrap; }
-    .step-card h3 { margin-top:22px; font-size:19px; font-weight:800; letter-spacing:-.02em; }
-    .step-card p { margin-top:6px; font-size:14px; line-height:1.55; color:rgba(255,255,255,.62); }
-    .rule-row { display:flex; gap:12px; align-items:flex-start; border-radius:18px; background: rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.08); padding:16px 18px; color:rgba(255,255,255,.7); line-height:1.5; }
-    .rule-row b { color:#fff; font-weight:700; }
-    @media (prefers-reduced-motion: reduce) { .hero-orb { animation:none; } .step-card:hover { transform:none; } }
+    :root {
+      /* 색: 로고의 파랑·노랑·검정 + 종이색 */
+      --종이: #F7F3EA;
+      --흰: #FFFFFF;
+      --먹: #14161A;
+      --쥐색: #3C3F47;
+      --파랑: #2D62D3;
+      --돌: #6A6E77;
+      --하늘: #DDE7FB;
+      --노랑: #FFC21F;
+      --줄: #D6CFBE;
+
+      /* 글자 크기 8단계 */
+      --글자-첫제목: 88px;
+      --글자-제목: 64px;
+      --글자-큰수: 40px;
+      --글자-소제목: 30px;
+      --글자-머리: 22px;
+      --글자-이끔: 19px;
+      --글자-본문: 18px;
+      --글자-작게: 17px;
+
+      /* 정렬선: 왼쪽 여백과, 글·그림이 갈리는 세로선 */
+      --옆: max(32px, calc(50vw - 600px));
+      --가름: 52.78vw;
+      --왼칸: calc(var(--가름) - var(--옆));
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; scroll-padding-top: 88px; }
+    [hidden] { display: none !important; }
+    :focus-visible { outline: 3px solid var(--파랑); outline-offset: 3px; border-radius: 4px; }
+    .method :focus-visible, .blk :focus-visible { outline-color: var(--노랑); }
+    button, input, select, textarea { font: inherit; color: inherit; letter-spacing: inherit; }
+    button { cursor: pointer; }
+    body {
+      font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      background: var(--종이); color: var(--먹);
+      font-size: var(--글자-본문); line-height: 1.7; letter-spacing: -0.01em;
+      word-break: keep-all; -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    ul, ol { list-style: none; }
+    img, svg { display: block; }
+    h1, h2, h3 { font-weight: 800; text-wrap: balance; }
+    p { text-wrap: pretty; }
+    .nb { white-space: nowrap; }
+    .br-m { display: none; }
+
+    .f-ink { fill: var(--먹); } .f-white { fill: var(--흰); } .f-blue { fill: var(--파랑); }
+    .f-yellow { fill: var(--노랑); } .f-sky { fill: var(--하늘); } .f-gray { fill: var(--쥐색); }
+    .s-blue { stroke: var(--파랑); } .s-white { stroke: var(--흰); }
+
+    .h2 { font-size: var(--글자-제목); line-height: 1.16; letter-spacing: -0.045em; }
+    .h3 { font-size: var(--글자-큰수); line-height: 1.25; letter-spacing: -0.04em; }
+    .sub { color: var(--쥐색); }
+
+    /* ── 상담 버튼: 모양 한 가지 ── */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: space-between; gap: 14px; flex: none;
+      height: 64px; padding: 0 26px 0 30px; border: 0; border-radius: 12px;
+      background: var(--먹); color: var(--흰);
+      font-size: var(--글자-이끔); font-weight: 700; letter-spacing: -0.02em; line-height: 1; white-space: nowrap;
+    }
+    .btn svg { width: 22px; height: 22px; fill: none; stroke: var(--노랑); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+    .btn:hover { background: #000; }
+    .btn svg { transition: transform .2s ease; } .btn:hover svg { transform: translateX(3px); }
+    .btn-s { height: 48px; padding: 0 18px 0 22px; gap: 10px; font-size: var(--글자-작게); }
+    .btn-s svg { width: 18px; height: 18px; }
+
+    /* 전화번호와 운영 시간 */
+    .act-row { display: flex; align-items: center; gap: 28px; }
+    .tel { display: flex; flex-direction: column; gap: 4px; }
+    .tel-num { display: flex; align-items: center; gap: 8px; font-size: var(--글자-머리); font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; }
+    .tel-num svg { width: 20px; height: 20px; fill: none; stroke: var(--먹); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+    .tel-hours { font-size: var(--글자-작게); line-height: 1.3; color: var(--쥐색); }
+
+    /* 글 링크 */
+    .link { padding: 0; border: 0; background: none; display: inline-flex; align-items: center; gap: 8px; min-height: 48px; font-size: var(--글자-이끔); font-weight: 700; letter-spacing: -0.02em; line-height: 1.3; text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 2px; }
+    .link svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+    .link:hover, .nav a:hover { color: var(--파랑); }
+
+    /* ── 블록: 단위 --u 하나로 모서리(u/6)·요철 시작(u×20/48)·요철 폭(u×45/48)·깊이(u×10/48)·글자 왼쪽 여백(u×20/48)이 정해진다. 틈 0. ── */
+    .stack { display: flex; flex-direction: column; align-items: flex-start; padding-top: calc(var(--u) * 21 / 48); }
+    .blk {
+      --bg: var(--흰); --fg: var(--먹);
+      position: relative; min-height: var(--u); padding: 0 calc(var(--u) * 0.5) 0 calc(var(--u) * 20 / 48);
+      border-radius: calc(var(--u) / 6); background: var(--bg); color: var(--fg);
+      display: flex; align-items: center;
+    }
+    .blk-hat { border-top-left-radius: 0; }
+    .bump { position: absolute; left: calc(var(--u) * 20 / 48); top: 0; width: calc(var(--u) * 45 / 48); height: calc(var(--u) * 10 / 48); fill: var(--prev); overflow: visible; }
+    .dome { position: absolute; left: 0; bottom: 100%; width: calc(var(--u) * 2.5); height: calc(var(--u) * 21 / 48); fill: var(--bg); overflow: visible; }
+    .c-blue { --bg: var(--파랑); --fg: var(--흰); } .c-ink { --bg: var(--먹); --fg: var(--흰); }
+    .c-yellow { --bg: var(--노랑); } .c-sky { --bg: var(--하늘); } .c-white { --bg: var(--흰); }
+    .p-blue { --prev: var(--파랑); } .p-ink { --prev: var(--먹); } .p-yellow { --prev: var(--노랑); } .p-sky { --prev: var(--하늘); } .p-white { --prev: var(--흰); }
+
+    /* ── 상단 메뉴 ── */
+    .top { position: sticky; top: 0; z-index: 20; background: var(--종이); border-bottom: 1px solid transparent; transition: border-color .2s ease; }
+    .top.is-moved { border-bottom-color: var(--줄); }
+    .top-in { height: 87px; padding: 0 var(--옆); display: flex; align-items: center; justify-content: space-between; gap: 32px; }
+    .logo { display: flex; align-items: center; flex: none; }
+    .logo img { height: 58px; width: auto; }
+    .top-right { display: flex; align-items: center; gap: 36px; }
+    .nav { display: flex; align-items: center; gap: 24px; font-size: var(--글자-작게); font-weight: 600; letter-spacing: -0.02em; white-space: nowrap; }
+    .nav a { display: flex; align-items: center; min-height: 48px; }
+    .nav-lock { gap: 5px; } .nav-lock svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .menu-btn { display: none; width: 48px; height: 48px; align-items: center; justify-content: center; border: 0; background: none; color: var(--먹); }
+    .menu-btn .i-close, .menu-btn[aria-expanded="true"] .i-open { display: none; } .menu-btn[aria-expanded="true"] .i-close { display: block; }
+    .menu-btn svg { width: 26px; height: 26px; fill: none; stroke: var(--먹); stroke-width: 2; stroke-linecap: round; }
+
+    /* 펼친 메뉴(좁은 화면) */
+    .sheet { position: absolute; left: 0; right: 0; top: 100%; max-height: calc(100dvh - 100%); overflow-y: auto; overscroll-behavior: contain; padding: 0 var(--옆) 24px; background: var(--종이); border-bottom: 2px solid var(--먹); }
+    .sheet ul { border-top: 2px solid var(--먹); }
+    .sheet li a { display: flex; align-items: center; justify-content: space-between; min-height: 54px; border-bottom: 1px solid var(--줄); font-size: var(--글자-이끔); font-weight: 700; letter-spacing: -0.02em; }
+    .sheet svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+    /* ── 첫 화면 ── */
+    .hero { display: grid; grid-template-columns: var(--가름) minmax(0, 1fr); min-height: 760px; overflow: hidden; }
+    .hero-text { padding: 48px 48px 56px var(--옆); display: flex; flex-direction: column; justify-content: center; gap: 44px; }
+    .hero-copy { display: flex; flex-direction: column; gap: 28px; }
+    .hero h1 { font-size: var(--글자-첫제목); line-height: 1.1; letter-spacing: -0.045em; }
+    .lead { font-size: var(--글자-이끔); line-height: 1.75; color: var(--쥐색); }
+    .lead b { color: var(--먹); font-weight: 800; }
+    .hero-act { display: flex; flex-direction: column; align-items: flex-start; gap: 18px; }
+    .reg { display: inline-flex; align-items: center; font-size: var(--글자-작게); line-height: 1.5; color: var(--쥐색); text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1px; }
+    .field { position: relative; background: var(--파랑); display: flex; align-items: flex-end; justify-content: center; }
+    .art { position: relative; flex: none; }
+    .art svg { width: 100%; height: 100%; overflow: visible; }
+    .art .stage { position: absolute; display: block; background: #0F0D33; }
+    .art-d { width: min(147.06%, 1000px); aspect-ratio: 1000 / 760; }
+    .art-d .stage { left: 54.6%; top: 20%; width: 21.8%; height: 36.842%; border-radius: 6px; }
+    .art-m { display: none; aspect-ratio: 390 / 633; }
+    .art-m .stage { left: 7.692%; top: 6.635%; width: 84.615%; height: 25.118%; border-radius: 6px 6px 0 0; }
+
+    /* ── 겨울방학 특강 ── */
+    .w-top { position: relative; background: var(--노랑); padding: 112px 0 96px; }
+    .joint { position: absolute; top: 0; left: calc(var(--가름) + 40px); width: 90px; height: 20px; overflow: visible; }
+    .w-head { display: grid; grid-template-columns: var(--가름) minmax(0, 1fr); align-items: center; }
+    .w-copy { padding: 0 72px 0 var(--옆); display: flex; flex-direction: column; gap: 24px; }
+    .w-copy p { max-width: 520px; }
+    .facts { margin-right: var(--옆); border-top: 2px solid var(--먹); }
+    .facts div { display: grid; grid-template-columns: 88px minmax(0, 1fr); align-items: baseline; padding: 17px 0; border-bottom: 1px solid var(--먹); }
+    .facts dt { font-weight: 700; line-height: 1.3; }
+    .facts dd { font-size: var(--글자-소제목); font-weight: 800; line-height: 1.3; letter-spacing: -0.035em; }
+
+    .projects { background: var(--흰); padding: 88px var(--옆) 0; display: flex; flex-direction: column; gap: 28px; }
+    .p-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px 32px; flex-wrap: wrap; }
+    .p-head p { font-size: var(--글자-작게); color: var(--쥐색); }
+    .p-list { display: flex; flex-direction: column; border-bottom: 2px solid var(--먹); }
+    .p-row { display: grid; grid-template-columns: 168px calc(var(--왼칸) - 200px) minmax(0, 1fr); column-gap: 32px; align-items: center; padding: 16px 0; border-top: 2px solid var(--먹); }
+    .p-thumb { width: 168px; height: 96px; object-fit: cover; border-radius: 8px; }
+    .p-thumb-left { object-position: 0% 50%; }
+    .p-name { display: flex; flex-direction: column; gap: 2px; }
+    .p-who { font-size: var(--글자-작게); font-weight: 600; color: var(--쥐색); line-height: 1.4; }
+    .p-what { font-size: var(--글자-소제목); font-weight: 800; letter-spacing: -0.035em; line-height: 1.3; }
+    .p-desc { color: var(--쥐색); max-width: 500px; }
+
+    .steps { background: var(--흰); padding: 72px var(--옆) 112px; display: grid; grid-template-columns: var(--왼칸) minmax(0, 1fr); row-gap: 40px; align-items: center; }
+    .s-head { display: flex; flex-direction: column; gap: 14px; padding-right: 56px; }
+    .s-head p { color: var(--쥐색); max-width: 520px; }
+    .s-act { display: flex; flex-direction: column; align-items: flex-start; gap: 18px; }
+    .s-list { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; border-top: 2px solid var(--먹); border-bottom: 1px solid var(--줄); }
+    .s-item { display: flex; align-items: center; gap: 12px; min-height: 72px; font-size: var(--글자-머리); font-weight: 800; letter-spacing: -0.03em; line-height: 1.3; }
+    .s-num { color: var(--파랑); }
+
+    /* ── 작품 전시관 ── */
+    .gallery { padding: 128px var(--옆); display: flex; flex-direction: column; gap: 56px; }
+    .g-head { display: grid; grid-template-columns: var(--왼칸) minmax(0, 1fr); align-items: end; }
+    .g-info { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+    .g-info p { color: var(--쥐색); }
+    .g-wall { display: flex; flex-direction: column; gap: 36px; }
+    .g-row1 { display: grid; grid-template-columns: minmax(0, 2.0625fr) minmax(0, 1fr); gap: 32px 24px; }
+    .g-row2 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }
+    .g-row3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+    .g-fig { display: flex; flex-direction: column; gap: 10px; }
+    .g-fig img { width: 100%; height: auto; aspect-ratio: 7 / 4; object-fit: cover; border-radius: 8px; }
+    .g-big { grid-row: 1 / span 2; }
+    .g-play { display: block; flex: 1 1 auto; width: 100%; height: 0; min-height: 420px; border-radius: 8px; background: #0F0D33; cursor: ew-resize; touch-action: pan-y; }
+    a.g-fig:hover strong { text-decoration: underline; text-underline-offset: 4px; }
+    .g-cap { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 10px; line-height: 1.45; }
+    .g-cap strong { font-size: var(--글자-본문); font-weight: 700; letter-spacing: -0.02em; }
+    .g-cap span { font-size: var(--글자-작게); color: var(--쥐색); }
+
+    /* ── 수업 방식 8단계 ── */
+    .method { background: var(--파랑); color: var(--흰); padding: 128px 0 136px; display: grid; grid-template-columns: var(--가름) minmax(0, 1fr); align-items: start; }
+    .m-copy { padding: 0 72px 0 var(--옆); display: flex; flex-direction: column; align-items: flex-start; gap: 28px; }
+    .m-copy > p { max-width: 520px; }
+    .m-notes { align-self: stretch; display: flex; flex-direction: column; border-bottom: 1px solid var(--하늘); }
+    .m-note { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 16px; padding: 14px 0; border-top: 1px solid var(--하늘); }
+    .m-note dt { font-weight: 800; }
+    .m-stack { --u: 72px; padding-right: var(--옆); }
+    .m-stack .blk { gap: 14px; max-width: 100%; }
+    .m-head { white-space: nowrap; }
+    .m-head { display: flex; align-items: center; gap: 14px; }
+    .m-num { font-size: var(--글자-작게); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+    .m-title { font-size: var(--글자-머리); font-weight: 800; letter-spacing: -0.03em; line-height: 1.3; }
+    .m-desc { font-size: var(--글자-본문); line-height: 1.4; }
+
+    /* ── 교실 사진 ── */
+    .room { padding: 128px 0 0; display: grid; grid-template-columns: minmax(0, 1fr) min(966px, 67.08vw); align-items: end; }
+    .room-copy { padding: 0 48px 0 var(--옆); display: flex; flex-direction: column; gap: 12px; }
+    .room-copy p { font-size: var(--글자-작게); color: var(--쥐색); }
+    .room img { width: 100%; height: 400px; object-fit: cover; object-position: 50% 16%; border-radius: 12px 0 0 12px; }
+
+    /* ── 수업 과정 ── */
+    .courses { padding: 120px var(--옆) 128px; display: flex; flex-direction: column; gap: 56px; }
+    .c-head { display: grid; grid-template-columns: var(--왼칸) minmax(0, 1fr); align-items: end; }
+    .c-head p { color: var(--쥐색); }
+    .c-stack { --u: 96px; align-self: stretch; }
+    .c-blk { display: grid; grid-template-columns: 290px minmax(0, 1fr); column-gap: 40px; padding-top: 34px; padding-bottom: 34px; padding-right: 48px; }
+    .cw1 { width: 72%; } .cw2 { width: 86%; } .cw3 { width: 100%; }
+    .c-step { display: flex; flex-direction: column; gap: 6px; }
+    .c-tag { font-size: var(--글자-작게); font-weight: 700; line-height: 1.3; }
+    .c-title { font-size: var(--글자-소제목); font-weight: 800; letter-spacing: -0.035em; line-height: 1.25; }
+    .c-extra { display: flex; flex-direction: column; border-bottom: 2px solid var(--먹); }
+    .c-line { display: grid; grid-template-columns: var(--왼칸) minmax(0, 1fr); align-items: baseline; padding: 28px 0; border-top: 2px solid var(--먹); }
+    .c-line dt { font-size: var(--글자-머리); font-weight: 800; letter-spacing: -0.03em; line-height: 1.4; }
+    .certs { display: flex; flex-wrap: wrap; gap: 6px 28px; font-size: var(--글자-소제목); font-weight: 800; letter-spacing: -0.035em; line-height: 1.3; }
+    .c-open { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+    .c-open strong { font-size: var(--글자-머리); font-weight: 800; letter-spacing: -0.03em; line-height: 1.4; }
+    .c-open span { color: var(--쥐색); }
+
+    /* ── 선생님 ── */
+    .teachers { background: var(--흰); padding: 128px var(--옆); display: flex; flex-direction: column; gap: 64px; }
+    .t-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 2px solid var(--먹); }
+    .t-card { padding: 40px 56px 0 0; display: flex; flex-direction: column; gap: 28px; }
+    .t-card + .t-card { padding: 40px 0 0 56px; border-left: 2px solid var(--먹); }
+    .t-top { display: flex; flex-direction: column; gap: 4px; }
+    .t-role { font-size: var(--글자-작게); font-weight: 700; color: var(--쥐색); line-height: 1.4; }
+    .t-quote { font-size: var(--글자-소제목); font-weight: 700; letter-spacing: -0.035em; line-height: 1.4; }
+    .t-facts { display: flex; flex-direction: column; border-bottom: 1px solid var(--줄); }
+    .t-facts li { padding: 14px 0; border-top: 1px solid var(--줄); line-height: 1.5; }
+
+    /* ── 코딩 스튜디오 · 온라인 게임 만들기 체험 ── */
+    .online { background: var(--하늘); padding: 88px var(--옆); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .o-item { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding-right: 56px; }
+    .o-item + .o-item { padding: 0 0 0 56px; border-left: 2px solid var(--먹); }
+    .o-item h3 { font-size: var(--글자-소제목); letter-spacing: -0.035em; line-height: 1.3; }
+    .o-item p { color: var(--쥐색); }
+
+    /* ── 교습비 ── */
+    .tuition { padding: 128px var(--옆); display: flex; flex-direction: column; gap: 56px; }
+    .f-head { display: grid; grid-template-columns: var(--왼칸) minmax(0, 1fr); align-items: end; }
+    .f-info { display: flex; flex-direction: column; gap: 4px; }
+    .f-info div { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 16px; }
+    .f-info dt { color: var(--쥐색); }
+    .f-info dd { font-weight: 700; }
+    .f-table { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(6, auto); grid-auto-flow: column; column-gap: 80px; }
+    .f-th { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 2px solid var(--먹); font-size: var(--글자-작게); font-weight: 700; color: var(--쥐색); }
+    .f-tr { display: flex; justify-content: space-between; align-items: baseline; padding: 17px 0; border-bottom: 1px solid var(--줄); font-size: var(--글자-이끔); line-height: 1.4; }
+    .f-tr dd { font-weight: 600; font-variant-numeric: tabular-nums; }
+
+    /* ── 자주 묻는 질문 ── */
+    .faq { background: var(--흰); padding: 128px 0; display: grid; grid-template-columns: var(--가름) minmax(0, 1fr); align-items: start; }
+    .q-copy { padding: 0 72px 0 var(--옆); display: flex; flex-direction: column; gap: 36px; }
+    .q-more { display: flex; flex-direction: column; gap: 14px; }
+    .q-more p { color: var(--쥐색); }
+    .q-list { padding-right: var(--옆); display: flex; flex-direction: column; }
+    .q-item { border-top: 1px solid var(--줄); }
+    .q-item summary { list-style: none; cursor: pointer; } .q-item summary::-webkit-details-marker { display: none; }
+    .q-item[open] .q-plus { display: none; }
+    .q-item:first-child { border-top: 2px solid var(--먹); }
+    .q-item:last-child { border-bottom: 1px solid var(--줄); }
+    .q-q { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 84px; padding: 22px 0; font-size: var(--글자-머리); font-weight: 700; letter-spacing: -0.03em; line-height: 1.4; }
+    .q-q svg { width: 26px; height: 26px; fill: none; stroke: var(--먹); stroke-width: 2; stroke-linecap: round; flex: none; }
+    .q-a { padding: 0 56px 30px 0; color: var(--쥐색); }
+
+    /* ── 블로그 ── */
+    .blog { padding: 112px var(--옆); display: flex; flex-direction: column; gap: 36px; }
+    .b-head { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+    .b-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 56px; }
+    .b-item { border-top: 2px solid var(--먹); padding-top: 24px; display: flex; flex-direction: column; gap: 8px; }
+    .b-meta { font-size: var(--글자-작게); color: var(--쥐색); line-height: 1.4; }
+    .b-title { font-size: var(--글자-머리); font-weight: 700; letter-spacing: -0.03em; line-height: 1.45; }
+
+    /* ── 오시는 길 · 상담 ── */
+    .place { background: var(--노랑); padding: 128px 0; display: grid; grid-template-columns: var(--가름) minmax(0, 1fr); align-items: center; }
+    .pl-copy { padding: 0 72px 0 var(--옆); display: flex; flex-direction: column; gap: 40px; }
+    .pl-info { display: flex; flex-direction: column; border-top: 2px solid var(--먹); }
+    .pl-info div { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 16px; padding: 15px 0; border-bottom: 1px solid var(--먹); }
+    .pl-info dt { font-weight: 700; }
+    .pl-info a { text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1px; font-weight: 700; }
+    .pl-act { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+    #trial { scroll-margin-top: 48px; }
+    .pl-note { font-weight: 700; line-height: 1.4; }
+    .pl-links { display: flex; gap: 28px; }
+    .pl-photo { display: flex; flex-direction: column; gap: 10px; max-width: 966px; }
+    .pl-photo img { width: 100%; height: 520px; object-fit: cover; object-position: 78% 50%; border-radius: 12px 0 0 12px; }
+    .pl-photo span { font-size: var(--글자-작게); line-height: 1.4; }
+
+    /* ── 바닥글 ── */
+    .foot { padding: 56px var(--옆) 64px; display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; flex-wrap: wrap; }
+    .foot-id { display: flex; flex-direction: column; gap: 14px; }
+    .foot-id img { height: 58px; width: auto; align-self: flex-start; }
+    .foot p { font-size: var(--글자-작게); line-height: 1.6; color: var(--쥐색); }
+    .foot-end { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+    .foot-end a { font-size: var(--글자-작게); line-height: 1.6; text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1px; }
+
+
+    /* ── 상담 신청 창 ── */
+    body.is-locked { overflow: hidden; }
+    .modal { position: fixed; inset: 0; width: min(560px, calc(100vw - 32px)); max-width: none; max-height: min(860px, calc(100dvh - 48px)); margin: auto; padding: 0; border: 2px solid var(--먹); border-radius: 20px; background: var(--흰); color: var(--먹); overflow: hidden; }
+    .modal[open] { display: flex; flex-direction: column; }
+    .modal::backdrop { background: rgba(20, 22, 26, 0.6); }
+    .m-top { flex: none; display: flex; align-items: center; justify-content: space-between; height: 72px; padding: 0 12px 0 28px; border-bottom: 2px solid var(--먹); }
+    .m-top h2 { font-size: var(--글자-머리); letter-spacing: -0.03em; line-height: 1; }
+    .close { width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; border: 0; background: none; }
+    .close svg { width: 24px; height: 24px; fill: none; stroke: var(--먹); stroke-width: 2; stroke-linecap: round; }
+    .m-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+    .form { padding: 28px; display: flex; flex-direction: column; gap: 26px; }
+    .note { padding: 16px 20px; border-radius: 12px; background: var(--하늘); font-size: var(--글자-작게); line-height: 1.6; }
+    .fields { display: flex; flex-direction: column; gap: 20px; }
+    .fld { display: flex; flex-direction: column; gap: 8px; }
+    .fld label { font-size: var(--글자-작게); font-weight: 700; line-height: 1.4; }
+    .fld small { font-size: var(--글자-작게); font-weight: 500; color: var(--쥐색); }
+    .box { width: 100%; min-height: 56px; padding: 0 18px; border: 2px solid var(--줄); border-radius: 12px; background: var(--흰); font-size: var(--글자-본문); line-height: 1.5; -webkit-appearance: none; appearance: none; }
+    .box::placeholder { color: var(--돌); opacity: 1; }
+    .box:focus { outline: none; border-color: var(--파랑); box-shadow: 0 0 0 3px var(--하늘); }
+    select.box { padding-right: 52px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2314161A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 16px center; background-size: 22px; }
+    textarea.box { display: block; min-height: 116px; padding: 14px 18px; resize: vertical; }
+    .form .btn, .done .btn { width: 100%; }
+    .btn[disabled] { background: var(--쥐색); cursor: default; }
+    .m-error { padding: 14px 18px; border: 2px solid var(--먹); border-radius: 12px; background: var(--노랑); font-weight: 700; line-height: 1.5; }
+    .m-error a { text-decoration: underline; text-underline-offset: 4px; }
+    .done { padding: 48px 28px 40px; display: flex; flex-direction: column; align-items: center; gap: 32px; text-align: center; }
+    .done-head { display: flex; flex-direction: column; align-items: center; gap: 20px; }
+    .check { width: 80px; height: 80px; border-radius: 40px; background: var(--노랑); display: flex; align-items: center; justify-content: center; }
+    .check svg { width: 40px; height: 40px; fill: none; stroke: var(--먹); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+    .done-text { display: flex; flex-direction: column; gap: 8px; }
+    .done h3 { font-size: var(--글자-큰수); letter-spacing: -0.04em; line-height: 1.25; }
+    .done-text p, .done-note { color: var(--쥐색); }
+    .done-act { align-self: stretch; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    .done-status:empty { display: none; }
+
+    /* 휴대폰 하단 고정 줄 */
+    .dock { display: none; }
+
+    /* ── 좁은 화면 ── */
+    @media (max-width: 1180px) {
+      :root { --글자-첫제목: 72px; --글자-제목: 52px; }
+      .nav { display: none; }
+      .menu-btn { display: flex; }
+      .top-right { gap: 12px; }
+      .act-row { gap: 20px; flex-wrap: wrap; }
+      .p-row { grid-template-columns: 168px 250px minmax(0, 1fr); }
+      .c-blk { grid-template-columns: 230px minmax(0, 1fr); }
+      .cw1 { width: 86%; } .cw2 { width: 93%; }
+      .m-stack { --u: 64px; }
+      .joint { left: calc(var(--가름) + 8px); }
+      .steps { grid-template-columns: minmax(0, 1fr); }
+      .s-item { font-size: var(--글자-이끔); }
+    }
+    @media (max-width: 900px) {
+      :root {
+        --글자-첫제목: 48px; --글자-제목: 36px; --글자-큰수: 26px; --글자-소제목: 24px; --글자-머리: 20px; --글자-이끔: 17px; --글자-본문: 17px; --글자-작게: 16px;
+        --옆: 20px;
+      }
+      html { scroll-padding-top: 64px; scroll-padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
+      body { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); line-height: 1.65; }
+      .br-d, .hide-m, .pl-info .hide-m { display: none; }
+      .br-m { display: inline; }
+      .top-in { height: 63px; padding: 0 8px 0 var(--옆); }
+      .logo img { height: 46px; }
+      .top-right .btn { display: none; }
+
+      .hero { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+      .hero-text { padding: 16px var(--옆) 8px; gap: 20px; }
+      .hero-copy { gap: 14px; }
+      .hero h1 { line-height: 1.14; }
+      .lead { line-height: 1.65; max-width: 560px; }
+      .hero-act { align-items: stretch; gap: 0; }
+      .act-row { flex-direction: column; align-items: stretch; gap: 4px; flex-wrap: nowrap; }
+      .btn { height: 58px; padding: 0 22px 0 24px; }
+      .tel { flex-direction: row; align-items: center; gap: 10px; min-height: 48px; }
+      .reg { align-self: flex-start; min-height: 48px; }
+      .logo { min-height: 48px; }
+      .art-d { display: none; }
+      .art-m { display: block; width: min(100%, 520px); }
+
+      .w-top { padding: 56px 0 44px; }
+      .joint { display: none; }
+      .w-head { grid-template-columns: minmax(0, 1fr); gap: 36px; }
+      .w-copy { padding: 0 var(--옆); gap: 16px; }
+      .facts { margin: 0 var(--옆); }
+      .facts div { grid-template-columns: 64px minmax(0, 1fr); padding: 12px 0; }
+      .facts dd { font-size: var(--글자-머리); }
+
+      .projects { padding: 48px var(--옆) 0; gap: 20px; }
+      .p-row { grid-template-columns: 120px minmax(0, 1fr); gap: 10px 16px; padding: 16px 0 18px; }
+      .p-thumb { width: 120px; height: 69px; border-radius: 6px; }
+      .p-desc { grid-column: 1 / -1; }
+
+      .steps { padding: 40px var(--옆) 56px; row-gap: 20px; }
+      .s-act { align-items: stretch; gap: 4px; }
+      .s-act .tel { display: none; }
+      .s-head { padding-right: 0; }
+      .s-list { grid-template-columns: auto auto; justify-content: start; column-gap: 28px; padding: 8px 0; }
+      .s-item { min-height: 40px; gap: 8px; }
+
+      .gallery { padding: 56px var(--옆); gap: 24px; }
+      .g-head { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+      .g-wall { gap: 20px; }
+      .g-row1, .g-row2, .g-row3 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px; }
+      .g-big { grid-column: 1 / -1; grid-row: auto; }
+      .g-play { flex: none; height: auto; min-height: 0; aspect-ratio: 5 / 4; }
+      .g-fig { gap: 6px; }
+
+      .method { grid-template-columns: minmax(0, 1fr); padding: 56px 0 64px; row-gap: 28px; }
+      .m-copy { padding: 0 var(--옆); gap: 20px; }
+      .m-note { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 10px 0; line-height: 1.55; }
+      .m-stack { --u: 56px; padding-left: var(--옆); }
+      .m-stack .blk { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; padding-top: 13px; padding-bottom: 10px; }
+      .m-head { gap: 10px; }
+      .m-desc { font-size: var(--글자-작게); line-height: 1.5; }
+
+      .room { grid-template-columns: minmax(0, 1fr); padding: 48px 0 0; row-gap: 18px; }
+      .room-copy { padding: 0 var(--옆); gap: 6px; }
+      .room img { height: 196px; border-radius: 0; }
+
+      .courses { padding: 48px var(--옆) 56px; gap: 24px; }
+      .c-head { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+      .c-stack { --u: 56px; }
+      .c-blk { grid-template-columns: minmax(0, 1fr); row-gap: 6px; padding-top: 20px; padding-bottom: 18px; padding-right: 20px; }
+      .c-blk p { font-size: var(--글자-작게); line-height: 1.6; }
+      .cw1, .cw2, .cw3 { width: 100%; }
+      .c-step { gap: 2px; }
+      .c-line { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 20px 0 22px; }
+      .certs { gap: 2px 18px; }
+
+      .teachers { padding: 56px var(--옆); gap: 24px; }
+      .t-grid { grid-template-columns: minmax(0, 1fr); }
+      .t-card { padding: 24px 0 32px; gap: 16px; }
+      .t-card + .t-card { padding: 24px 0 0; border-left: 0; border-top: 2px solid var(--먹); }
+      .t-facts li { padding: 10px 0; }
+
+      .online { grid-template-columns: minmax(0, 1fr); padding: 44px var(--옆); }
+      .o-item { padding: 0 0 22px; gap: 6px; }
+      .o-item + .o-item { padding: 24px 0 0; border-left: 0; border-top: 2px solid var(--먹); }
+
+      .tuition { padding: 56px var(--옆); gap: 24px; }
+      .f-head { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+      .f-info div { grid-template-columns: 112px minmax(0, 1fr); gap: 12px; }
+      .f-table { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-auto-flow: row; }
+      .f-th2 { display: none; }
+      .f-tr { padding: 10px 0; }
+
+      .faq { grid-template-columns: minmax(0, 1fr); padding: 56px 0; row-gap: 24px; }
+      .q-copy { gap: 16px; }
+      .q-more { display: none; }
+      .q-copy { padding: 0 var(--옆); }
+      .q-list { padding: 0 var(--옆); }
+      .q-q { min-height: 64px; padding: 16px 0; gap: 16px; }
+      .q-a { padding: 0 0 24px; }
+
+      .blog { padding: 48px var(--옆) 56px; gap: 16px; }
+      .b-head { flex-wrap: wrap; gap: 0 24px; }
+      .b-list { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+      .b-item { padding-top: 18px; gap: 6px; }
+
+      .place { grid-template-columns: minmax(0, 1fr); padding: 56px 0 0; row-gap: 36px; }
+      .pl-copy { padding: 0 var(--옆); gap: 24px; }
+      .pl-info div { padding: 8px 0; align-items: center; }
+      .pl-info a { display: inline-flex; align-items: center; min-height: 48px; }
+      .pl-act { align-items: stretch; gap: 6px; }
+      .pl-note { order: 2; min-height: 40px; display: flex; align-items: center; }
+      .pl-links { order: 3; }
+      .pl-photo { gap: 0; }
+      .pl-photo img { height: 184px; border-radius: 0; }
+      .pl-photo span { display: none; }
+
+      .foot { padding: 32px var(--옆) 36px; flex-direction: column; align-items: flex-start; gap: 20px; }
+      .foot-id img { height: 46px; }
+      .foot-end { align-items: flex-start; }
+      .foot-end a { min-height: 48px; display: flex; align-items: center; }
+
+      .dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: flex; gap: 8px; padding: 8px 12px calc(12px + env(safe-area-inset-bottom, 0px)); background: var(--종이); border-top: 1px solid var(--줄); }
+      .dock-tel { flex: 1; height: 56px; border-radius: 12px; border: 2px solid var(--먹); background: var(--흰); display: flex; align-items: center; justify-content: center; gap: 8px; font-size: var(--글자-이끔); font-weight: 700; line-height: 1; }
+      .dock-tel svg { width: 20px; height: 20px; fill: none; stroke: var(--먹); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+      .dock .btn { flex: 2; height: 56px; }
+
+      .modal { inset: auto 0 0; width: 100%; max-height: calc(100dvh - 24px); margin: 0; border-width: 2px 0 0; border-radius: 20px 20px 0 0; }
+      .m-top { height: 64px; padding: 0 8px 0 20px; }
+      .form { padding: 20px 20px calc(20px + env(safe-area-inset-bottom, 0px)); gap: 22px; }
+      .fields { gap: 16px; }
+      .done { padding: 40px 20px calc(32px + env(safe-area-inset-bottom, 0px)); gap: 28px; }
+    }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .btn svg { transition: none; } }
   </style>
 </head>
+<body>
 
-<body class="font-sans flex flex-col min-h-screen pb-[84px] md:pb-0">
-
-  <!-- 상단 메뉴 -->
-  <div id="scroll-bar" aria-hidden="true"></div>
-  <header id="site-header" class="site-header at-top fixed top-0 inset-x-0 z-50">
-    <div class="max-w-6xl mx-auto px-4 md:px-6 h-16 md:h-[72px] flex items-center justify-between gap-4">
-      <a href="#top" class="flex items-center gap-2.5 shrink-0">
-        <img src="images/Gemini_Generated_Image_5q7wm5q7wm5q7wm5.png" alt="SW미래영재컴퓨터학원 로고" class="w-10 h-10 rounded-full bg-white ring-1 ring-black/5 object-cover">
-        <span class="leading-tight">
-          <span class="hd-name block font-extrabold text-[15px] tracking-tight"><span class="text-brand-blue">S</span><span class="text-brand-sun">W</span>미래영재컴퓨터학원</span>
-          <span class="hd-sub block text-[11px]">김해 율하동 코딩 · 컴퓨터</span>
-        </span>
-      </a>
-      <nav class="hd-nav hidden lg:flex items-center gap-2.5 xl:gap-4 text-sm xl:text-[15px] font-semibold whitespace-nowrap">
-        <a href="#winter">겨울특강</a>
-        <a href="#process">수업 방식</a>
-        <a href="studio/">코딩 스튜디오</a>
-        <a href="gallery/">작품 전시관</a>
-        <a href="#courses">수업 과정</a>
-        <a href="#teachers">선생님</a>
-        <a href="#faq">FAQ</a>
-        <a href="#location">오시는 길</a>
-        <a href="admin/?v=login8" class="inline-flex items-center gap-1"><i data-feather="lock" class="w-3.5 h-3.5" aria-hidden="true"></i>강사실</a>
-      </nav>
-      <div class="hidden lg:flex items-center gap-2">
-        <button data-program="전화상담신청" class="open-booking hd-cta px-4 xl:px-5 py-2.5 rounded-full text-sm font-bold whitespace-nowrap">무료 상담 신청</button>
+  <header class="top" id="site-header">
+    <div class="top-in">
+      <a href="#top" class="logo"><img src="images/logo.png" alt="SW미래영재컴퓨터학원" width="450" height="175"></a>
+      <div class="top-right">
+        <nav class="nav">
+          <a href="#winter">겨울특강</a>
+          <a href="#gallery">작품 전시관</a>
+          <a href="#process">수업 방식</a>
+          <a href="#courses">수업 과정</a>
+          <a href="#teachers">선생님</a>
+          <a href="studio/">코딩 스튜디오</a>
+          <a href="#location">오시는 길</a>
+          <a href="admin/?v=login8" class="nav-lock"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>강사실</a>
+        </nav>
+        <button type="button" class="btn btn-s open-booking" data-program="전화상담신청">무료 상담 신청<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        <button class="menu-btn" type="button" id="menu-btn" aria-label="메뉴" aria-expanded="false" aria-controls="menu-sheet"><svg class="i-close" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><svg class="i-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
       </div>
-      <button id="menu-btn" class="hd-menu lg:hidden p-2 -mr-2" aria-label="메뉴 열기" aria-expanded="false"><i data-feather="menu"></i></button>
     </div>
-    <div id="mobile-menu" class="lg:hidden hidden max-h-[calc(100dvh-4rem)] md:max-h-[calc(100dvh-72px)] overflow-y-auto border-t border-black/5 bg-brand-paper text-brand-ink">
-      <nav class="px-4 py-2 grid text-[16px] font-semibold">
-        <a href="#trial" class="py-3.5 border-b border-black/5">무료 상담</a>
-        <a href="#winter" class="py-3.5 border-b border-black/5">2027 겨울방학 특강</a>
-        <a href="#process" class="py-3.5 border-b border-black/5">AI 프로젝트 수업 방식</a>
-        <a href="studio/" class="py-3.5 border-b border-black/5">코딩 스튜디오</a>
-        <a href="gallery/" class="py-3.5 border-b border-black/5">작품 전시관</a>
-        <a href="#courses" class="py-3.5 border-b border-black/5">수업 과정 · 자격증</a>
-        <a href="#tuition" class="py-3.5 border-b border-black/5">교습비 안내</a>
-        <a href="#teachers" class="py-3.5 border-b border-black/5">선생님 소개</a>
-        <a href="#faq" class="py-3.5 border-b border-black/5">자주 묻는 질문</a>
-        <a href="#location" class="py-3.5 border-b border-black/5">오시는 길</a>
-        <a href="admin/?v=login8" class="py-3.5 flex items-center gap-1.5"><i data-feather="lock" class="w-4 h-4" aria-hidden="true"></i>강사실</a>
-      </nav>
-    </div>
+    <nav class="sheet" id="menu-sheet" aria-label="전체 메뉴" hidden>
+      <ul>
+        <li><a href="#winter">겨울특강</a></li>
+        <li><a href="gallery/">작품 전시관</a></li>
+        <li><a href="#process">수업 방식</a></li>
+        <li><a href="#courses">수업 과정 · 자격증</a></li>
+        <li><a href="#tuition">교습비 안내</a></li>
+        <li><a href="#teachers">선생님</a></li>
+        <li><a href="studio/">코딩 스튜디오</a></li>
+        <li><a href="#faq">자주 묻는 질문</a></li>
+        <li><a href="#location">오시는 길</a></li>
+        <li><a href="admin/?v=login8">강사실<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></a></li>
+      </ul>
+    </nav>
   </header>
 
-  <main id="top" class="flex-1">
+  <main id="top">
 
-    <!-- 1. 첫 화면 (clip: 탭을 눌러도 섹션이 옆으로 밀리지 않게) -->
-    <section class="hero-dark relative text-white" style="overflow:clip">
-      <div class="absolute inset-0 grid-dark" aria-hidden="true"></div>
-      <div class="hero-orb hero-orb-a" aria-hidden="true"></div>
-      <div class="hero-orb hero-orb-b" aria-hidden="true"></div>
-      <div class="relative max-w-6xl mx-auto px-4 md:px-6 pt-28 pb-14 md:pt-40 md:pb-20 grid lg:grid-cols-[1.05fr_1fr] gap-14 lg:gap-14 items-center">
-        <div>
-          <a href="#winter" class="inline-flex items-center gap-2 bg-white/[0.07] hover:bg-white/[0.12] ring-1 ring-white/15 text-[13px] font-bold pl-3 pr-2.5 py-1.5 rounded-full backdrop-blur transition-colors">
-            <span class="relative flex w-2 h-2"><span class="absolute inline-flex w-full h-full rounded-full bg-brand-yellow opacity-60 animate-ping"></span><span class="relative inline-flex w-2 h-2 rounded-full bg-brand-yellow"></span></span>
-            겨울방학 특강 1월 11일 개강 · 모집 중
-            <i data-feather="chevron-right" class="w-3.5 h-3.5 text-white/50" aria-hidden="true"></i>
+    <!-- 1. 첫 화면: 모니터 안에서 블록을 조립하면 옆 실행 화면의 게임이 된다 -->
+    <section class="hero">
+      <div class="hero-text">
+        <div class="hero-copy">
+          <h1>내 아이가 만드는<br>첫 게임, 첫 앱</h1>
+          <p class="lead"><b>김해 율하동 코딩학원.</b> <span class="nb">엔트리·스크래치부터</span> <span class="nb">파이썬·AI까지,</span><br class="br-d"> 게임과 앱, 탐구 결과물을 아이가 끝까지 완성해요.<br class="br-d"> <span class="nb">컴퓨터·코딩</span> 교육 20년이 넘은 원장과<br class="br-d"> KAIST 전자공학 <span class="nb">학·석사</span> 강사가 가르칩니다.</p>
+        </div>
+        <div class="hero-act">
+          <div class="act-row">
+            <button type="button" class="btn open-booking" data-program="전화상담신청">무료 상담 신청<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+            <a href="tel:050714155007" class="tel">
+            <span class="tel-num"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>0507-1415-5007</span>
+            <span class="tel-hours">평일 13:00~20:00<span class="hide-m"> · 주말 휴무</span></span>
           </a>
-          <p class="mt-7 text-[13px] font-bold tracking-[0.12em] text-brand-yellow">김해 율하동 코딩학원</p>
-          <h1 class="mt-3 text-[44px] leading-[1.1] md:text-[76px] md:leading-[1.04] font-extrabold tracking-[-0.04em]">
-            내 아이가<br><span class="hl-glow">직접 만드는</span> 코딩
-          </h1>
-          <p class="mt-6 text-[17px] md:text-lg text-white/70 leading-relaxed max-w-xl">
-            엔트리·스크래치부터 파이썬·AI까지. 게임, 앱, 탐구 결과물을 아이가 직접 완성해요. 자격증과 수행평가·탐구보고서도 함께 준비하고, 수업 차시와 시간은 학생별 상황에 맞춰 정합니다.
-          </p>
-          <ul class="mt-5 flex flex-wrap gap-1.5" aria-label="준비할 수 있는 자격증">
-            <li class="chip-dark">ITQ</li><li class="chip-dark">DIAT</li><li class="chip-dark">GTQ</li><li class="chip-dark">컴퓨터활용능력 1급·2급</li><li class="chip-dark">COS</li><li class="chip-dark">COS Pro</li><li class="chip-dark">AICE</li>
-          </ul>
-          <div class="mt-8 flex flex-col sm:flex-row gap-3">
-            <button data-program="전화상담신청" class="open-booking group bg-brand-yellow hover:bg-[#FFD666] text-brand-ink rounded-2xl pl-6 pr-5 py-4 font-bold shadow-[0_16px_44px_-14px_rgba(255,201,60,.6)] flex items-center justify-between gap-6 transition-colors">
-              <span class="text-left leading-tight">무료 상담 신청</span>
-              <span class="w-9 h-9 rounded-full bg-brand-ink/10 flex items-center justify-center group-hover:translate-x-1 transition"><i data-feather="arrow-right" class="w-4 h-4"></i></span>
-            </button>
           </div>
-          <a href="#tuition" class="mt-5 inline-block text-sm font-semibold text-white/55 hover:text-white underline underline-offset-4 transition-colors">김해교육지원청 제3777호 · 교습비 보기</a>
-        </div>
-
-        <!-- 프롬프트 → 결과물 데모 (수업 커리큘럼: 초등 게임 / 중고등 앱 / 과학고 시뮬레이션 / 성인 업무 도구) -->
-        <div class="relative">
-          <div class="absolute -inset-6 bg-gradient-to-br from-brand-sky/40 via-transparent to-brand-yellow/30 rounded-[44px] blur-3xl" aria-hidden="true"></div>
-          <div class="relative demo-frame rounded-[29px] p-px">
-          <div id="pm-demo" class="relative rounded-[28px] bg-[#0C1427] text-white shadow-2xl overflow-hidden">
-            <div class="flex items-center gap-1.5 px-4 py-3 border-b border-white/10">
-              <span class="w-3 h-3 rounded-full bg-[#FF5F57]" aria-hidden="true"></span><span class="w-3 h-3 rounded-full bg-[#FEBC2E]" aria-hidden="true"></span><span class="w-3 h-3 rounded-full bg-[#28C840]" aria-hidden="true"></span>
-              <span class="ml-3 text-xs text-white/60 font-bold">코드 0줄 · 프롬프트로 만들기</span>
-            </div>
-            <div class="px-4 pt-3">
-              <div class="pm-tabs hide-scroll" role="group" aria-label="대상별 수업 예시">
-                <button type="button" data-track="game" aria-pressed="true" class="is-on">초등 · 게임</button>
-                <button type="button" data-track="app" aria-pressed="false">중고등 · 앱</button>
-                <button type="button" data-track="sim" aria-pressed="false">과학고 · 시뮬레이션</button>
-                <button type="button" data-track="tool" aria-pressed="false">성인 · 업무 도구</button>
-              </div>
-              <ol data-prompts class="pm-prompts mt-3" aria-live="off"></ol>
-            </div>
-            <div class="px-4 pb-4 pt-3">
-              <div class="relative rounded-2xl bg-[#111a2e] ring-1 ring-white/10 overflow-hidden">
-                <canvas class="w-full h-[210px] md:h-[230px] block" style="touch-action: pan-y" aria-label="프롬프트로 만든 결과물이 실행되는 화면"></canvas>
-              </div>
-              <div class="mt-3 flex items-center justify-between gap-3">
-                <p data-hint class="text-[12px] text-white/55 leading-tight"></p>
-                <div class="flex items-center gap-2 flex-none"><span data-ver class="text-[11px] font-mono font-bold text-brand-yellow">시작 전</span><div class="pm-steps flex gap-1" aria-hidden="true"><span data-step></span><span data-step></span><span data-step></span></div></div>
-              </div>
-            </div>
-          </div>
-          </div>
-          <a href="game/" class="absolute -top-5 right-3 md:-right-6 bg-white hover:bg-yellow-50 text-brand-ink rounded-2xl shadow-xl ring-1 ring-black/5 px-4 py-3 flex items-center gap-3 transition-colors">
-            <div class="w-10 h-10 rounded-xl bg-brand-yellow flex items-center justify-center"><i data-feather="zap" class="w-5 h-5"></i></div>
-            <div class="text-sm leading-tight"><b>게임 만들기 체험</b><br><span class="text-slate-600">상담 신청 후 온라인에서</span></div>
-          </a>
+          <a href="#tuition" class="reg">김해교육지원청 등록 제3777호 · 교습비 보기</a>
         </div>
       </div>
 
-      <!-- 숫자 띠 -->
-      <div class="relative max-w-6xl mx-auto px-4 md:px-6 pb-14 md:pb-20">
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-px rounded-3xl bg-white/10 ring-1 ring-white/10 overflow-hidden">
-          <div class="stat-tile p-5 md:p-6"><div class="text-3xl md:text-4xl font-extrabold tracking-tight">20<span class="text-brand-yellow">+</span><span class="text-lg">년</span></div><div class="mt-1 text-sm text-white/55">원장 직강 경력</div></div>
-          <div class="stat-tile p-5 md:p-6"><div class="text-3xl md:text-4xl font-extrabold tracking-tight text-[#7DB4FF]">KAIST</div><div class="mt-1 text-sm text-white/55">출신 코딩·AI 강사</div></div>
-          <div class="stat-tile p-5 md:p-6"><div class="text-3xl md:text-4xl font-extrabold tracking-tight">1<span class="text-lg">인</span> 1<span class="text-lg">PC</span></div><div class="mt-1 text-sm text-white/55">소수정예 · 1:1 맞춤</div></div>
-          <div class="stat-tile p-5 md:p-6"><div class="text-3xl md:text-4xl font-extrabold tracking-tight">2022<span class="text-lg text-brand-yellow">~</span></div><div class="mt-1 text-sm text-white/55">율하동 경보코아</div></div>
+      <div class="field">
+        <div class="art art-d">
+          <svg viewBox="0 0 1000 760" role="img" aria-label="모니터 안 왼쪽에 블록 묶음: 시작하기 버튼을 눌렀을 때, 완성할 때까지 반복하기(첫 버전 만들기, 나만의 기능 넣기, 테스트하고 고치기), 친구들 앞에서 발표하기. 오른쪽에 실행 화면.">
+      <path d="M332 654H1500V772H318V668a14 14 0 0 1 14 -14Z" class="f-yellow"/>
+      <rect x="440" y="576" width="120" height="52" class="f-ink"/>
+      <rect x="365" y="624" width="270" height="34" rx="9" class="f-ink"/>
+      <rect x="194" y="78" width="612" height="500" rx="36" class="f-ink"/>
+      <rect x="220" y="104" width="560" height="448" rx="8" class="f-white"/>
+      <path d="M530 104H772a8 8 0 0 1 8 8V544a8 8 0 0 1 -8 8H530Z" class="f-sky"/>
+      <text x="236" y="141" font-weight="700" font-size="17" letter-spacing="-0.34" class="f-gray">블록 조립</text>
+      <text x="546" y="141" font-weight="700" font-size="17" letter-spacing="-0.34" class="f-gray">실행 화면</text>
+      <path d="M236 187c31.25 -27.5 88.75 -27.5 120 0H506.3a8 8 0 0 1 8 8V227a8 8 0 0 1 -8 8H301c-2.5 0 -3.75 1.25 -5 2.5l-5 5c-1.25 1.25 -2.5 2.5 -5 2.5h-15c-2.5 0 -3.75 -1.25 -5 -2.5l-5 -5c-1.25 -1.25 -2.5 -2.5 -5 -2.5H244a8 8 0 0 1 -8 -8V187Z" class="f-yellow"/>
+      <circle cx="267" cy="211" r="13" class="f-ink"/>
+      <path d="M262.59 204.7L273.62 211L262.59 217.3Z" class="f-yellow"/>
+      <text x="290" y="218.45" font-weight="700" font-size="21" letter-spacing="-0.42" class="f-ink">시작하기 버튼을 눌렀을 때</text>
+      <path d="M244 235H256c2.5 0 3.75 1.25 5 2.5l5 5c1.25 1.25 2.5 2.5 5 2.5h15c2.5 0 3.75 -1.25 5 -2.5l5 -5c1.25 -1.25 2.5 -2.5 5 -2.5H483.7a8 8 0 0 1 8 8V275a8 8 0 0 1 -8 8H323c-2.5 0 -3.75 1.25 -5 2.5l-5 5c-1.25 1.25 -2.5 2.5 -5 2.5h-15c-2.5 0 -3.75 -1.25 -5 -2.5l-5 -5c-1.25 -1.25 -2.5 -2.5 -5 -2.5H266a8 8 0 0 0 -8 8V419a8 8 0 0 0 8 8H278c2.5 0 3.75 1.25 5 2.5l5 5c1.25 1.25 2.5 2.5 5 2.5h15c2.5 0 3.75 -1.25 5 -2.5l5 -5c1.25 -1.25 2.5 -2.5 5 -2.5H483.7a8 8 0 0 1 8 8V439a8 8 0 0 1 -8 8H301c-2.5 0 -3.75 1.25 -5 2.5l-5 5c-1.25 1.25 -2.5 2.5 -5 2.5h-15c-2.5 0 -3.75 -1.25 -5 -2.5l-5 -5c-1.25 -1.25 -2.5 -2.5 -5 -2.5H244a8 8 0 0 1 -8 -8V243a8 8 0 0 1 8 -8Z" class="f-ink"/>
+      <text x="256" y="266.45" font-weight="700" font-size="21" letter-spacing="-0.42" class="f-white">반복하기</text>
+      <path d="M352.9 243H463.7l16 16l-16 16H352.9l-16 -16Z" class="f-yellow"/>
+      <text x="408.3" y="266.45" text-anchor="middle" font-weight="700" font-size="21" letter-spacing="-0.42" class="f-ink">완성할 때까지</text>
+      <path d="M266 331H278c2.5 0 3.75 1.25 5 2.5l5 5c1.25 1.25 2.5 2.5 5 2.5h15c2.5 0 3.75 -1.25 5 -2.5l5 -5c1.25 -1.25 2.5 -2.5 5 -2.5H426.9a8 8 0 0 1 8 8V371a8 8 0 0 1 -8 8H323c-2.5 0 -3.75 1.25 -5 2.5l-5 5c-1.25 1.25 -2.5 2.5 -5 2.5h-15c-2.5 0 -3.75 -1.25 -5 -2.5l-5 -5c-1.25 -1.25 -2.5 -2.5 -5 -2.5H266a8 8 0 0 1 -8 -8V339a8 8 0 0 1 8 -8Z" class="f-sky s-blue" stroke-width="2.5" stroke-dasharray="7 6"/>
+      <path d="M266 283H278c2.5 0 3.75 1.25 5 2.5l5 5c1.25 1.25 2.5 2.5 5 2.5h15c2.5 0 3.75 -1.25 5 -2.5l5 -5c1.25 -1.25 2.5 -2.5 5 -2.5H409.2a8 8 0 0 1 8 8V323a8 8 0 0 1 -8 8H323c-2.5 0 -3.75 1.25 -5 2.5l-5 5c-1.25 1.25 -2.5 2.5 -5 2.5h-15c-2.5 0 -3.75 -1.25 -5 -2.5l-5 -5c-1.25 -1.25 -2.5 -2.5 -5 -2.5H266a8 8 0 0 1 -8 -8V291a8 8 0 0 1 8 -8Z" class="f-blue"/>
+      <text x="278" y="314.45" font-weight="700" font-size="21" letter-spacing="-0.42" class="f-white">첫 버전 만들기</text>
+      <path d="M266 379H278c2.5 0 3.75 1.25 5 2.5l5 5c1.25 1.25 2.5 2.5 5 2.5h15c2.5 0 3.75 -1.25 5 -2.5l5 -5c1.25 -1.25 2.5 -2.5 5 -2.5H440.3a8 8 0 0 1 8 8V419a8 8 0 0 1 -8 8H323c-2.5 0 -3.75 1.25 -5 2.5l-5 5c-1.25 1.25 -2.5 2.5 -5 2.5h-15c-2.5 0 -3.75 -1.25 -5 -2.5l-5 -5c-1.25 -1.25 -2.5 -2.5 -5 -2.5H266a8 8 0 0 1 -8 -8V387a8 8 0 0 1 8 -8Z" class="f-blue"/>
+      <text x="278" y="410.45" font-weight="700" font-size="21" letter-spacing="-0.42" class="f-white">테스트하고 고치기</text>
+      <path d="M244 447H256c2.5 0 3.75 1.25 5 2.5l5 5c1.25 1.25 2.5 2.5 5 2.5h15c2.5 0 3.75 -1.25 5 -2.5l5 -5c1.25 -1.25 2.5 -2.5 5 -2.5H458.1a8 8 0 0 1 8 8V487a8 8 0 0 1 -8 8H244a8 8 0 0 1 -8 -8V455a8 8 0 0 1 8 -8Z" class="f-blue"/>
+      <text x="256" y="478.45" font-weight="700" font-size="21" letter-spacing="-0.42" class="f-white">친구들 앞에서 발표하기</text>
+      <g transform="rotate(-8 124.45 351)">
+      <path d="M50 337H62c2.5 0 3.75 1.25 5 2.5l5 5c1.25 1.25 2.5 2.5 5 2.5h15c2.5 0 3.75 -1.25 5 -2.5l5 -5c1.25 -1.25 2.5 -2.5 5 -2.5H210.9a8 8 0 0 1 8 8V377a8 8 0 0 1 -8 8H107c-2.5 0 -3.75 1.25 -5 2.5l-5 5c-1.25 1.25 -2.5 2.5 -5 2.5h-15c-2.5 0 -3.75 -1.25 -5 -2.5l-5 -5c-1.25 -1.25 -2.5 -2.5 -5 -2.5H50a8 8 0 0 1 -8 -8V345a8 8 0 0 1 8 -8Z" class="f-ink" fill-opacity="0.22"/>
+      <path d="M44 327H56c2.5 0 3.75 1.25 5 2.5l5 5c1.25 1.25 2.5 2.5 5 2.5h15c2.5 0 3.75 -1.25 5 -2.5l5 -5c1.25 -1.25 2.5 -2.5 5 -2.5H204.9a8 8 0 0 1 8 8V367a8 8 0 0 1 -8 8H101c-2.5 0 -3.75 1.25 -5 2.5l-5 5c-1.25 1.25 -2.5 2.5 -5 2.5h-15c-2.5 0 -3.75 -1.25 -5 -2.5l-5 -5c-1.25 -1.25 -2.5 -2.5 -5 -2.5H44a8 8 0 0 1 -8 -8V335a8 8 0 0 1 8 -8Z" class="f-yellow"/>
+      <text x="56" y="358.45" font-weight="700" font-size="21" letter-spacing="-0.42" class="f-ink">나만의 기능 넣기</text>
+      </g>
+      <path transform="translate(198 343) scale(1.3)" d="M0 0V21l5.6-4.8 3.8 9 4.2-1.8-3.8-8.8H17Z" class="f-ink s-white" stroke-width="2.23" stroke-linejoin="round"/>
+      <text x="546" y="472" font-weight="800" font-size="21" letter-spacing="-0.42" class="f-ink">우주 토끼</text>
+      <text x="546" y="500" font-weight="600" font-size="17" letter-spacing="-0.34" class="f-gray">강사가 만든 수업 예시 작품</text>
+          </svg>
+          <canvas class="stage" data-rabbit role="img" aria-label="강사가 만든 수업 예시 작품 「우주 토끼」 게임 실행 화면"></canvas>
         </div>
-      </div>
-
-      <!-- 흐르는 키워드 -->
-      <div class="relative bg-brand-yellow text-brand-ink py-3.5 overflow-hidden">
-        <div class="marquee gap-10 text-[15px] font-bold whitespace-nowrap">
-          <span>엔트리</span><span class="text-brand-ink/35">✦</span><span>스크래치</span><span class="text-brand-ink/35">✦</span><span>파이썬</span><span class="text-brand-ink/35">✦</span><span>AI 프로젝트</span><span class="text-brand-ink/35">✦</span><span>ITQ · DIAT · GTQ · 컴퓨터활용능력 1급·2급</span><span class="text-brand-ink/35">✦</span><span>앱 · 게임 만들기</span><span class="text-brand-ink/35">✦</span><span>C / C++ 알고리즘</span><span class="text-brand-ink/35">✦</span><span>COS 엔트리</span><span class="text-brand-ink/35">✦</span><span>COS Pro 파이썬·C</span><span class="text-brand-ink/35">✦</span><span>국가공인 인공지능 자격 AICE Associate</span><span class="text-brand-ink/35">✦</span><span>정보 수행평가 · 탐구보고서</span><span class="text-brand-ink/35">✦</span>
-          <span>엔트리</span><span class="text-brand-ink/35">✦</span><span>스크래치</span><span class="text-brand-ink/35">✦</span><span>파이썬</span><span class="text-brand-ink/35">✦</span><span>AI 프로젝트</span><span class="text-brand-ink/35">✦</span><span>ITQ · DIAT · GTQ · 컴퓨터활용능력 1급·2급</span><span class="text-brand-ink/35">✦</span><span>앱 · 게임 만들기</span><span class="text-brand-ink/35">✦</span><span>C / C++ 알고리즘</span><span class="text-brand-ink/35">✦</span><span>COS 엔트리</span><span class="text-brand-ink/35">✦</span><span>COS Pro 파이썬·C</span><span class="text-brand-ink/35">✦</span><span>국가공인 인공지능 자격 AICE Associate</span><span class="text-brand-ink/35">✦</span><span>정보 수행평가 · 탐구보고서</span><span class="text-brand-ink/35">✦</span>
-        </div>
-      </div>
-    </section>
-
-    <!-- 2. 겨울방학 특강 -->
-    <section id="winter" class="py-20 md:py-28 bg-white">
-      <div class="max-w-6xl mx-auto px-4 md:px-6">
-        <div class="reveal grid lg:grid-cols-[1fr_auto] gap-8 lg:gap-12 items-end">
-          <div>
-            <p class="eyebrow text-brand-sun">2027 겨울방학 특강</p>
-            <h2 class="mt-4 text-[38px] md:text-[64px] leading-[1.08] font-extrabold tracking-[-0.035em]">1월 11일 개강,<br>반당 <span class="hl">6명</span></h2>
-            <p class="mt-5 text-slate-600 text-[17px] md:text-lg leading-relaxed max-w-2xl">방학 동안 아이가 직접 정한 주제로 결과물 하나를 끝까지 만들어요. AI에게 말로 정확히 설명해서 만들고, 고장 나면 어디가 문제인지 스스로 찾아 고치는 연습을 합니다.</p>
-          </div>
-          <div class="dday-card relative overflow-hidden rounded-[28px] bg-brand-ink text-white px-7 py-6 md:px-8 md:py-7 min-w-[240px]">
-            <div class="absolute -right-10 -top-10 w-36 h-36 rounded-full bg-brand-blue/50 blur-2xl" aria-hidden="true"></div>
-            <p class="relative text-xs font-bold tracking-[0.12em] text-white/55">개강까지</p>
-            <p class="relative mt-1 font-mono font-bold text-[52px] md:text-[60px] leading-none tracking-tight text-brand-yellow"><span id="dday">1.11</span></p>
-            <p class="relative mt-3 text-sm text-white/70">2027년 1월 11일 월요일</p>
-          </div>
-        </div>
-
-        <dl class="reveal mt-10 grid grid-cols-2 md:grid-cols-4 gap-3 text-[15px]">
-          <div class="fact-tile"><dt>개강</dt><dd>1월 11일(월)</dd></div>
-          <div class="fact-tile"><dt>요일</dt><dd>평일 수업</dd></div>
-          <div class="fact-tile"><dt>정원</dt><dd>반당 6명 · 1인 1PC</dd></div>
-          <div class="fact-tile"><dt>대상</dt><dd>초4 ~ 고2</dd></div>
-        </dl>
-
-        <h3 class="reveal mt-14 text-sm font-bold text-slate-500">학년에 따라 만드는 것이 달라요</h3>
-        <ul class="mt-4 grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <li class="reveal lift proj-card"><div class="proj-icon bg-brand-yellow text-brand-ink"><i data-feather="star" class="w-5 h-5"></i></div><span class="proj-grade">초4 ~ 6</span><h4>나만의 게임</h4><p>내가 기획한 게임을 완성하고 설명 포스터와 3분 발표까지 해요.</p></li>
-          <li class="reveal lift proj-card"><div class="proj-icon bg-brand-blue text-white"><i data-feather="smartphone" class="w-5 h-5"></i></div><span class="proj-grade">중1 ~ 3</span><h4>문제 해결 웹앱</h4><p>학교나 생활 속 불편을 푸는 앱을 만들고 탐구 보고서로 정리해요.</p></li>
-          <li class="reveal lift proj-card"><div class="proj-icon bg-[#5EE6A8] text-brand-ink"><i data-feather="activity" class="w-5 h-5"></i></div><span class="proj-grade">과학고 예비 입학생 · 중2 ~ 3</span><h4>과학 시뮬레이터</h4><p>공기 저항이나 진자 같은 현상을 시뮬레이션으로 실험하고 R&amp;E식 보고서를 써요.</p></li>
-          <li class="reveal lift proj-card"><div class="proj-icon bg-brand-ink text-white"><i data-feather="bar-chart-2" class="w-5 h-5"></i></div><span class="proj-grade">고1 ~ 2</span><h4>교과 데이터 탐구</h4><p>관심 교과 주제를 공개 데이터로 분석하고 그래프와 보고서로 정리해요.</p></li>
-        </ul>
-
-        <div class="reveal mt-10 rounded-[28px] bg-brand-paper ring-1 ring-black/5 p-6 md:p-9 grid lg:grid-cols-[1fr_auto] gap-7 lg:gap-12 items-center">
-          <div>
-            <h3 class="text-xl md:text-2xl font-extrabold tracking-tight">반과 시간은 가능한 시간을 모아서 정해요</h3>
-            <ol class="mt-5 grid sm:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-4 text-[15px]">
-              <li class="flow-step"><span>01</span><div><b>상담 신청</b><p>학년, 가능한 요일·시간, 코딩 경험을 알려 주세요.</p></div></li>
-              <li class="flow-step"><span>02</span><div><b>반 편성</b><p>시간이 맞는 학생끼리, 초등과 중·고등을 나눠요.</p></div></li>
-              <li class="flow-step"><span>03</span><div><b>반·시간표 안내</b><p>반과 수업 날짜, 교습비를 알려 드려요.</p></div></li>
-              <li class="flow-step"><span>04</span><div><b>1월 11일 개강</b><p>마지막 수업에는 만든 결과물을 발표해요.</p></div></li>
-            </ol>
-          </div>
-          <div class="lg:text-right">
-            <button data-program="겨울방학 맞춤 그룹" class="open-booking bg-brand-ink hover:bg-black text-white rounded-2xl px-6 py-4 font-bold inline-flex items-center gap-2 whitespace-nowrap transition-colors">겨울특강 상담 신청 <i data-feather="arrow-right" class="w-4 h-4"></i></button>
-            <p class="mt-3 text-sm text-slate-500">상담은 무료예요. <a href="#tuition" class="font-semibold text-brand-blue underline underline-offset-2">등록 교습비 보기</a></p>
-          </div>
-        </div>
-        <p class="reveal mt-5 text-sm text-slate-500">파이썬 기초, ITQ·DIAT·GTQ·컴퓨터활용능력 자격증 방학 수업도 상담 때 안내드려요.</p>
-      </div>
-    </section>
-
-    <!-- 3. AI 프로젝트 수업 방식 -->
-    <section id="process" class="process-dark relative py-20 md:py-28 text-white overflow-hidden">
-      <div class="absolute inset-0 grid-dark opacity-60" aria-hidden="true"></div>
-      <div class="relative max-w-6xl mx-auto px-4 md:px-6">
-        <div class="reveal grid lg:grid-cols-[1fr_0.9fr] gap-6 lg:gap-16 items-end">
-          <div>
-            <p class="eyebrow text-brand-yellow">AI 프로젝트 수업 방식</p>
-            <h2 class="mt-4 text-[34px] md:text-[56px] leading-[1.1] font-extrabold tracking-[-0.035em]">아이디어에서 발표까지,<br>여덟 단계</h2>
-          </div>
-          <p class="text-white/65 text-[17px] leading-relaxed">어떤 프로젝트든 같은 순서로 진행해요. 단계마다 버전을 저장하기 때문에, 끝나면 만든 과정이 그대로 포트폴리오가 됩니다.</p>
-        </div>
-        <ol class="mt-12 grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <li class="reveal step-card"><div class="step-top"><span class="step-no">01</span><span class="step-ver">기획서</span></div><h3>기획</h3><p>만들 것을 한 장 기획서로 써요.</p></li>
-          <li class="reveal step-card"><div class="step-top"><span class="step-no">02</span><span class="step-ver">v1</span></div><h3>첫 버전</h3><p>첫 프롬프트로 움직이는 결과물을 만들어요.</p></li>
-          <li class="reveal step-card"><div class="step-top"><span class="step-no">03</span><span class="step-ver">v2</span></div><h3>핵심 규칙</h3><p>점수, 계산, 데이터 같은 규칙을 더해요.</p></li>
-          <li class="reveal step-card"><div class="step-top"><span class="step-no">04</span><span class="step-ver">v3</span></div><h3>화면 다듬기</h3><p>디자인과 안내 문구를 손봐요.</p></li>
-          <li class="reveal step-card"><div class="step-top"><span class="step-no">05</span><span class="step-ver">v4</span></div><h3>테스트</h3><p>친구가 써 보고 찾은 문제를 고쳐요.</p></li>
-          <li class="reveal step-card"><div class="step-top"><span class="step-no">06</span><span class="step-ver">v5</span></div><h3>나만의 기능</h3><p>남과 다른 기능 하나를 넣어요.</p></li>
-          <li class="reveal step-card"><div class="step-top"><span class="step-no">07</span><span class="step-ver">포트폴리오</span></div><h3>정리</h3><p>포스터, 보고서, 발표 자료로 정리해요.</p></li>
-          <li class="reveal step-card step-card-last"><div class="step-top"><span class="step-no">08</span><span class="step-ver">v6</span></div><h3>발표</h3><p>직접 시연하고 발표해요.</p></li>
-        </ol>
-        <ul class="reveal mt-8 grid md:grid-cols-3 gap-3 text-[15px]">
-          <li class="rule-row"><i data-feather="message-square" class="w-5 h-5 text-brand-yellow shrink-0"></i><span><b>프롬프트로 만들어요.</b> 바꾸고 싶은 것은 AI에게 말로 시켜요.</span></li>
-          <li class="rule-row"><i data-feather="file" class="w-5 h-5 text-brand-yellow shrink-0"></i><span><b>파일 하나로 끝나요.</b> 집 컴퓨터에서도 똑같이 실행돼요.</span></li>
-          <li class="rule-row"><i data-feather="git-commit" class="w-5 h-5 text-brand-yellow shrink-0"></i><span><b>버전으로 남겨요.</b> 프롬프트 일지가 포트폴리오가 돼요.</span></li>
-        </ul>
-        <a href="gallery/" class="mt-8 inline-flex items-center gap-3 bg-white text-brand-ink font-bold rounded-full px-6 py-3 hover:bg-brand-yellow">작품 전시관에서 직접 해보기 <span aria-hidden="true">→</span></a>
-      </div>
-    </section>
-
-    <!-- 상담 및 온라인 게임 만들기 -->
-    <section id="trial" class="py-20 md:py-28">
-      <div class="max-w-6xl mx-auto px-4 md:px-6">
-        <div class="reveal relative overflow-hidden rounded-[32px] bg-brand-blue text-white p-7 md:p-14">
-          <div class="absolute -right-16 -bottom-16 w-72 h-72 rounded-full bg-brand-yellow/90" aria-hidden="true"></div>
-          <div class="relative grid lg:grid-cols-[1fr_1.05fr] gap-8 md:gap-12 items-center">
-            <div>
-              <h2 class="text-[30px] md:text-[44px] leading-[1.15] font-extrabold tracking-tight">우리 아이에게 맞는<br>코딩 수업을 찾아요</h2>
-              <p class="mt-4 text-blue-100 text-[17px] leading-relaxed max-w-md">학년과 코딩 경험을 알려주시면 선생님이 수업 내용과 일정을 전화로 안내해 드려요.</p>
-              <button data-program="전화상담신청" class="open-booking mt-7 bg-white text-brand-ink rounded-2xl px-6 py-4 font-bold hover:bg-brand-paper">무료 상담 신청</button>
-            </div>
-            <div class="bg-white text-brand-ink rounded-2xl p-5 md:p-7 shadow-lg">
-              <div class="flex items-center gap-3"><div class="w-10 h-10 rounded-xl bg-brand-yellow grid place-items-center" aria-hidden="true"><i data-feather="zap" class="w-5 h-5"></i></div><h3 class="text-xl font-extrabold">온라인 게임 만들기 체험</h3></div>
-              <p class="mt-3 text-slate-600 leading-relaxed">ChatGPT로 만든 예시를 보고, 학생이 직접 새 게임의 목표와 규칙을 정해요. 만든 게임을 실행해 보고 원하는 대로 고친 다음 HTML 파일로 가져갈 수 있어요.</p>
-              <p class="mt-3 text-sm text-slate-600">무료 상담을 신청한 학생에게 체험이 열려요.</p>
-              <a href="game/" class="mt-4 inline-flex bg-brand-ink hover:bg-black text-white rounded-xl px-4 py-3 font-bold">게임 만들기 코너</a>
-            </div>
-          </div>
+        <div class="art art-m">
+          <svg viewBox="0 0 390 633" role="img" aria-label="모니터 안 위쪽에 실행 화면, 아래쪽에 블록 묶음">
+      <path d="M72 611H900V645H62V621a10 10 0 0 1 10 -10Z" class="f-yellow"/>
+      <rect x="156" y="571" width="78" height="22" class="f-ink"/>
+      <rect x="106" y="591" width="178" height="22" rx="7" class="f-ink"/>
+      <rect x="14" y="26" width="362" height="547" rx="26" class="f-ink"/>
+      <rect x="30" y="42" width="330" height="515" rx="6" class="f-white"/>
+      <rect x="30" y="200" width="330" height="51" class="f-sky"/>
+      <text x="44" y="232" font-weight="800" font-size="17" letter-spacing="-0.34" class="f-ink">우주 토끼</text>
+      <text x="116" y="232" font-weight="600" font-size="16" letter-spacing="-0.32" class="f-gray">강사가 만든 수업 예시 작품</text>
+      <path d="M44 284c26.04 -22.92 73.96 -22.92 100 0H269.25a6.67 6.67 0 0 1 6.67 6.67V317.33a6.67 6.67 0 0 1 -6.67 6.67H98.17c-2.08 0 -3.12 1.04 -4.17 2.08l-4.17 4.17c-1.04 1.04 -2.08 2.08 -4.17 2.08h-12.5c-2.08 0 -3.12 -1.04 -4.17 -2.08l-4.17 -4.17c-1.04 -1.04 -2.08 -2.08 -4.17 -2.08H50.67a6.67 6.67 0 0 1 -6.67 -6.67V284Z" class="f-yellow"/>
+      <circle cx="69.83" cy="304" r="10.83" class="f-ink"/>
+      <path d="M66.16 298.75L75.35 304L66.16 309.25Z" class="f-yellow"/>
+      <text x="89" y="310.21" font-weight="700" font-size="17.5" letter-spacing="-0.35" class="f-ink">시작하기 버튼을 눌렀을 때</text>
+      <path d="M50.67 324H60.67c2.08 0 3.12 1.04 4.17 2.08l4.17 4.17c1.04 1.04 2.08 2.08 4.17 2.08h12.5c2.08 0 3.12 -1.04 4.17 -2.08l4.17 -4.17c1.04 -1.04 2.08 -2.08 4.17 -2.08H250.42a6.67 6.67 0 0 1 6.67 6.67V357.33a6.67 6.67 0 0 1 -6.67 6.67H116.5c-2.08 0 -3.12 1.04 -4.17 2.08l-4.17 4.17c-1.04 1.04 -2.08 2.08 -4.17 2.08h-12.5c-2.08 0 -3.12 -1.04 -4.17 -2.08l-4.17 -4.17c-1.04 -1.04 -2.08 -2.08 -4.17 -2.08H69a6.67 6.67 0 0 0 -6.67 6.67V477.33a6.67 6.67 0 0 0 6.67 6.67H79c2.08 0 3.12 1.04 4.17 2.08l4.17 4.17c1.04 1.04 2.08 2.08 4.17 2.08h12.5c2.08 0 3.12 -1.04 4.17 -2.08l4.17 -4.17c1.04 -1.04 2.08 -2.08 4.17 -2.08H250.42a6.67 6.67 0 0 1 6.67 6.67V494a6.67 6.67 0 0 1 -6.67 6.67H98.17c-2.08 0 -3.12 1.04 -4.17 2.08l-4.17 4.17c-1.04 1.04 -2.08 2.08 -4.17 2.08h-12.5c-2.08 0 -3.12 -1.04 -4.17 -2.08l-4.17 -4.17c-1.04 -1.04 -2.08 -2.08 -4.17 -2.08H50.67a6.67 6.67 0 0 1 -6.67 -6.67V330.67a6.67 6.67 0 0 1 6.67 -6.67Z" class="f-ink"/>
+      <text x="60.67" y="350.21" font-weight="700" font-size="17.5" letter-spacing="-0.35" class="f-white">반복하기</text>
+      <path d="M141.42 330.67H233.75l13.33 13.33l-13.33 13.33H141.42l-13.33 -13.33Z" class="f-yellow"/>
+      <text x="187.58" y="350.21" text-anchor="middle" font-weight="700" font-size="17.5" letter-spacing="-0.35" class="f-ink">완성할 때까지</text>
+      <path d="M69 404H79c2.08 0 3.12 1.04 4.17 2.08l4.17 4.17c1.04 1.04 2.08 2.08 4.17 2.08h12.5c2.08 0 3.12 -1.04 4.17 -2.08l4.17 -4.17c1.04 -1.04 2.08 -2.08 4.17 -2.08H203.08a6.67 6.67 0 0 1 6.67 6.67V437.33a6.67 6.67 0 0 1 -6.67 6.67H116.5c-2.08 0 -3.12 1.04 -4.17 2.08l-4.17 4.17c-1.04 1.04 -2.08 2.08 -4.17 2.08h-12.5c-2.08 0 -3.12 -1.04 -4.17 -2.08l-4.17 -4.17c-1.04 -1.04 -2.08 -2.08 -4.17 -2.08H69a6.67 6.67 0 0 1 -6.67 -6.67V410.67a6.67 6.67 0 0 1 6.67 -6.67Z" class="f-sky s-blue" stroke-width="2.08" stroke-dasharray="5.83 5"/>
+      <path d="M69 364H79c2.08 0 3.12 1.04 4.17 2.08l4.17 4.17c1.04 1.04 2.08 2.08 4.17 2.08h12.5c2.08 0 3.12 -1.04 4.17 -2.08l4.17 -4.17c1.04 -1.04 2.08 -2.08 4.17 -2.08H188.33a6.67 6.67 0 0 1 6.67 6.67V397.33a6.67 6.67 0 0 1 -6.67 6.67H116.5c-2.08 0 -3.12 1.04 -4.17 2.08l-4.17 4.17c-1.04 1.04 -2.08 2.08 -4.17 2.08h-12.5c-2.08 0 -3.12 -1.04 -4.17 -2.08l-4.17 -4.17c-1.04 -1.04 -2.08 -2.08 -4.17 -2.08H69a6.67 6.67 0 0 1 -6.67 -6.67V370.67a6.67 6.67 0 0 1 6.67 -6.67Z" class="f-blue"/>
+      <text x="79" y="390.21" font-weight="700" font-size="17.5" letter-spacing="-0.35" class="f-white">첫 버전 만들기</text>
+      <path d="M69 444H79c2.08 0 3.12 1.04 4.17 2.08l4.17 4.17c1.04 1.04 2.08 2.08 4.17 2.08h12.5c2.08 0 3.12 -1.04 4.17 -2.08l4.17 -4.17c1.04 -1.04 2.08 -2.08 4.17 -2.08H214.25a6.67 6.67 0 0 1 6.67 6.67V477.33a6.67 6.67 0 0 1 -6.67 6.67H116.5c-2.08 0 -3.12 1.04 -4.17 2.08l-4.17 4.17c-1.04 1.04 -2.08 2.08 -4.17 2.08h-12.5c-2.08 0 -3.12 -1.04 -4.17 -2.08l-4.17 -4.17c-1.04 -1.04 -2.08 -2.08 -4.17 -2.08H69a6.67 6.67 0 0 1 -6.67 -6.67V450.67a6.67 6.67 0 0 1 6.67 -6.67Z" class="f-blue"/>
+      <text x="79" y="470.21" font-weight="700" font-size="17.5" letter-spacing="-0.35" class="f-white">테스트하고 고치기</text>
+      <path d="M50.67 500.67H60.67c2.08 0 3.12 1.04 4.17 2.08l4.17 4.17c1.04 1.04 2.08 2.08 4.17 2.08h12.5c2.08 0 3.12 -1.04 4.17 -2.08l4.17 -4.17c1.04 -1.04 2.08 -2.08 4.17 -2.08H229.08a6.67 6.67 0 0 1 6.67 6.67V534a6.67 6.67 0 0 1 -6.67 6.67H50.67a6.67 6.67 0 0 1 -6.67 -6.67V507.33a6.67 6.67 0 0 1 6.67 -6.67Z" class="f-blue"/>
+      <text x="60.67" y="526.88" font-weight="700" font-size="17.5" letter-spacing="-0.35" class="f-white">친구들 앞에서 발표하기</text>
+      <g transform="rotate(-6 297.71 422)">
+      <path d="M235.67 410.33H245.67c2.08 0 3.12 1.04 4.17 2.08l4.17 4.17c1.04 1.04 2.08 2.08 4.17 2.08h12.5c2.08 0 3.12 -1.04 4.17 -2.08l4.17 -4.17c1.04 -1.04 2.08 -2.08 4.17 -2.08H369.75a6.67 6.67 0 0 1 6.67 6.67V443.67a6.67 6.67 0 0 1 -6.67 6.67H283.17c-2.08 0 -3.12 1.04 -4.17 2.08l-4.17 4.17c-1.04 1.04 -2.08 2.08 -4.17 2.08h-12.5c-2.08 0 -3.12 -1.04 -4.17 -2.08l-4.17 -4.17c-1.04 -1.04 -2.08 -2.08 -4.17 -2.08H235.67a6.67 6.67 0 0 1 -6.67 -6.67V417a6.67 6.67 0 0 1 6.67 -6.67Z" class="f-ink" fill-opacity="0.22"/>
+      <path d="M230.67 402H240.67c2.08 0 3.12 1.04 4.17 2.08l4.17 4.17c1.04 1.04 2.08 2.08 4.17 2.08h12.5c2.08 0 3.12 -1.04 4.17 -2.08l4.17 -4.17c1.04 -1.04 2.08 -2.08 4.17 -2.08H364.75a6.67 6.67 0 0 1 6.67 6.67V435.33a6.67 6.67 0 0 1 -6.67 6.67H278.17c-2.08 0 -3.12 1.04 -4.17 2.08l-4.17 4.17c-1.04 1.04 -2.08 2.08 -4.17 2.08h-12.5c-2.08 0 -3.12 -1.04 -4.17 -2.08l-4.17 -4.17c-1.04 -1.04 -2.08 -2.08 -4.17 -2.08H230.67a6.67 6.67 0 0 1 -6.67 -6.67V408.67a6.67 6.67 0 0 1 6.67 -6.67Z" class="f-yellow"/>
+      <text x="240.67" y="428.21" font-weight="700" font-size="17.5" letter-spacing="-0.35" class="f-ink">나만의 기능 넣기</text>
+      </g>
+      <path transform="translate(357 422) scale(1.15)" d="M0 0V21l5.6-4.8 3.8 9 4.2-1.8-3.8-8.8H17Z" class="f-ink s-white" stroke-width="2.52" stroke-linejoin="round"/>
+          </svg>
+          <canvas class="stage" data-rabbit role="img" aria-label="강사가 만든 수업 예시 작품 「우주 토끼」 게임 실행 화면"></canvas>
         </div>
       </div>
     </section>
 
-    <!-- 4. 수업 과정 -->
-    <section id="courses" class="py-20 md:py-28">
-      <div class="max-w-6xl mx-auto px-4 md:px-6">
-        <div class="reveal flex flex-col md:flex-row md:items-end md:justify-between gap-4">
-          <div>
-            <p class="eyebrow text-brand-blue">수업 과정</p>
-            <h2 class="mt-3 text-[30px] md:text-[44px] leading-[1.15] font-extrabold tracking-tight">코딩도, 자격증도<br>단계별로</h2>
+    <!-- 2. 겨울방학 특강: 노랑은 제목과 정보 블록까지만 -->
+    <section class="winter" id="winter">
+      <div class="w-top">
+        <svg class="joint" viewBox="0 0 90 20" aria-hidden="true"><path d="M0 -1V0c5 0 7.5 2.5 10 5l10 10c2.5 2.5 5 5 10 5h30c5 0 7.5 -2.5 10 -5l10 -10c2.5 -2.5 5 -5 10 -5V-1Z" class="f-blue"/></svg>
+        <div class="w-head">
+          <div class="w-copy">
+            <h2 class="h2">겨울방학 특강,<br>1월 11일 개강</h2>
+            <p>방학 동안 아이가 직접 정한 주제로 결과물 하나를 끝까지 만들어요. AI에게 말로 정확히 설명해서 만들고, 고장 나면 어디가 문제인지 스스로 찾아 고치는 연습을 합니다.</p>
           </div>
-          <p class="text-slate-600 md:max-w-sm md:text-right">초등부터 고등까지, 학년과 수준에 맞춰 이어지는 로드맵입니다.</p>
-        </div>
-        <div class="mt-10 grid md:grid-cols-3 gap-4">
-          <article class="reveal lift relative rounded-[28px] bg-white ring-1 ring-black/5 p-7 overflow-hidden">
-            <div class="absolute inset-x-0 top-0 h-1.5 bg-brand-yellow"></div>
-            <div class="flex items-center justify-between"><span class="font-mono text-sm font-bold text-slate-400">STEP 01</span><span class="text-xs font-bold bg-brand-yellow/40 rounded-full px-2.5 py-1">기초</span></div>
-            <h3 class="mt-5 text-2xl font-extrabold tracking-tight">블록코딩 &amp;<br>컴퓨터 자격증</h3>
-            <p class="mt-3 text-[15px] text-slate-600 leading-relaxed">엔트리·스크래치로 코딩을 시작하고 로봇을 직접 움직여 봐요. 엑셀·파워포인트·한글을 익히며 COS 엔트리와 컴퓨터 자격증을 준비합니다.</p>
-            <div class="mt-5 flex flex-wrap gap-1.5 text-xs font-semibold"><span class="bg-brand-paper rounded-md px-2 py-1">엔트리 · 스크래치</span><span class="bg-brand-paper rounded-md px-2 py-1">로봇</span><span class="bg-brand-yellow/40 rounded-md px-2 py-1">COS 엔트리</span><span class="bg-brand-yellow/40 rounded-md px-2 py-1">ITQ · DIAT · GTQ</span><span class="bg-brand-yellow/40 rounded-md px-2 py-1">컴퓨터활용능력 1급·2급</span><span class="bg-brand-yellow/40 rounded-md px-2 py-1">엑셀 · PPT · 한글</span></div>
-          </article>
-          <article class="reveal lift relative rounded-[28px] bg-white ring-1 ring-black/5 p-7 overflow-hidden">
-            <div class="absolute inset-x-0 top-0 h-1.5 bg-brand-sky"></div>
-            <div class="flex items-center justify-between"><span class="font-mono text-sm font-bold text-slate-400">STEP 02</span><span class="text-xs font-bold bg-blue-50 text-brand-blue rounded-full px-2.5 py-1">실전</span></div>
-            <h3 class="mt-5 text-2xl font-extrabold tracking-tight">파이썬 &amp;<br>AI 프로젝트</h3>
-            <p class="mt-3 text-[15px] text-slate-600 leading-relaxed">파이썬으로 앱과 게임을 만들고 동영상 편집도 배워요. 엑셀·파워포인트·한글로 자료를 정리하고, 데이터·AI 활용과 COS Pro 파이썬 3급을 준비합니다.</p>
-            <div class="mt-5 flex flex-wrap gap-1.5 text-xs font-semibold">
-              <span class="bg-brand-paper rounded-md px-2 py-1">Python</span><span class="bg-brand-paper rounded-md px-2 py-1">앱·게임 만들기</span><span class="bg-brand-paper rounded-md px-2 py-1">동영상 편집</span>
-              <span class="bg-brand-paper rounded-md px-2 py-1">엑셀·PPT·한글</span><span class="bg-brand-paper rounded-md px-2 py-1">데이터·AI</span><span class="bg-blue-50 text-brand-blue rounded-md px-2 py-1">COS Pro 파이썬 3급</span>
-            </div>
-          </article>
-          <article class="reveal lift relative rounded-[28px] bg-brand-ink text-white p-7 overflow-hidden">
-            <div class="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-brand-sky to-brand-yellow"></div>
-            <div class="flex items-center justify-between"><span class="font-mono text-sm font-bold text-white/40">STEP 03</span><span class="text-xs font-bold bg-white/10 rounded-full px-2.5 py-1">심화</span></div>
-            <h3 class="mt-5 text-2xl font-extrabold tracking-tight">알고리즘 &amp;<br>포트폴리오</h3>
-            <p class="mt-3 text-[15px] text-white/70 leading-relaxed">C/C++ 알고리즘과 데이터·AI를 익혀 학교 정보 수행평가와 탐구보고서를 준비해요. 프로젝트를 완성하면서 COS Pro와 AICE에도 도전할 수 있어요.</p>
-            <div class="mt-5 flex flex-wrap gap-1.5 text-xs font-semibold">
-              <span class="bg-white/10 rounded-md px-2 py-1">C/C++ · 알고리즘</span><span class="bg-white/10 rounded-md px-2 py-1">데이터·AI</span><span class="bg-white/10 rounded-md px-2 py-1">정보 수행평가</span>
-              <span class="bg-white/10 rounded-md px-2 py-1">프로젝트·탐구보고서</span><span class="bg-white/10 rounded-md px-2 py-1">COS Pro 파이썬·C 1급·2급</span><span class="bg-white/10 rounded-md px-2 py-1">국가공인 AICE Associate</span><span class="bg-white/10 rounded-md px-2 py-1">컴퓨터활용능력 1급</span>
-            </div>
-          </article>
-        </div>
-        <div class="reveal mt-4 relative overflow-hidden rounded-[28px] bg-brand-yellow p-6 md:p-10 grid md:grid-cols-[1fr_auto] gap-6 md:gap-8 items-center">
-          <div>
-            <span class="text-xs font-bold bg-brand-ink text-white rounded-full px-2.5 py-1">모집 중</span>
-            <h3 class="mt-3 text-2xl md:text-3xl font-extrabold tracking-tight">바이브 코딩 · AI로 내 프로젝트 만들기</h3>
-            <p class="mt-2 text-brand-ink/70">아이디어를 바탕으로 AI 도구를 활용해 앱·게임을 직접 만들어 보는 과정이에요.</p>
-          </div>
-          <button data-program="정규 과정" class="open-booking bg-brand-ink text-white rounded-2xl px-6 py-4 font-bold whitespace-nowrap hover:bg-black">상담 신청</button>
-        </div>
-      </div>
-    </section>
-
-    <section id="tuition" aria-labelledby="tuition-heading" class="scroll-mt-20 bg-brand-paper py-16 md:py-24">
-      <div class="max-w-6xl mx-auto px-4 md:px-6 grid lg:grid-cols-[0.9fr_1.1fr] gap-8 lg:gap-16">
-        <div>
-          <h2 id="tuition-heading" class="text-[30px] md:text-[44px] font-extrabold tracking-tight">교습비 안내</h2>
-          <dl class="mt-6 grid gap-3 text-[15px]">
-            <div><dt class="text-slate-600">학원명</dt><dd class="font-semibold">SW미래영재컴퓨터학원</dd></div>
-            <div><dt class="text-slate-600">학원 등록번호</dt><dd class="font-semibold">김해교육지원청 제3777호</dd></div>
-            <div><dt class="text-slate-600">등록 교습과정</dt><dd class="font-semibold">컴퓨터</dd></div>
+          <dl class="facts">
+            <div><dt>개강</dt><dd>2027년 1월 11일(월)</dd></div>
+            <div><dt>요일</dt><dd>평일 수업</dd></div>
+            <div><dt>정원</dt><dd>반당 6명 · 1인 1PC</dd></div>
+            <div><dt>대상</dt><dd>초4 ~ 고2</dd></div>
           </dl>
         </div>
-        <div class="rounded-2xl bg-white ring-1 ring-black/5 overflow-hidden">
-          <table aria-label="컴퓨터 과정 월 교습비" class="w-full text-[15px]">
-            <thead class="bg-brand-ink text-white"><tr><th scope="col" class="px-5 py-3 text-left">교습과목</th><th scope="col" class="px-5 py-3 text-right">월 교습비</th></tr></thead>
-            <tbody class="divide-y divide-black/5">
-              <tr><th scope="row" class="px-5 py-3 text-left font-medium">초급 컴퓨터A</th><td class="px-5 py-3 text-right tabular-nums">120,000원</td></tr>
-              <tr><th scope="row" class="px-5 py-3 text-left font-medium">초급 컴퓨터B</th><td class="px-5 py-3 text-right tabular-nums">140,000원</td></tr>
-              <tr><th scope="row" class="px-5 py-3 text-left font-medium">중급 컴퓨터A</th><td class="px-5 py-3 text-right tabular-nums">160,000원</td></tr>
-              <tr><th scope="row" class="px-5 py-3 text-left font-medium">중급 컴퓨터B</th><td class="px-5 py-3 text-right tabular-nums">180,000원</td></tr>
-              <tr><th scope="row" class="px-5 py-3 text-left font-medium">중급 컴퓨터C</th><td class="px-5 py-3 text-right tabular-nums">200,000원</td></tr>
-              <tr><th scope="row" class="px-5 py-3 text-left font-medium">고급 컴퓨터A</th><td class="px-5 py-3 text-right tabular-nums">220,000원</td></tr>
-              <tr><th scope="row" class="px-5 py-3 text-left font-medium">고급 컴퓨터B</th><td class="px-5 py-3 text-right tabular-nums">240,000원</td></tr>
-              <tr><th scope="row" class="px-5 py-3 text-left font-medium">고급 컴퓨터C</th><td class="px-5 py-3 text-right tabular-nums">260,000원</td></tr>
-              <tr><th scope="row" class="px-5 py-3 text-left font-medium">고급 컴퓨터D</th><td class="px-5 py-3 text-right tabular-nums">280,000원</td></tr>
-              <tr><th scope="row" class="px-5 py-3 text-left font-medium">고급 컴퓨터E</th><td class="px-5 py-3 text-right tabular-nums">300,000원</td></tr>
-            </tbody>
-          </table>
-        </div>
       </div>
-    </section>
 
-    <!-- 5. 선생님 -->
-    <section id="teachers" class="py-20 md:py-28 bg-white">
-      <div class="max-w-6xl mx-auto px-4 md:px-6">
-        <div class="reveal">
-          <p class="eyebrow text-brand-blue">선생님 소개</p>
-          <h2 class="mt-3 text-[30px] md:text-[44px] leading-[1.15] font-extrabold tracking-tight">아이 수준을<br class="md:hidden"> 먼저 보는 선생님들</h2>
+      <div class="projects">
+        <div class="p-head">
+          <h3 class="h3">학년에 따라 만드는 것이 달라요</h3>
+          <p>그림은 강사가 만든 수업 예시 작품이에요.</p>
         </div>
-        <div class="mt-10 grid md:grid-cols-2 gap-4">
-          <div class="reveal rounded-[28px] bg-brand-paper ring-1 ring-black/5 p-7 md:p-9">
-            <div class="flex items-center gap-4"><div class="w-14 h-14 rounded-2xl bg-brand-yellow flex items-center justify-center"><i data-feather="award"></i></div><div><p class="text-sm font-bold text-brand-sun">원장 직강</p><h3 class="text-xl font-extrabold">원장 선생님</h3></div></div>
-            <p class="mt-6 text-2xl font-bold leading-snug tracking-tight">"아이들의 잠재력을<br>정확하게 진단합니다."</p>
-            <ul class="mt-6 grid gap-2.5 text-[15px] text-slate-700">
-              <li class="flex gap-2.5"><i data-feather="check-circle" class="w-5 h-5 text-brand-sun shrink-0"></i>컴퓨터·코딩 교육 20년+ 경력</li>
-              <li class="flex gap-2.5"><i data-feather="check-circle" class="w-5 h-5 text-brand-sun shrink-0"></i>ITQ·DIAT·GTQ·컴퓨터활용능력 1급·2급 자격증 및 수행평가 지도</li>
-              <li class="flex gap-2.5"><i data-feather="check-circle" class="w-5 h-5 text-brand-sun shrink-0"></i>아이별 맞춤 커리큘럼 설계</li>
-            </ul>
+        <ul class="p-list">
+          <li class="p-row">
+            <img class="p-thumb p-thumb-left" loading="lazy" src="images/rabbit.webp" alt="강사가 만든 수업 예시 작품 「우주 토끼」" width="954" height="460">
+            <div class="p-name"><span class="p-who">초4 ~ 6</span><strong class="p-what">나만의 게임</strong></div>
+            <p class="p-desc">내가 기획한 게임을 완성하고 설명 포스터와 3분 발표까지 해요.</p>
+          </li>
+          <li class="p-row">
+            <img class="p-thumb" loading="lazy" src="gallery/previews/math.webp" alt="강사가 만든 수업 예시 작품 「암산 훈련소」" width="840" height="480">
+            <div class="p-name"><span class="p-who">중1 ~ 3</span><strong class="p-what">문제 해결 웹앱</strong></div>
+            <p class="p-desc">학교나 생활 속 불편을 푸는 앱을 만들고 탐구 보고서로 정리해요.</p>
+          </li>
+          <li class="p-row">
+            <img class="p-thumb" loading="lazy" src="gallery/previews/pendulum.webp" alt="강사가 만든 수업 예시 작품 「진자 실험실」" width="840" height="480">
+            <div class="p-name"><span class="p-who">과학고 예비 입학생 · 중2 ~ 3</span><strong class="p-what">과학 시뮬레이터</strong></div>
+            <p class="p-desc">공기 저항이나 진자 같은 현상을 시뮬레이션으로 실험하고 R&amp;E식 보고서를 써요.</p>
+          </li>
+          <li class="p-row">
+            <img class="p-thumb" loading="lazy" src="gallery/previews/dice.webp" alt="강사가 만든 수업 예시 작품 「주사위 통계실」" width="840" height="480">
+            <div class="p-name"><span class="p-who">고1 ~ 2</span><strong class="p-what">교과 데이터 탐구</strong></div>
+            <p class="p-desc">관심 교과 주제를 공개 데이터로 분석하고 그래프와 보고서로 정리해요.</p>
+          </li>
+        </ul>
+      </div>
+
+      <div class="steps">
+        <div class="s-head">
+          <h3 class="h3">반과 시간은 가능한 시간을 모아서 정해요</h3>
+          <p>학년과 가능한 <span class="nb">요일·시간을</span> 알려 주시면, 시간이 맞는 학생끼리 초등과 <span class="nb">중·고등을</span> 나눠 반을 짜고 수업 날짜와 교습비를 알려 드려요. 파이썬 기초와 <span class="nb">ITQ·DIAT·GTQ·컴퓨터활용능력</span> 자격증 방학 수업도 상담 때 안내드려요.</p>
+        </div>
+        <div class="s-act">
+          <div class="act-row">
+            <button type="button" class="btn open-booking" data-program="겨울방학 맞춤 그룹">무료 상담 신청<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+            <a href="tel:050714155007" class="tel">
+              <span class="tel-num"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>0507-1415-5007</span>
+              <span class="tel-hours">평일 13:00~20:00<span class="hide-m"> · 주말 휴무</span></span>
+            </a>
           </div>
-          <div class="reveal rounded-[28px] bg-brand-paper ring-1 ring-black/5 p-7 md:p-9">
-            <div class="flex items-center gap-4"><div class="w-14 h-14 rounded-2xl bg-brand-blue text-white flex items-center justify-center"><i data-feather="cpu"></i></div><div><p class="text-sm font-bold text-brand-blue">맞춤 그룹 담당</p><h3 class="text-xl font-extrabold">코딩 · AI 담당 강사</h3></div></div>
-            <p class="mt-6 text-2xl font-bold leading-snug tracking-tight">"아이 수준과 목표에 맞춰<br>그룹을 직접 구성합니다."</p>
-            <ul class="mt-6 grid gap-2.5 text-[15px] text-slate-700">
-              <li class="flex gap-2.5"><i data-feather="check-circle" class="w-5 h-5 text-brand-blue shrink-0"></i>경남과학고등학교 졸업</li>
-              <li class="flex gap-2.5"><i data-feather="check-circle" class="w-5 h-5 text-brand-blue shrink-0"></i>KAIST 전자공학과 학사·석사</li>
-              <li class="flex gap-2.5"><i data-feather="check-circle" class="w-5 h-5 text-brand-blue shrink-0"></i>IT 스타트업 개발 3년</li>
-              <li class="flex gap-2.5"><i data-feather="check-circle" class="w-5 h-5 text-brand-blue shrink-0"></i>부산대학교 치의학전문대학원 재학</li>
-            </ul>
-          </div>
+          <a href="#tuition" class="reg">등록 교습비 보기</a>
         </div>
+        <ol class="s-list">
+          <li class="s-item"><span class="s-num">1</span>상담 신청</li>
+          <li class="s-item"><span class="s-num">2</span>반 편성</li>
+          <li class="s-item"><span class="s-num">3</span>반·시간표 안내</li>
+          <li class="s-item"><span class="s-num">4</span>1월 11일 개강</li>
+        </ol>
       </div>
     </section>
 
-    <!-- 6. 시설 -->
-    <section class="py-20 md:py-28">
-      <div class="max-w-6xl mx-auto px-4 md:px-6">
-        <div class="reveal flex items-end justify-between gap-4">
-          <div><p class="eyebrow text-brand-blue">학원 둘러보기</p><h2 class="mt-3 text-[30px] md:text-[44px] leading-[1.15] font-extrabold tracking-tight">한 명당 한 대,<br>최신 PC</h2></div>
-        </div>
-        <div class="reveal mt-10 -mx-4 px-4 md:mx-0 md:px-0 flex md:grid md:grid-cols-[1.6fr_1fr] md:grid-rows-2 gap-3 overflow-x-auto snap-x hide-scroll">
-          <figure class="relative shrink-0 w-[85%] md:w-auto md:row-span-2 snap-start rounded-[24px] overflow-hidden"><img src="images/classroom.jpg" alt="율하 코딩학원 교실" class="w-full h-full aspect-[4/3] md:aspect-auto object-cover"><figcaption class="absolute left-4 bottom-4 bg-white/90 backdrop-blur rounded-full px-3 py-1 text-sm font-bold">수업 교실</figcaption></figure>
-          <figure class="relative shrink-0 w-[70%] md:w-auto snap-start rounded-[24px] overflow-hidden"><img src="images/desk.jpg" alt="율하 코딩학원 PC 자리" class="w-full h-full aspect-[4/3] object-cover"><figcaption class="absolute left-4 bottom-4 bg-white/90 backdrop-blur rounded-full px-3 py-1 text-sm font-bold">1인 1PC</figcaption></figure>
-          <figure class="relative shrink-0 w-[70%] md:w-auto snap-start rounded-[24px] overflow-hidden"><img src="images/lobby.jpg" alt="율하 코딩학원 라운지" class="w-full h-full aspect-[4/3] object-cover"><figcaption class="absolute left-4 bottom-4 bg-white/90 backdrop-blur rounded-full px-3 py-1 text-sm font-bold">쉬는 공간</figcaption></figure>
+    <!-- 3. 작품 전시관: 블록 없이 그림과 활자만 -->
+    <section class="gallery" id="gallery">
+      <div class="g-head">
+        <h2 class="h2">작품 전시관</h2>
+        <div class="g-info">
+          <p>우주 토끼는 여기서 바로 해 볼 수 있어요. 전시관에는 강사가 만든<br class="br-d"> 수업 예시 작품 20점이 걸려 있고, 전부 직접 눌러 볼 수 있어요.</p>
+          <a href="gallery/" class="link">전시관 보기<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
         </div>
       </div>
-    </section>
-
-    <!-- 7. 학원 소식 -->
-    <section class="py-20 md:py-24 bg-white">
-      <div class="max-w-6xl mx-auto px-4 md:px-6">
-        <div class="reveal flex items-end justify-between gap-4">
-          <div><p class="eyebrow text-brand-blue">학원 소식</p><h2 class="mt-3 text-[28px] md:text-[36px] font-extrabold tracking-tight">블로그에서 더 보기</h2></div>
-          <a href="https://blog.naver.com/swhisclass" target="_blank" rel="noopener" class="text-sm font-bold text-slate-500 hover:text-brand-ink flex items-center gap-1 shrink-0">전체보기 <i data-feather="arrow-up-right" class="w-4 h-4"></i></a>
-        </div>
-        <div class="mt-8 grid md:grid-cols-2 gap-4">
-          <a href="https://blog.naver.com/swhisclass/224483080050" target="_blank" rel="noopener" class="reveal lift group block rounded-[24px] bg-brand-paper ring-1 ring-black/5 p-7">
-            <span class="text-xs font-bold bg-brand-yellow/50 rounded-full px-2.5 py-1">겨울방학 특강</span>
-            <h3 class="mt-4 font-bold text-xl leading-snug tracking-tight group-hover:text-brand-blue">율하 코딩학원 겨울방학 특강, 정해진 반 말고 아이한테 맞춰서 해요</h3>
-            <p class="mt-3 text-sm text-slate-500">2026.11.19</p>
+      <div class="g-wall">
+        <div class="g-row1">
+          <figure class="g-fig g-big">
+            <canvas class="g-play" data-rabbit="play" tabindex="0" role="application" aria-label="우주 토끼 게임. 마우스나 손가락, 좌우 방향키로 토끼를 움직여 별을 받아요."></canvas>
+            <figcaption class="g-cap"><strong>우주 토끼</strong><span>게임 · 마우스나 손가락으로 토끼를 움직여 보세요</span></figcaption>
+          </figure>
+          <a href="gallery/lab.html?work=piano" class="g-fig">
+            <img loading="lazy" src="gallery/previews/piano.webp" alt="강사가 만든 수업 예시 작품 「구름 피아노」" width="840" height="480">
+            <span class="g-cap"><strong>구름 피아노</strong><span>음악</span></span>
           </a>
-          <a href="https://blog.naver.com/swhisclass/223369313025" target="_blank" rel="noopener" class="reveal lift group block rounded-[24px] bg-brand-paper ring-1 ring-black/5 p-7">
-            <span class="text-xs font-bold bg-blue-50 text-brand-blue rounded-full px-2.5 py-1">커리큘럼</span>
-            <h3 class="mt-4 font-bold text-xl leading-snug tracking-tight group-hover:text-brand-blue">재미있고 성취감 있는 SW미래영재 파이썬 마스터 과정</h3>
-            <p class="mt-3 text-sm text-slate-500">텍스트 코딩이 어렵다면, 예제와 프로젝트로 시작해요</p>
+          <a href="gallery/lab.html?work=pixel" class="g-fig">
+            <img loading="lazy" src="gallery/previews/pixel.webp" alt="강사가 만든 수업 예시 작품 「픽셀 공방」" width="840" height="480">
+            <span class="g-cap"><strong>픽셀 공방</strong><span>디자인</span></span>
           </a>
         </div>
+        <div class="g-row2">
+          <a href="gallery/lab.html?work=route" class="g-fig">
+            <img loading="lazy" src="gallery/previews/route.webp" alt="강사가 만든 수업 예시 작품 「길찾기 연구소」" width="840" height="480">
+            <span class="g-cap"><strong>길찾기 연구소</strong><span><span class="nb">수학·공학</span></span></span>
+          </a>
+          <a href="gallery/lab.html?work=land" class="g-fig">
+            <img loading="lazy" src="gallery/previews/land.webp" alt="강사가 만든 수업 예시 작품 「풍경 엽서」" width="840" height="480">
+            <span class="g-cap"><strong>풍경 엽서</strong><span>디자인</span></span>
+          </a>
+          <a href="gallery/lab.html?work=tree" class="g-fig">
+            <img loading="lazy" src="gallery/previews/tree.webp" alt="강사가 만든 수업 예시 작품 「프랙탈 숲」" width="840" height="480">
+            <span class="g-cap"><strong>프랙탈 숲</strong><span><span class="nb">수학·공학</span></span></span>
+          </a>
+          <a href="gallery/lab.html?work=wave" class="g-fig">
+            <img loading="lazy" src="gallery/previews/wave.webp" alt="강사가 만든 수업 예시 작품 「파동 실험실」" width="840" height="480">
+            <span class="g-cap"><strong>파동 실험실</strong><span>과학</span></span>
+          </a>
+        </div>
+        <div class="g-row3">
+          <a href="gallery/lab.html?work=drum" class="g-fig">
+            <img loading="lazy" src="gallery/previews/drum.webp" alt="강사가 만든 수업 예시 작품 「드럼 패드」" width="840" height="480">
+            <span class="g-cap"><strong>드럼 패드</strong><span>음악</span></span>
+          </a>
+          <a href="gallery/sticker/" class="g-fig">
+            <img loading="lazy" src="gallery/sticker/preview.png" alt="강사가 만든 수업 예시 작품 「스티커 랩」" width="840" height="480">
+            <span class="g-cap"><strong>스티커 랩</strong><span>디자인</span></span>
+          </a>
+          <a href="gallery/lab.html?work=shadow" class="g-fig hide-m">
+            <img loading="lazy" src="gallery/previews/shadow.webp" alt="강사가 만든 수업 예시 작품 「그림자 시계」" width="840" height="480">
+            <span class="g-cap"><strong>그림자 시계</strong><span>과학</span></span>
+          </a>
+        </div>
       </div>
     </section>
 
-    <!-- 8. 자주 묻는 질문 -->
-    <section id="faq" class="py-20 md:py-28">
-      <div class="max-w-3xl mx-auto px-4 md:px-6">
-        <div class="reveal">
-          <p class="eyebrow text-brand-blue">자주 묻는 질문</p>
-          <h2 class="mt-3 text-[30px] md:text-[44px] leading-[1.15] font-extrabold tracking-tight">학부모님들이<br>많이 물어보세요</h2>
-        </div>
-        <div class="mt-10 grid gap-3">
-          <details class="reveal group rounded-2xl bg-white ring-1 ring-black/5 px-6 py-5 open:ring-brand-blue/30"><summary class="flex items-center justify-between gap-4 font-bold text-[17px]">겨울방학 특강은 언제 시작하고 반은 어떻게 정하나요?<span class="faq-icon w-8 h-8 shrink-0 rounded-full bg-brand-paper flex items-center justify-center transition-transform"><i data-feather="plus" class="w-4 h-4"></i></span></summary><p class="mt-3 text-slate-600 leading-relaxed">2027년 1월 11일(월)에 개강하는 평일 수업이에요. 반당 6명이고, 상담 신청 때 학년과 가능한 요일·시간을 알려 주시면 모인 시간에 맞춰 반을 정해 안내드려요.</p></details>
-          <details class="reveal group rounded-2xl bg-white ring-1 ring-black/5 px-6 py-5 open:ring-brand-blue/30"><summary class="flex items-center justify-between gap-4 font-bold text-[17px]">온라인 게임 만들기 체험은 어떻게 하나요?<span class="faq-icon w-8 h-8 shrink-0 rounded-full bg-brand-paper flex items-center justify-center transition-transform"><i data-feather="plus" class="w-4 h-4"></i></span></summary><p class="mt-3 text-slate-600 leading-relaxed">상담 신청 후 학생이 직접 게임 아이디어를 적고, 점수나 목숨 같은 규칙을 정해 코드를 만들어요. 실행해 보고 규칙을 고친 뒤 내 게임을 HTML 파일로 가져갈 수 있어요.</p></details>
-          <details class="reveal group rounded-2xl bg-white ring-1 ring-black/5 px-6 py-5 open:ring-brand-blue/30"><summary class="flex items-center justify-between gap-4 font-bold text-[17px]">코딩을 처음 하는 초등학생도 괜찮나요?<span class="faq-icon w-8 h-8 shrink-0 rounded-full bg-brand-paper flex items-center justify-center transition-transform"><i data-feather="plus" class="w-4 h-4"></i></span></summary><p class="mt-3 text-slate-600 leading-relaxed">엔트리·스크래치 같은 블록코딩부터 시작해요. 학생 수준에 따라 개인별 맞춤 수업을 진행하므로 처음이어도 따라올 수 있어요.</p></details>
-          <details class="reveal group rounded-2xl bg-white ring-1 ring-black/5 px-6 py-5 open:ring-brand-blue/30"><summary class="flex items-center justify-between gap-4 font-bold text-[17px]">자격증 수업도 하나요?<span class="faq-icon w-8 h-8 shrink-0 rounded-full bg-brand-paper flex items-center justify-center transition-transform"><i data-feather="plus" class="w-4 h-4"></i></span></summary><p class="mt-3 text-slate-600 leading-relaxed">ITQ, DIAT, GTQ, 컴퓨터활용능력 1급·2급과 COS 엔트리, COS Pro 파이썬·C, 인공지능 자격증 AICE를 준비할 수 있어요. 학교 정보 수행평가와 탐구보고서도 함께 준비해요.</p></details>
-          <details class="reveal group rounded-2xl bg-white ring-1 ring-black/5 px-6 py-5 open:ring-brand-blue/30"><summary class="flex items-center justify-between gap-4 font-bold text-[17px]">수업료와 시간은 어떻게 되나요?<span class="faq-icon w-8 h-8 shrink-0 rounded-full bg-brand-paper flex items-center justify-center transition-transform"><i data-feather="plus" class="w-4 h-4"></i></span></summary><p class="mt-3 text-slate-600 leading-relaxed">학년, 과정, 주 몇 회인지에 따라 달라서 상담 때 안내드려요. 운영 시간은 평일 오후 1시~8시입니다.</p></details>
-          <details class="reveal group rounded-2xl bg-white ring-1 ring-black/5 px-6 py-5 open:ring-brand-blue/30"><summary class="flex items-center justify-between gap-4 font-bold text-[17px]">노트북이나 준비물이 필요한가요?<span class="faq-icon w-8 h-8 shrink-0 rounded-full bg-brand-paper flex items-center justify-center transition-transform"><i data-feather="plus" class="w-4 h-4"></i></span></summary><p class="mt-3 text-slate-600 leading-relaxed">학원에 1인 1PC가 있어요. 동영상이나 프로젝트 작업을 할 때는 노트북을 가져와야 할 수 있어요.</p></details>
-        </div>
+    <!-- 4. 수업 방식 8단계: 위에서 아래로 끼워지는 블록 -->
+    <section class="method" id="process">
+      <div class="m-copy">
+        <h2 class="h2">아이디어에서 발표까지,<br>여덟 단계</h2>
+        <p>어떤 프로젝트든 같은 순서로 진행해요. 단계마다 버전을 저장하기 때문에, 끝나면 만든 과정이 그대로 포트폴리오가 됩니다.</p>
+        <dl class="m-notes">
+          <div class="m-note"><dt>프롬프트로 만들어요</dt><dd>바꾸고 싶은 것은 AI에게 말로 시켜요.</dd></div>
+          <div class="m-note"><dt>파일 하나로 끝나요</dt><dd>집 컴퓨터에서도 똑같이 실행돼요.</dd></div>
+          <div class="m-note"><dt>버전으로 남겨요</dt><dd>프롬프트 일지가 포트폴리오가 돼요.</dd></div>
+        </dl>
       </div>
+      <ol class="stack m-stack">
+          <li class="blk blk-hat c-yellow"><svg class="dome" viewBox="0 0 120 21" aria-hidden="true"><path d="M0 22V21c31.25 -27.5 88.75 -27.5 120 0V22Z"/></svg>
+            <span class="m-head"><span class="m-num">01</span><strong class="m-title">기획</strong></span><span class="m-desc">만들 것을 한 장 기획서로 써요.</span>
+          </li>
+          <li class="blk c-white p-yellow"><svg class="bump" viewBox="0 0 45 10" aria-hidden="true"><path d="M0 -1V0c2.5 0 3.75 1.25 5 2.5l5 5c1.25 1.25 2.5 2.5 5 2.5h15c2.5 0 3.75 -1.25 5 -2.5l5 -5c1.25 -1.25 2.5 -2.5 5 -2.5V-1Z"/></svg>
+            <span class="m-head"><span class="m-num">02</span><strong class="m-title">첫 버전</strong></span><span class="m-desc">첫 프롬프트로 움직이는 결과물을 만들어요.</span>
+          </li>
+          <li class="blk c-sky p-white"><svg class="bump" viewBox="0 0 45 10" aria-hidden="true"><path d="M0 -1V0c2.5 0 3.75 1.25 5 2.5l5 5c1.25 1.25 2.5 2.5 5 2.5h15c2.5 0 3.75 -1.25 5 -2.5l5 -5c1.25 -1.25 2.5 -2.5 5 -2.5V-1Z"/></svg>
+            <span class="m-head"><span class="m-num">03</span><strong class="m-title">핵심 규칙</strong></span><span class="m-desc">점수, 계산, 데이터 같은 규칙을 더해요.</span>
+          </li>
+          <li class="blk c-white p-sky"><svg class="bump" viewBox="0 0 45 10" aria-hidden="true"><path d="M0 -1V0c2.5 0 3.75 1.25 5 2.5l5 5c1.25 1.25 2.5 2.5 5 2.5h15c2.5 0 3.75 -1.25 5 -2.5l5 -5c1.25 -1.25 2.5 -2.5 5 -2.5V-1Z"/></svg>
+            <span class="m-head"><span class="m-num">04</span><strong class="m-title">화면 다듬기</strong></span><span class="m-desc">디자인과 안내 문구를 손봐요.</span>
+          </li>
+          <li class="blk c-sky p-white"><svg class="bump" viewBox="0 0 45 10" aria-hidden="true"><path d="M0 -1V0c2.5 0 3.75 1.25 5 2.5l5 5c1.25 1.25 2.5 2.5 5 2.5h15c2.5 0 3.75 -1.25 5 -2.5l5 -5c1.25 -1.25 2.5 -2.5 5 -2.5V-1Z"/></svg>
+            <span class="m-head"><span class="m-num">05</span><strong class="m-title">테스트</strong></span><span class="m-desc">친구가 써 보고 찾은 문제를 고쳐요.</span>
+          </li>
+          <li class="blk c-yellow p-sky"><svg class="bump" viewBox="0 0 45 10" aria-hidden="true"><path d="M0 -1V0c2.5 0 3.75 1.25 5 2.5l5 5c1.25 1.25 2.5 2.5 5 2.5h15c2.5 0 3.75 -1.25 5 -2.5l5 -5c1.25 -1.25 2.5 -2.5 5 -2.5V-1Z"/></svg>
+            <span class="m-head"><span class="m-num">06</span><strong class="m-title">나만의 기능</strong></span><span class="m-desc">남과 다른 기능 하나를 넣어요.</span>
+          </li>
+          <li class="blk c-white p-yellow"><svg class="bump" viewBox="0 0 45 10" aria-hidden="true"><path d="M0 -1V0c2.5 0 3.75 1.25 5 2.5l5 5c1.25 1.25 2.5 2.5 5 2.5h15c2.5 0 3.75 -1.25 5 -2.5l5 -5c1.25 -1.25 2.5 -2.5 5 -2.5V-1Z"/></svg>
+            <span class="m-head"><span class="m-num">07</span><strong class="m-title">정리</strong></span><span class="m-desc">포스터, 보고서, 발표 자료로 정리해요.</span>
+          </li>
+          <li class="blk c-ink p-white"><svg class="bump" viewBox="0 0 45 10" aria-hidden="true"><path d="M0 -1V0c2.5 0 3.75 1.25 5 2.5l5 5c1.25 1.25 2.5 2.5 5 2.5h15c2.5 0 3.75 -1.25 5 -2.5l5 -5c1.25 -1.25 2.5 -2.5 5 -2.5V-1Z"/></svg>
+            <span class="m-head"><span class="m-num">08</span><strong class="m-title">발표</strong></span><span class="m-desc">직접 시연하고 발표해요.</span>
+          </li>
+      </ol>
     </section>
 
-    <!-- 9. 오시는 길 -->
-    <section id="location" class="py-20 md:py-28 bg-brand-ink text-white relative overflow-hidden">
-      <div class="absolute -left-24 -bottom-24 w-80 h-80 rounded-full bg-brand-blue/40 blur-3xl"></div>
-      <div class="relative max-w-6xl mx-auto px-4 md:px-6 grid lg:grid-cols-2 gap-10 items-center">
-        <div class="reveal">
-          <p class="eyebrow text-brand-yellow">오시는 길 · 상담</p>
-          <h2 class="mt-3 text-[30px] md:text-[44px] leading-[1.15] font-extrabold tracking-tight">율하1로 102<br>경보코아 203호</h2>
-          <ul class="mt-7 grid gap-3.5 text-white/75">
-            <li class="flex gap-3"><i data-feather="map-pin" class="w-5 h-5 text-brand-yellow shrink-0"></i>경상남도 김해시 율하1로 102, 경보코아 203호 (율하동)</li>
-            <li class="flex gap-3"><i data-feather="clock" class="w-5 h-5 text-brand-yellow shrink-0"></i>평일 13:00–20:00 · 주말 휴무</li>
-            <li class="flex gap-3"><i data-feather="phone" class="w-5 h-5 text-brand-yellow shrink-0"></i><span><a href="tel:050714155007" class="hover:text-white">0507-1415-5007</a> (대표) · <a href="tel:0559035000" class="hover:text-white">055-903-5000</a> (학원)</span></li>
+    <!-- 5. 교실 사진 -->
+    <section class="room">
+      <div class="room-copy">
+        <h3 class="h3">한 명당 한 대,<br>최신 PC</h3>
+        <p>수업 교실 · 1인 1PC</p>
+      </div>
+      <img loading="lazy" src="images/desk.jpg" alt="창가 쪽 수업 교실. 책상마다 PC가 놓여 있다." width="966" height="644">
+    </section>
+
+    <!-- 6. 수업 과정 3단계와 자격증: 단계가 오를수록 넓어지는 블록 -->
+    <section class="courses" id="courses">
+      <div class="c-head">
+        <h2 class="h2">코딩도, 자격증도<br>단계별로</h2>
+        <p>초등부터 고등까지, 학년과 수준에 맞춰<br class="br-d"> 이어지는 로드맵입니다.</p>
+      </div>
+      <ol class="stack c-stack">
+        <li class="blk blk-hat c-yellow c-blk cw1"><svg class="dome" viewBox="0 0 120 21" aria-hidden="true"><path d="M0 22V21c31.25 -27.5 88.75 -27.5 120 0V22Z"/></svg>
+          <div class="c-step"><span class="c-tag">1단계 · 기초</span><strong class="c-title">블록코딩 &amp;<br class="br-d"> 컴퓨터 자격증</strong></div>
+          <p><span class="nb">엔트리·스크래치로</span> 코딩을 시작하고 로봇을 직접 <span class="nb">움직여 봐요.</span> <span class="nb">엑셀·파워포인트·한글을</span> 익히며 COS 엔트리와 컴퓨터 자격증을 준비합니다.</p>
+        </li>
+        <li class="blk c-blue p-yellow c-blk cw2"><svg class="bump" viewBox="0 0 45 10" aria-hidden="true"><path d="M0 -1V0c2.5 0 3.75 1.25 5 2.5l5 5c1.25 1.25 2.5 2.5 5 2.5h15c2.5 0 3.75 -1.25 5 -2.5l5 -5c1.25 -1.25 2.5 -2.5 5 -2.5V-1Z"/></svg>
+          <div class="c-step"><span class="c-tag">2단계 · 실전</span><strong class="c-title">파이썬 &amp;<br class="br-d"> AI 프로젝트</strong></div>
+          <p>파이썬으로 앱과 게임을 만들고 동영상 편집도 배워요. <span class="nb">엑셀·파워포인트·한글로</span> 자료를 정리하고, <span class="nb">데이터·AI</span> 활용과 COS Pro 파이썬 3급을 준비합니다.</p>
+        </li>
+        <li class="blk c-ink p-blue c-blk cw3"><svg class="bump" viewBox="0 0 45 10" aria-hidden="true"><path d="M0 -1V0c2.5 0 3.75 1.25 5 2.5l5 5c1.25 1.25 2.5 2.5 5 2.5h15c2.5 0 3.75 -1.25 5 -2.5l5 -5c1.25 -1.25 2.5 -2.5 5 -2.5V-1Z"/></svg>
+          <div class="c-step"><span class="c-tag">3단계 · 심화</span><strong class="c-title">정보 수행평가 &amp;<br class="br-d"> 포트폴리오</strong></div>
+          <p>C/C++와 <span class="nb">데이터·AI를</span> 익혀 학교 정보 수행평가와 탐구보고서를 준비해요. 프로젝트를 완성하면서 COS Pro와 AICE에도 도전할 수 있어요.</p>
+        </li>
+      </ol>
+      <dl class="c-extra">
+        <div class="c-line">
+          <dt>준비할 수 있는 자격증</dt>
+          <dd><ul class="certs"><li>ITQ</li><li>DIAT</li><li>GTQ</li><li>컴퓨터활용능력 <span class="nb">1·2급</span></li><li>COS</li><li>COS Pro</li><li>AICE</li></ul></dd>
+        </div>
+        <div class="c-line">
+          <dt>지금 모집 중</dt>
+          <dd class="c-open"><strong>바이브 코딩 · AI로 내 프로젝트 만들기</strong><span>아이디어를 바탕으로 AI 도구를 활용해 <span class="nb">앱·게임을</span> 직접 만들어 보는 과정이에요.</span><button type="button" class="link open-booking" data-program="정규 과정">이 과정 상담 신청<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></dd>
+        </div>
+      </dl>
+    </section>
+
+    <!-- 7. 선생님: 줄과 활자만 -->
+    <section class="teachers" id="teachers">
+      <h2 class="h2">아이 수준을 먼저 보는<br>선생님들</h2>
+      <div class="t-grid">
+        <article class="t-card">
+          <div class="t-top"><span class="t-role">원장 직강</span><h3 class="h3">원장 선생님</h3></div>
+          <p class="t-quote">“아이들의 잠재력을<br>정확하게 진단합니다.”</p>
+          <ul class="t-facts">
+            <li><span class="nb">컴퓨터·코딩</span> 교육 20년+ 경력</li>
+            <li><span class="nb">ITQ·DIAT·GTQ·컴퓨터활용능력</span> <span class="nb">1급·2급</span> 자격증 및 수행평가 지도</li>
+            <li>아이별 맞춤 커리큘럼 설계</li>
           </ul>
-          <div class="mt-8 flex flex-wrap gap-2">
-            <a href="https://naver.me/xoHigSrx" target="_blank" rel="noopener" class="bg-[#03C75A] text-white rounded-2xl px-5 py-3.5 font-bold inline-flex items-center gap-2"><i data-feather="navigation" class="w-4 h-4"></i>네이버 지도</a>
-            <a href="https://blog.naver.com/swhisclass" target="_blank" rel="noopener" class="bg-white/10 hover:bg-white/15 text-white rounded-2xl px-5 py-3.5 font-bold inline-flex items-center gap-2"><i data-feather="book-open" class="w-4 h-4"></i>블로그</a>
-          </div>
-        </div>
-        <div class="reveal rounded-[28px] bg-white text-brand-ink p-7 md:p-9">
-          <div class="flex items-center gap-3"><img src="images/Gemini_Generated_Image_5q7wm5q7wm5q7wm5.png" alt="" class="w-12 h-12 rounded-full ring-1 ring-black/5"><div><h3 class="text-xl font-extrabold">무료 상담 신청</h3><p class="text-sm text-slate-500">선생님이 직접 연락드려요</p></div></div>
-          <button data-program="전화상담신청" class="open-booking mt-6 w-full bg-brand-blue hover:bg-blue-700 text-white rounded-2xl py-4 font-bold">무료 상담 신청</button>
-        </div>
+        </article>
+        <article class="t-card">
+          <div class="t-top"><span class="t-role">맞춤 그룹 담당</span><h3 class="h3">코딩 · AI 담당 강사</h3></div>
+          <p class="t-quote">“아이 수준과 목표에 맞춰<br>그룹을 직접 구성합니다.”</p>
+          <ul class="t-facts">
+            <li>경남과학고 졸업</li>
+            <li>KAIST 전자공학 <span class="nb">학·석사</span></li>
+            <li>IT 스타트업 개발 3년</li>
+            <li>부산대 치의학전문대학원 재학</li>
+          </ul>
+        </article>
       </div>
     </section>
 
-    <footer class="py-10 bg-black text-white/40 text-sm">
-      <div class="max-w-6xl mx-auto px-4 md:px-6 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-        <p><b class="text-white/80"><span class="text-brand-sky">S</span><span class="text-brand-yellow">W</span>미래영재컴퓨터학원</b> · 경상남도 김해시 율하1로 102 경보코아 203호</p>
-        <p><a href="#tuition" class="text-white/70 hover:text-white">김해교육지원청 등록 제3777호 · 교습비</a></p>
-        <p>© 2026 SW MIRAE ACADEMY</p>
+    <!-- 8. 코딩 스튜디오 · 온라인 게임 만들기 체험 -->
+    <section class="online" id="studio">
+      <div class="o-item">
+        <h3>코딩 스튜디오</h3>
+        <p>수업 때 쓰는 온라인 작업실이에요. 수업 코드와 개인 코드로 들어오면 회원가입 없이 내 작품을 이어서 만들 수 있어요.</p>
+        <a href="studio/" class="link">코딩 스튜디오 열기<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
       </div>
-    </footer>
+      <div class="o-item">
+        <h3>온라인 게임 만들기 체험</h3>
+        <p>ChatGPT로 만든 예시를 보고, 학생이 직접 새 게임의 목표와 규칙을 정해요. 실행해 보고 원하는 대로 고친 다음 HTML 파일로 가져갈 수 있어요. <span class="nb">무료 상담을</span> 신청한 학생에게 열려요.</p>
+        <a href="game/" class="link">게임 만들기 코너<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      </div>
+    </section>
+
+    <!-- 9. 교습비: 표 그대로 -->
+    <section class="tuition" id="tuition">
+      <div class="f-head">
+        <h2 class="h2">교습비 안내</h2>
+        <dl class="f-info">
+          <div><dt>학원명</dt><dd>SW미래영재컴퓨터학원</dd></div>
+          <div><dt>학원 등록번호</dt><dd>김해교육지원청 제3777호</dd></div>
+          <div><dt>등록 교습과정</dt><dd>컴퓨터</dd></div>
+        </dl>
+      </div>
+      <dl class="f-table">
+          <div class="f-th"><span>교습과목</span><span>월 교습비</span></div>
+          <div class="f-tr"><dt>초급 컴퓨터A</dt><dd>120,000원</dd></div>
+          <div class="f-tr"><dt>초급 컴퓨터B</dt><dd>140,000원</dd></div>
+          <div class="f-tr"><dt>중급 컴퓨터A</dt><dd>160,000원</dd></div>
+          <div class="f-tr"><dt>중급 컴퓨터B</dt><dd>180,000원</dd></div>
+          <div class="f-tr"><dt>중급 컴퓨터C</dt><dd>200,000원</dd></div>
+          <div class="f-th f-th2"><span>교습과목</span><span>월 교습비</span></div>
+          <div class="f-tr"><dt>고급 컴퓨터A</dt><dd>220,000원</dd></div>
+          <div class="f-tr"><dt>고급 컴퓨터B</dt><dd>240,000원</dd></div>
+          <div class="f-tr"><dt>고급 컴퓨터C</dt><dd>260,000원</dd></div>
+          <div class="f-tr"><dt>고급 컴퓨터D</dt><dd>280,000원</dd></div>
+          <div class="f-tr"><dt>고급 컴퓨터E</dt><dd>300,000원</dd></div>
+      </dl>
+    </section>
+
+    <!-- 10. 자주 묻는 질문: 첫 질문만 펼친 모양 -->
+    <section class="faq" id="faq">
+      <div class="q-copy">
+        <h2 class="h2">학부모님들이<br>자주 묻는 질문</h2>
+        <div class="q-more">
+          <p>더 궁금한 점은 전화로 물어보세요.</p>
+          <a href="tel:050714155007" class="tel">
+            <span class="tel-num"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>0507-1415-5007</span>
+            <span class="tel-hours">평일 13:00~20:00<span class="hide-m"> · 주말 휴무</span></span>
+          </a>
+        </div>
+      </div>
+      <div class="q-list">
+          <details class="q-item" open>
+            <summary class="q-q"><span>겨울방학 특강은 언제 시작하고 반은 어떻게 정하나요?</span><svg viewBox="0 0 24 24" aria-hidden="true"><path class="q-plus" d="M12 5v14"/><path d="M5 12h14"/></svg></summary>
+            <p class="q-a">2027년 1월 11일(월)에 개강하는 평일 수업이에요. 반당 6명이고, 상담 신청 때 학년과 가능한 <span class="nb">요일·시간을</span> 알려 주시면 모인 시간에 맞춰 반을 정해 안내드려요.</p>
+          </details>
+          <details class="q-item">
+            <summary class="q-q"><span>온라인 게임 만들기 체험은 <span class="nb">어떻게 하나요?</span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path class="q-plus" d="M12 5v14"/><path d="M5 12h14"/></svg></summary>
+            <p class="q-a">상담 신청 후 학생이 직접 게임 아이디어를 적고, 점수나 목숨 같은 규칙을 정해 코드를 만들어요. 실행해 보고 규칙을 고친 뒤 내 게임을 HTML 파일로 가져갈 수 있어요.</p>
+          </details>
+          <details class="q-item">
+            <summary class="q-q"><span>코딩을 처음 하는 초등학생도 괜찮나요?</span><svg viewBox="0 0 24 24" aria-hidden="true"><path class="q-plus" d="M12 5v14"/><path d="M5 12h14"/></svg></summary>
+            <p class="q-a"><span class="nb">엔트리·스크래치</span> 같은 블록코딩부터 시작해요. 학생 수준에 따라 개인별 맞춤 수업을 진행하므로 처음이어도 따라올 수 있어요.</p>
+          </details>
+          <details class="q-item">
+            <summary class="q-q"><span>자격증 수업도 하나요?</span><svg viewBox="0 0 24 24" aria-hidden="true"><path class="q-plus" d="M12 5v14"/><path d="M5 12h14"/></svg></summary>
+            <p class="q-a">ITQ, DIAT, GTQ, 컴퓨터활용능력 <span class="nb">1급·2급과</span> COS 엔트리, COS Pro <span class="nb">파이썬·C,</span> 인공지능 자격증 AICE를 준비할 수 있어요. 학교 정보 수행평가와 탐구보고서도 함께 준비해요.</p>
+          </details>
+          <details class="q-item">
+            <summary class="q-q"><span>수업료와 시간은 어떻게 되나요?</span><svg viewBox="0 0 24 24" aria-hidden="true"><path class="q-plus" d="M12 5v14"/><path d="M5 12h14"/></svg></summary>
+            <p class="q-a">학년, 과정, 주 몇 회인지에 따라 달라서 상담 때 안내드려요. 운영 시간은 평일 오후 1시~8시입니다.</p>
+          </details>
+          <details class="q-item">
+            <summary class="q-q"><span>노트북이나 준비물이 필요한가요?</span><svg viewBox="0 0 24 24" aria-hidden="true"><path class="q-plus" d="M12 5v14"/><path d="M5 12h14"/></svg></summary>
+            <p class="q-a">학원에 1인 1PC가 있어요. 동영상이나 프로젝트 작업을 할 때는 노트북을 가져와야 할 수 있어요.</p>
+          </details>
+      </div>
+    </section>
+
+    <!-- 11. 블로그 글 -->
+    <section class="blog">
+      <div class="b-head">
+        <h3 class="h3">블로그에서 더 보기</h3>
+        <a href="https://blog.naver.com/swhisclass" target="_blank" rel="noopener" class="link">전체보기<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9"/></svg></a>
+      </div>
+      <div class="b-list">
+        <a href="https://blog.naver.com/swhisclass/224483080050" target="_blank" rel="noopener" class="b-item">
+          <span class="b-meta">겨울방학 특강 · 2026.11.19</span>
+          <strong class="b-title">율하 코딩학원 겨울방학 특강, 정해진 반 말고 아이한테 맞춰서 해요</strong>
+        </a>
+        <a href="https://blog.naver.com/swhisclass/223369313025" target="_blank" rel="noopener" class="b-item">
+          <span class="b-meta">커리큘럼</span>
+          <strong class="b-title">재미있고 성취감 있는 SW미래영재 파이썬 마스터 과정</strong>
+          <span class="sub">텍스트 코딩이 어렵다면, 예제와 프로젝트로 시작해요</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- 12. 오시는 길 · 상담 -->
+    <section class="place" id="location">
+      <div class="pl-copy" id="trial">
+        <h2 class="h2">율하1로 102,<br>경보코아 203호</h2>
+        <dl class="pl-info">
+          <div class="hide-m"><dt>주소</dt><dd>경상남도 김해시 율하1로 102, 경보코아 203호 (율하동)</dd></div>
+          <div><dt>운영</dt><dd>평일 13:00~20:00 · 주말 휴무</dd></div>
+          <div><dt>전화</dt><dd><a href="tel:050714155007" class="nb">0507-1415-5007</a> (대표) <span class="hide-m">· </span><br class="br-m"><a href="tel:0559035000" class="nb">055-903-5000</a> (학원)</dd></div>
+        </dl>
+        <div class="pl-act">
+          <div class="act-row">
+            <button type="button" class="btn open-booking" data-program="전화상담신청">무료 상담 신청<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+            <span class="pl-note">선생님이 직접 연락드려요</span>
+          </div>
+          <div class="pl-links">
+            <a href="https://naver.me/xoHigSrx" target="_blank" rel="noopener" class="link">네이버 지도<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9"/></svg></a>
+            <a href="https://blog.naver.com/swhisclass" target="_blank" rel="noopener" class="link">블로그<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9"/></svg></a>
+          </div>
+        </div>
+      </div>
+      <div class="pl-photo">
+        <img loading="lazy" src="images/lobby.jpg" alt="학원 안 쉬는 공간. 아치 창과 나무 벽이 보인다." width="966" height="644">
+        <span>쉬는 공간</span>
+      </div>
+    </section>
+
   </main>
 
-  <!-- 휴대폰 하단 고정 버튼 -->
-  <div class="fixed bottom-0 inset-x-0 glass border-t border-black/5 md:hidden z-40 safe-bottom px-3 pt-3">
-    <div class="flex gap-2">
-      <a href="tel:050714155007" class="flex-1 bg-white ring-1 ring-black/10 rounded-2xl py-3.5 font-bold flex items-center justify-center gap-1.5 active:scale-95 transition-transform"><i data-feather="phone" class="w-4 h-4"></i>전화</a>
-      <button data-program="전화상담신청" class="open-booking flex-[1.6] bg-brand-blue text-white rounded-2xl py-3.5 font-bold shadow-[0_10px_24px_-10px_rgba(37,99,235,.8)] flex items-center justify-center gap-1.5 active:scale-95 transition-transform"><i data-feather="zap" class="w-4 h-4"></i>무료 상담</button>
+  <footer class="foot">
+    <div class="foot-id">
+      <img src="images/logo.png" alt="SW미래영재컴퓨터학원" width="450" height="175">
+      <p>SW미래영재컴퓨터학원 · 경상남도 김해시 율하1로 102 경보코아 203호<br>김해교육지원청 등록 제3777호 · 교습과정 컴퓨터</p>
     </div>
+    <div class="foot-end">
+      <a href="#tuition">교습비 보기</a>
+      <p>© 2026 SW MIRAE ACADEMY</p>
+    </div>
+  </footer>
+
+  <div class="dock">
+    <a href="tel:050714155007" class="dock-tel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>전화</a>
+    <button type="button" class="btn open-booking" data-program="전화상담신청">무료 상담 신청<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
   </div>
 
-  <!-- Booking Modal (Light Mode Styled) -->
-  <div id="booking-modal" class="fixed inset-0 z-[100] w-full h-full p-0 m-0 bg-transparent hidden" role="dialog"
-    aria-modal="true">
-    <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-sm transition-opacity" id="modal-backdrop"></div>
-
-    <div
-      class="absolute inset-x-0 bottom-0 md:top-1/2 md:left-1/2 md:bottom-auto md:-translate-x-1/2 md:-translate-y-1/2 bg-white md:w-[600px] shadow-2xl flex flex-col transition-transform duration-300 transform translate-y-full h-[85vh] md:h-auto md:max-h-[85vh] rounded-t-3xl md:rounded-3xl overflow-hidden"
-      id="modal-panel">
-
-      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-white sticky top-0 z-20">
-        <h3 class="font-bold text-lg text-slate-900">무료 상담 신청</h3>
-        <button id="booking-close"
-          class="p-2 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-900 transition-colors">
-          <i data-feather="x" class="w-5 h-5"></i>
-        </button>
-      </div>
-
-      <div class="overflow-y-auto p-6 hide-scroll flex-1">
-        <!-- Success View -->
-        <div id="success-view" class="hidden flex-col items-center justify-center py-10 text-center h-full">
-          <div class="w-16 h-16 rounded-full bg-green-100 text-green-600 flex items-center justify-center mb-6">
-            <i data-feather="check" class="w-8 h-8"></i>
+  <!-- 상담 신청 창 -->
+  <dialog class="modal" id="booking-modal" aria-labelledby="booking-title">
+    <div class="m-top">
+      <h2 id="booking-title">무료 상담 신청</h2>
+      <button type="button" class="close" id="booking-close" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="m-body" id="booking-body">
+      <form class="form" id="booking-form">
+        <p class="note">학생 이름, 학년, 연락처를 남겨주시면<br><b>전담 상담 선생님이 전화로 안내해 드립니다.</b></p>
+        <div class="fields">
+          <div class="fld"><label for="input-name">학생 이름</label><input class="box" type="text" id="input-name" required autocomplete="off" placeholder="예: 김코딩"></div>
+          <div class="fld"><label for="input-grade">학년</label><input class="box" type="text" id="input-grade" required autocomplete="off" placeholder="예: 초5, 중2"></div>
+          <div class="fld"><label for="input-program">관심 프로그램</label>
+            <select class="box" id="input-program">
+              <option value="전화상담신청">상담 후 결정</option>
+              <option value="온라인 게임 만들기 체험">온라인 게임 만들기 체험</option>
+              <option value="겨울방학 맞춤 그룹">겨울방학 특강 (1월 11일 개강)</option>
+              <option value="정규 과정">정규 과정</option>
+            </select>
           </div>
-          <h4 class="text-2xl font-bold text-slate-900 mb-2">신청 완료!</h4>
-          <p class="text-slate-600">담당자가 확인하고 전화로 상담을 안내해 드립니다.</p>
-          <a id="open-game" href="game/" class="hidden mt-5 bg-brand-blue hover:bg-blue-700 text-white rounded-xl px-5 py-3 font-bold">온라인 게임 만들기 시작</a>
-          <button id="copy-game-link" type="button" class="hidden mt-3 px-4 py-2 text-brand-blue font-bold">다른 기기에서 열 링크 복사</button>
-          <input id="game-link" type="text" readonly aria-label="다른 기기에서 열 게임 체험 링크" class="hidden mt-2 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-          <p id="game-link-status" class="text-sm text-slate-600" role="status"></p>
-          <p id="game-access-notice" class="hidden mt-4 text-sm text-slate-600">체험이 열리지 않으면 상담 연락 때 학원에 말씀해 주세요.</p>
+          <div class="fld"><label for="input-notes">원하는 수업 · 가능한 시간 <small>(선택)</small></label><textarea class="box" id="input-notes" rows="3" placeholder="예: 월·목 오전 가능 / 화·금 오후 가능 / 파이썬 처음 배워요 / 게임을 만들어 보고 싶어요"></textarea></div>
+          <div class="fld"><label for="input-phone">연락처</label><input class="box" type="tel" id="input-phone" required autocomplete="tel" placeholder="010-0000-0000"></div>
         </div>
+        <p class="m-error" id="booking-error" role="alert" hidden>신청이 접수되지 않았습니다. 잠시 후 다시 시도하시거나 <a href="tel:050714155007" class="nb">0507-1415-5007</a>로 전화 주세요.</p>
+        <button type="submit" class="btn" id="submit-booking"><span>상담 신청하기</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+      </form>
 
-        <form id="booking-form" class="space-y-6">
-          <div class="bg-blue-50 p-4 rounded-xl text-sm text-blue-800 leading-relaxed mb-6">
-            <i data-feather="info" class="w-4 h-4 inline mr-1 mb-0.5"></i>
-            학생 이름, 학년, 연락처를 남겨주시면<br>
-            <strong>전담 상담 선생님이 전화로 안내해 드립니다.</strong>
-          </div>
-
-          <div class="space-y-4">
-            <div>
-              <label class="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">학생 이름</label>
-              <input type="text" id="input-name" required placeholder="예: 김코딩"
-                class="w-full bg-slate-50 border border-slate-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-slate-900 text-sm px-4 py-3 rounded-lg placeholder-slate-400 transition-colors">
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">학년</label>
-              <input type="text" id="input-grade" required placeholder="예: 초5, 중2"
-                class="w-full bg-slate-50 border border-slate-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-slate-900 text-sm px-4 py-3 rounded-lg placeholder-slate-400 transition-colors">
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">관심 프로그램</label>
-              <select id="input-program"
-                class="w-full bg-slate-50 border border-slate-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-slate-900 text-sm px-4 py-3 rounded-lg transition-colors">
-                <option value="전화상담신청">상담 후 결정</option>
-                <option value="온라인 게임 만들기 체험">온라인 게임 만들기 체험</option>
-                <option value="겨울방학 맞춤 그룹">겨울방학 특강 (1월 11일 개강)</option>
-                <option value="정규 과정">정규 과정</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">원하는 수업 · 가능한 시간 (선택)</label>
-              <textarea id="input-notes" rows="3" placeholder="예: 월·목 오전 가능 / 화·금 오후 가능 / 파이썬 처음 배워요 / 게임을 만들어 보고 싶어요"
-                class="w-full bg-slate-50 border border-slate-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-slate-900 text-sm px-4 py-3 rounded-lg placeholder-slate-400 transition-colors"></textarea>
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">연락처</label>
-              <input type="tel" id="input-phone" placeholder="010-0000-0000" required
-                class="w-full bg-slate-50 border border-slate-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-slate-900 text-sm px-4 py-3 rounded-lg placeholder-slate-400 transition-colors">
-            </div>
-          </div>
-
-          <div class="pt-2 safe-bottom">
-            <button type="submit" id="submit-booking"
-              class="w-full bg-[#2563EB] hover:bg-blue-700 text-white border border-transparent py-4 text-sm font-bold shadow-xl shadow-slate-200 transition-all rounded-xl active:scale-95">
-              상담 신청하기
-            </button>
-          </div>
-        </form>
+      <div class="done" id="success-view" tabindex="-1" hidden>
+        <div class="done-head">
+          <span class="check"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+          <div class="done-text"><h3>신청 완료!</h3><p>담당자가 확인하고<br> 전화로 상담을 안내해 드립니다.</p></div>
+        </div>
+        <div class="done-act" id="game-access" hidden>
+          <a id="open-game" href="game/" class="btn">온라인 게임 만들기 시작<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+          <button type="button" id="copy-game-link" class="link">다른 기기에서 열 링크 복사</button>
+          <input class="box" id="game-link" type="text" readonly aria-label="다른 기기에서 열 게임 체험 링크" hidden>
+          <p class="done-note done-status" id="game-link-status" role="status"></p>
+        </div>
+        <p class="done-note" id="game-access-notice" hidden>체험이 열리지 않으면 상담 연락 때 학원에 말씀해 주세요.</p>
       </div>
     </div>
-  </div>
+  </dialog>
 
   <script src="booking-api.js"></script>
-  <script src="hero-demo.js?v=2" defer></script>
+  <script src="rabbit.js?v=1" defer></script>
   <script>
-    try { feather.replace(); } catch (e) { console.error('Feather init failed', e); }
-
-    // 스크롤하면 부드럽게 나타나기
+    // 상단 메뉴: 내려가면 줄이 생기고, 좁은 화면에서는 펼친다
     (function () {
-      const els = document.querySelectorAll('.reveal');
-      if (!('IntersectionObserver' in window)) { els.forEach(el => el.classList.add('in')); return; }
-      const io = new IntersectionObserver(entries => entries.forEach(en => { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } }), { rootMargin: '0px 0px -40px 0px' });
-      els.forEach(el => io.observe(el));
-    })();
-
-    // 휴대폰 메뉴
-    (function () {
-      const btn = document.getElementById('menu-btn'), menu = document.getElementById('mobile-menu');
-      const hd = document.getElementById('site-header');
-      btn.addEventListener('click', () => { const open = menu.classList.toggle('hidden') === false; btn.setAttribute('aria-expanded', open); hd.classList.toggle('menu-open', open); });
-      menu.addEventListener('click', e => { if (e.target.closest('a')) { menu.classList.add('hidden'); btn.setAttribute('aria-expanded', false); hd.classList.remove('menu-open'); } });
-    })();
-
-    // 상단 메뉴 색 전환(어두운 첫 화면 위에서는 투명) + 읽은 만큼 차는 막대
-    (function () {
-      const hd = document.getElementById('site-header'), bar = document.getElementById('scroll-bar');
-      function onScroll() {
-        hd.classList.toggle('at-top', window.scrollY < 24);
-        const d = document.documentElement, max = d.scrollHeight - d.clientHeight;
-        bar.style.transform = 'scaleX(' + (max > 0 ? Math.min(1, window.scrollY / max) : 0) + ')';
-      }
+      const head = document.getElementById('site-header'), btn = document.getElementById('menu-btn'), sheet = document.getElementById('menu-sheet');
+      const onScroll = () => head.classList.toggle('is-moved', window.scrollY > 8);
       onScroll();
       window.addEventListener('scroll', onScroll, { passive: true });
-      window.addEventListener('resize', onScroll);
+      function setMenu(open) { sheet.hidden = !open; btn.setAttribute('aria-expanded', String(open)); }
+      btn.addEventListener('click', () => setMenu(sheet.hidden));
+      sheet.addEventListener('click', e => { if (e.target.closest('a')) setMenu(false); });
+      document.addEventListener('click', e => { if (!sheet.hidden && !head.contains(e.target)) setMenu(false); });
+      document.addEventListener('keydown', e => { if (e.key === 'Escape' && !sheet.hidden) { setMenu(false); btn.focus(); } });
+      window.matchMedia('(min-width: 1181px)').addEventListener?.('change', e => { if (e.matches) setMenu(false); });
     })();
 
-    // 겨울특강 개강(2027-01-11, 한국 시간)까지 남은 날
-    (function () {
-      const el = document.getElementById('dday');
-      if (!el) return;
-      const days = Math.ceil((new Date('2027-01-11T00:00:00+09:00') - new Date()) / 86400000);
-      if (days > 0) el.textContent = 'D-' + days;
-      else if (days === 0) el.textContent = 'D-DAY';
-    })();
+    const TEACHER = '상담전담팀';
+    const $ = id => document.getElementById(id);
+    const modal = $('booking-modal'), form = $('booking-form'), done = $('success-view'), errorBox = $('booking-error');
+    const gameLink = $('game-link'), gameLinkStatus = $('game-link-status');
 
-    const FAIL_MSG = '신청이 접수되지 않았습니다. 잠시 후 다시 시도하시거나 0507-1415-5007로 전화 주세요.';
-
-    // Default fallback values for "Callback Request" mode
-    const DEFAULT_PAYLOAD = {
-      teacher: '상담전담팀',
-      program: '전화상담신청'
-    };
-
-    const modal = document.getElementById('booking-modal');
-    const panel = document.getElementById('modal-panel');
-    const bookingForm = document.getElementById('booking-form');
-    const successView = document.getElementById('success-view');
-    const openGame = document.getElementById('open-game');
-    const gameLink = document.getElementById('game-link');
-    const gameLinkStatus = document.getElementById('game-link-status');
-    const copyGameLink = document.getElementById('copy-game-link');
-
-    function openBooking() {
-      modal.classList.remove('hidden');
-      setTimeout(() => panel.classList.remove('translate-y-full'), 10);
+    function showModal() {
+      if (!modal.open) { if (modal.showModal) modal.showModal(); else modal.setAttribute('open', ''); }
+      document.body.classList.add('is-locked');
     }
-
+    function openBooking(program) {
+      form.hidden = false; done.hidden = true; errorBox.hidden = true;
+      if (program) $('input-program').value = program;
+      showModal();
+      $('booking-body').scrollTop = 0;
+    }
     function closeBooking() {
-      panel.classList.add('translate-y-full');
-      setTimeout(() => modal.classList.add('hidden'), 300);
+      if (modal.close) modal.close(); else modal.removeAttribute('open');
+      document.body.classList.remove('is-locked');
     }
-
-    // Use event delegation for reliability across all buttons
-    document.addEventListener('click', (e) => {
+    document.addEventListener('click', e => {
       const btn = e.target.closest('.open-booking');
-      if (btn) {
-        e.preventDefault();
-        bookingForm.classList.remove('hidden');
-        successView.classList.add('hidden');
-        successView.classList.remove('flex');
-        openBooking();
-        if (btn.dataset.program) document.getElementById('input-program').value = btn.dataset.program;
-      }
+      if (btn) openBooking(btn.dataset.program);
     });
-    document.getElementById('booking-close').addEventListener('click', closeBooking);
-    document.getElementById('modal-backdrop').addEventListener('click', closeBooking);
-    copyGameLink.addEventListener('click', async () => {
+    $('booking-close').addEventListener('click', closeBooking);
+    modal.addEventListener('close', () => document.body.classList.remove('is-locked'));
+    // 창 바깥(어두운 곳)을 눌렀을 때만 닫는다. 창 안에서 글자를 끌다가 밖에서 놓은 경우는 닫지 않는다.
+    let pressedOutside = false;
+    modal.addEventListener('pointerdown', e => { pressedOutside = e.target === modal; });
+    modal.addEventListener('click', e => { if (e.target === modal && pressedOutside) closeBooking(); });
+
+    $('copy-game-link').addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText(gameLink.value);
         gameLinkStatus.textContent = '체험 링크를 복사했어요. 복사한 링크는 7일 동안 열 수 있어요.';
       } catch (_) {
-        gameLink.classList.remove('hidden');
-        gameLink.focus();
-        gameLink.select();
+        gameLink.hidden = false; gameLink.focus(); gameLink.select();
         gameLinkStatus.textContent = '위에 표시된 링크를 복사해 주세요.';
       }
     });
 
-    if (new URLSearchParams(location.search).get('consult') === 'game') {
-      document.getElementById('input-program').value = '온라인 게임 만들기 체험';
-      openBooking();
-    }
+    if (new URLSearchParams(location.search).get('consult') === 'game') openBooking('온라인 게임 만들기 체험');
 
-    bookingForm.addEventListener('submit', async (e) => {
+    form.addEventListener('submit', async e => {
       e.preventDefault();
-
-      const btn = document.getElementById('submit-booking');
+      const btn = $('submit-booking'), label = btn.querySelector('span');
       if (btn.disabled) return;
-      const originalText = btn.innerHTML;
-      btn.disabled = true;
-      btn.innerHTML = '<i data-feather="loader" class="w-4 h-4 animate-spin inline mr-2"></i> 신청 처리 중...';
-      window.feather?.replace();
+      btn.disabled = true; label.textContent = '신청 처리 중...'; errorBox.hidden = true;
 
-      // Generate today's date YYYY-MM-DD
-      const now = new Date();
-      const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-
-      // 서버는 (담당·날짜·시간)이 같으면 '이미 예약됨'으로 거절한다.
-      // 상담 신청은 시간 개념이 없으므로 신청 시각(시:분)을 넣고, 겹치면 1분씩 밀어서 다시 보낸다.
       const pad = n => String(n).padStart(2, '0');
-      const basePayload = {
+      const now = new Date();
+      const payload = {
         mode: 'reserve',
-        teacher: DEFAULT_PAYLOAD.teacher,
-        program: document.getElementById('input-program').value || DEFAULT_PAYLOAD.program,
-        date: todayStr,
-        name: document.getElementById('input-name').value,
-        grade: document.getElementById('input-grade').value,
-        phone: document.getElementById('input-phone').value,
-        notes: document.getElementById('input-notes').value.trim() || "전화 상담 요청"
+        teacher: TEACHER,
+        program: $('input-program').value || '전화상담신청',
+        date: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`,
+        name: $('input-name').value,
+        grade: $('input-grade').value,
+        phone: $('input-phone').value,
+        notes: $('input-notes').value.trim() || '전화 상담 요청'
       };
-
       try {
+        // 서버는 (담당·날짜·시간)이 같으면 '이미 예약됨'으로 거절한다.
+        // 상담 신청은 시간 개념이 없으므로 신청 시각(시:분)을 넣고, 겹치면 1분씩 밀어서 다시 보낸다.
         let receipt = null;
-        let minutes = now.getHours() * 60 + now.getMinutes();
+        const minutes = now.getHours() * 60 + now.getMinutes();
         for (let attempt = 0; attempt < 8 && !receipt; attempt++) {
           const m = Math.min(minutes + attempt, 23 * 60 + 59);
-          const res = await requestBooking({ ...basePayload, time: `${pad(Math.floor(m / 60))}:${pad(m % 60)}` });
+          const res = await requestBooking({ ...payload, time: `${pad(Math.floor(m / 60))}:${pad(m % 60)}` });
           let json = null;
           try { json = await res.json(); } catch (_) {}
           if (res.ok && json && json.ok) { receipt = json; break; }
           if (!(res.status === 409 || (json && json.error === 'CONFLICT'))) break; // 겹침이 아닌 오류는 재시도 안 함
         }
-        if (!receipt) {
-          alert(FAIL_MSG);
-          return;
-        }
+        if (!receipt) throw new Error('booking rejected');
         const grant = typeof receipt.gameAccess === 'string' ? receipt.gameAccess : '';
         const url = new URL('game/', document.baseURI);
-        if (grant) url.hash = new URLSearchParams({access: grant}).toString();
-        openGame.href = url.href;
-        gameLink.value = url.href;
-        gameLink.classList.add('hidden');
-        gameLinkStatus.textContent = '';
-        copyGameLink.classList.toggle('hidden', !grant);
-        openGame.classList.toggle('hidden', !grant);
-        document.getElementById('game-access-notice').classList.toggle('hidden', Boolean(grant));
-        bookingForm.reset();
-        bookingForm.classList.add('hidden');
-        successView.classList.remove('hidden');
-        successView.classList.add('flex');
+        if (grant) url.hash = new URLSearchParams({ access: grant }).toString();
+        $('open-game').href = url.href;
+        gameLink.value = url.href; gameLink.hidden = true; gameLinkStatus.textContent = '';
+        $('game-access').hidden = !grant;
+        $('game-access-notice').hidden = Boolean(grant);
+        form.reset(); form.hidden = true; done.hidden = false;
+        showModal(); // 처리 중에 창을 닫았어도 결과는 다시 띄워 알린다
+        done.focus();
       } catch (err) {
         console.error('Booking request failed', err);
-        alert(FAIL_MSG);
+        form.hidden = false; done.hidden = true; errorBox.hidden = false;
+        showModal();
+        btn.scrollIntoView({ block: 'end' });
       } finally {
-        btn.disabled = false;
-        btn.innerHTML = originalText;
+        btn.disabled = false; label.textContent = '상담 신청하기';
       }
     });
   </script>
 </body>
-
 </html>
