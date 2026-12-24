@@ -453,7 +453,26 @@ test('the teacher sets the class model and effort, and a student request cannot 
   assert.deepEqual(engines.at(-1), ['gpt-6.2-sol', 'low', 2200]);
   assert.equal((await call('desk', admin)).session.model, 'sol');
   await start(2);
+  // A page closed mid-answer can leave a lock behind. Only a student lock ends with its lesson.
+  const practice = token();
+  db.prepare('INSERT INTO seats(id,hash,expires,updated) VALUES(?,?,?,0)').run(
+    practice,
+    practice,
+    now() + 1e6,
+  );
+  db.prepare('INSERT INTO practice(seat,week) VALUES(?,1)').run(practice);
+  for (const seat of [seats[0].id, practice])
+    db.prepare('INSERT INTO generations VALUES(?,?,?)').run(seat, 'left', now() + 300000);
+  await ask(key, 'locked', {}, 409);
   await start(3);
+  await ask(key, 'new lesson');
+  assert.deepEqual(
+    db
+      .prepare('SELECT seat FROM generations')
+      .all()
+      .map((r) => r.seat),
+    [practice],
+  );
   assert.equal(db.prepare('SELECT count(*) AS n FROM lesson_ai').get().n, 1);
 });
 
@@ -467,6 +486,7 @@ test('the private test seat picks a model per request with room and time to matc
   assert.deepEqual(engines.at(-1), ['gpt-6.2-sol', 'low', 2200]);
   for (const [model, effort, engine, ms] of [
     ['astra', 'medium', ['gpt-6.3-astra', 'medium', 8000], 90000],
+    ['terra', 'high', ['gpt-6.1-terra', 'high', 16000], 180000],
     ['luna', 'xhigh', ['gpt-6-luna', 'xhigh', 25000], 240000],
   ]) {
     timeout.mock.resetCalls();
@@ -497,7 +517,8 @@ test('a slow answer is reported as such, and the seat stays reserved for as long
   });
   const request = { prompt: 'try', code: '<main></main>', model: 'astra', effort: 'xhigh' };
   assert.match((await use('ai', key, request, 504)).error, /늦어져서/);
-  assert(reserved > 240000 + 45000);
+  // Input check, generation and output check can each use their full time.
+  assert(reserved > 45000 + 240000 + 45000);
   assert.equal(db.prepare('SELECT count(*) AS n FROM generations').get().n, 0);
 });
 

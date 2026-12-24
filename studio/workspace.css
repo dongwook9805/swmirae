@@ -640,7 +640,7 @@ main:has(#editor:not([hidden])) {
     align-items: center;
     border-radius: 13px;
   }
-  .composer:has(#aiPick:not([hidden])) {
+  .composer:has(.aiPick:not([hidden])) {
     display: block;
   }
   .composerWrap p {
@@ -758,14 +758,16 @@ main:has(#editor:not([hidden])) {
 .aiPick {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 18px;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
 }
-#aiPick {
+.composer .aiPick {
   flex-wrap: nowrap;
   gap: 5px;
   min-width: 0;
 }
-#aiPick select {
+.composer .aiPick select {
   padding: 5px;
   font-size: 12px;
   font-weight: 600;

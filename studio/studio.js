@@ -124,7 +124,12 @@ function weekOptions(select) {
   for (let week = 1; week <= 8; week++) select.append(new Option(week + '주차', String(week)));
 }
 // Prices are relative to Sol. Real model IDs and prices are listed in _studio/README.md.
-function aiOptions(model, effort) {
+// Built here, not in the HTML, so a cached older page keeps working with this script.
+function aiPicker() {
+  const box = el('div', ''),
+    model = el('select', ''),
+    effort = el('select', '');
+  box.className = 'aiPick';
   for (const [value, price] of [
     ['astra', '요금 4배'],
     ['sol', '기본'],
@@ -134,6 +139,12 @@ function aiOptions(model, effort) {
     model.append(new Option(aiName(value) + ' · ' + price, value));
   for (const value of ['low', 'medium', 'high', 'xhigh']) effort.append(new Option(value));
   model.value = 'sol';
+  model.setAttribute('aria-label', 'AI 모델');
+  effort.setAttribute('aria-label', 'AI effort');
+  model.title = 'AI 모델';
+  effort.title = 'effort · 높을수록 오래 생각하고 요금이 늘어요';
+  box.append(model, effort);
+  return { box, model, effort };
 }
 const aiName = (model) => model[0].toUpperCase() + model.slice(1);
 function savedIdeas(title, html) {
@@ -409,10 +420,13 @@ function start() {
       $('testWeek').disabled = false;
     }
   };
-  const aiPicks = [$('testModel'), $('testEffort')];
-  aiOptions(...aiPicks);
-  for (const select of aiPicks) {
-    const name = 'swmirae-practice-' + select.id;
+  const shortcut = $('ai').querySelector('.shortcut'),
+    pick = aiPicker();
+  pick.box.hidden = true;
+  shortcut.after(pick.box);
+  for (const field of ['model', 'effort']) {
+    const select = pick[field],
+      name = 'swmirae-practice-' + field;
     // A blocked store only means the choice is not remembered.
     try {
       const last = localStorage.getItem(name);
@@ -751,8 +765,8 @@ function start() {
     sessionAI = s.ai;
     practice = s.practice === true;
     $('myProjects').hidden = !s.workId || !s.works;
-    $('practiceBadge').hidden = $('aiPick').hidden = !practice;
-    $('ai').querySelector('.shortcut').hidden = practice;
+    $('practiceBadge').hidden = pick.box.hidden = !practice;
+    shortcut.hidden = practice;
     $('submit').hidden = practice;
     $('until').textContent = time(s.ends) + (practice ? ' 테스트 종료' : ' 수업 종료');
     endsAt = s.ends;
@@ -1194,7 +1208,7 @@ function start() {
         memory: $('memory').checked,
         prompt: request,
         code: original.trim() ? original : '<main></main>',
-        ...(practice ? { model: $('testModel').value, effort: $('testEffort').value } : {}),
+        ...(practice ? { model: pick.model.value, effort: pick.effort.value } : {}),
       });
       pending.remove();
       if (!lesson) return;
@@ -1275,7 +1289,9 @@ async function desk(before, reviewSeat, pages = []) {
   $('controlsAI').hidden = !ready;
   $('aiUnavailable').hidden = ready;
   $('liveState').textContent = active
-    ? (active.ai ? 'AI 수업 · ' + aiName(active.model) + ' ' + active.effort : '직접 코딩') +
+    ? (active.ai
+        ? 'AI 수업 · ' + aiName(active.model ?? 'sol') + ' ' + (active.effort ?? 'low')
+        : '직접 코딩') +
       ' · ' +
       time(active.ends) +
       ' 종료'
@@ -1392,7 +1408,13 @@ async function init() {
   $('editor').hidden = true;
   if (teacher) {
     weekOptions($('lessonWeek'));
-    aiOptions($('lessonModel'), $('lessonEffort'));
+    const pick = aiPicker();
+    pick.box.prepend('모델');
+    pick.effort.before('effort');
+    $('requirements').prepend(
+      pick.box,
+      el('p', 'effort가 높을수록 오래 생각하고 요금이 늘어요. xhigh는 답 하나에 몇 분 걸릴 수 있어요.'),
+    );
     $('useAI').onchange = () => {
       $('requirements').hidden = !$('useAI').checked;
       $('verified').checked = false;
@@ -1409,9 +1431,9 @@ async function init() {
           (session ? '이전 수업이 종료되고 미저장 내용은 사라져요. ' : '') +
             (ai
               ? '사용량에 따라 비용이 발생하는 AI 수업(' +
-                aiName($('lessonModel').value) +
+                aiName(pick.model.value) +
                 ' ' +
-                $('lessonEffort').value +
+                pick.effort.value +
                 ')'
               : '직접 코딩 수업') +
             '을 120분간 열까요?',
@@ -1428,8 +1450,8 @@ async function init() {
         week: Number($('lessonWeek').value),
         ai,
         verified: $('verified').checked,
-        model: $('lessonModel').value,
-        effort: $('lessonEffort').value,
+        model: pick.model.value,
+        effort: pick.effort.value,
       });
       currentCode = result.lesson;
       currentEnds = result.ends;

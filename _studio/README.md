@@ -44,7 +44,7 @@ AI가 편집기에 적용한 결과는 즉시, 제목이나 코드의 직접 편
 | high | 16,000 | 3분 | $0.64 / $0.16 |
 | xhigh | 25,000 | 4분 | $1.00 / $0.25 |
 
-요금은 [OpenAI 표준 단가](https://developers.openai.com/api/docs/pricing/), effort와 토큰 한도의 관계는 [추론 안내](https://developers.openai.com/api/docs/guides/reasoning) 기준, 확인일 2026-12-24. 추론에 쓴 토큰도 출력 요금으로 계산된다. 한도에 걸려 답이 나오지 않아도 요금은 나갈 수 있다. max는 4분 안에 끝나지 않으면 결과 없이 요금만 나가므로 넣지 않았다. 모델 ID가 바뀌면 worker.mjs의 aiModels를, 요금 비율이 바뀌면 studio.js의 aiOptions와 이 표를 고친다.
+요금은 [OpenAI 표준 단가](https://developers.openai.com/api/docs/pricing/), effort와 토큰 한도의 관계는 [추론 안내](https://developers.openai.com/api/docs/guides/reasoning) 기준, 확인일 2026-12-24. 추론에 쓴 토큰도 출력 요금으로 계산된다. 한도에 걸려 답이 나오지 않아도 요금은 나갈 수 있다. max는 4분 안에 끝나지 않으면 결과 없이 요금만 나가므로 넣지 않았다. 모델 ID가 바뀌면 worker.mjs의 aiModels를, 요금 비율이 바뀌면 studio.js의 aiPicker와 이 표를 고친다.
 
 ## 강사 개인 테스트
 
