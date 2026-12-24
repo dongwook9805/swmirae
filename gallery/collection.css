@@ -218,3 +218,115 @@ main section {
 .live-card .credit {
   color: #334b70;
 }
+
+#cohortFilters {
+  margin-top: clamp(28px, 4vw, 48px);
+  padding-top: 20px;
+  border-top: 1px solid #d9dfe9;
+}
+#cohortFilters button {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+#cohortFilters:not([hidden]) ~ section {
+  margin-top: 30px;
+}
+.creator-card {
+  display: grid;
+  gap: 24px;
+  padding: 24px;
+  min-width: 0;
+}
+.identity,
+.creator-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+.identity > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.identity small {
+  display: block;
+  color: #3a5f92;
+  letter-spacing: -0.015em;
+  font-weight: 700;
+}
+.identity h3 {
+  line-height: 1.28;
+  margin-top: 4px;
+  font-size: 22px;
+}
+.avatar {
+  display: block;
+  width: 74px;
+  flex: none;
+  border-radius: 35%;
+}
+.avatar svg {
+  display: block;
+  width: 100%;
+}
+.creator-card .line {
+  align-self: end;
+  border-top: 1px solid #e6ebf2;
+  padding-top: 16px;
+  font-size: 15px;
+}
+.creator-card .count {
+  color: #45597a;
+  font-weight: 600;
+}
+.creator-header {
+  justify-content: space-between;
+  gap: 22px;
+}
+.creator-header .identity {
+  gap: clamp(16px, 3vw, 32px);
+}
+.creator-header .avatar {
+  width: clamp(82px, 12vw, 140px);
+}
+.creator-header small {
+  font-size: 16px;
+}
+.creator-header h1 {
+  font-size: clamp(28px, 4.4vw, 52px);
+  margin: 5px 0 0;
+}
+#copyLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  flex: none;
+}
+#copyStatus:not(:empty) {
+  margin-top: 12px;
+  text-align: right;
+  font-size: 15px;
+}
+#creatorCount {
+  font-size: 24px;
+}
+@media (max-width: 720px) {
+  .creator-card {
+    padding: 20px;
+    gap: 18px;
+  }
+  .avatar {
+    width: 62px;
+  }
+  .creator-header {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .creator-header small {
+    font-size: 14px;
+  }
+  #copyStatus:not(:empty) {
+    text-align: center;
+  }
+}

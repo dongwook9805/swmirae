@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="robots" content="noindex" />
+    <title>학생 작품실 | SW미래영재컴퓨터학원</title>
+    <link rel="stylesheet" href="../style.css" />
+    <link rel="stylesheet" href="../collection.css?v=portfolio1" />
+  </head>
+  <body>
+    <nav>
+      <a href="../../"
+        ><strong>S<i>W</i></strong> 미래영재컴퓨터학원</a
+      >
+      <a href="../">← 작품 전시관</a>
+    </nav>
+    <main>
+      <p id="portfolioStatus" role="status">공개한 작품을 불러오고 있어요.</p>
+      <div id="portfolio" hidden>
+        <header class="creator-header">
+          <div class="identity">
+            <div>
+              <small id="creatorCohort"></small>
+              <h1><span id="creatorName"></span>의 작품실</h1>
+            </div>
+          </div>
+          <button id="copyLink" type="button" class="action">
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+            >
+              <rect x="8" y="8" width="13" height="13" rx="3" />
+              <path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2" />
+            </svg>
+            작품실 주소 복사
+          </button>
+        </header>
+        <p id="copyStatus" role="status"></p>
+        <section aria-labelledby="creatorCount">
+          <h2 id="creatorCount"></h2>
+          <div class="grid" id="creatorWorks"></div>
+        </section>
+      </div>
+      <noscript>작품을 보려면 자바스크립트를 켜 주세요.</noscript>
+    </main>
+    <script src="../portfolio.js?v=portfolio1"></script>
+    <script>
+      const id = new URL(location.href).searchParams.get('id');
+      const panel = document.getElementById('portfolio');
+      const statusMessage = document.getElementById('portfolioStatus');
+      const nickname = document.getElementById('creatorName');
+      const cohort = document.getElementById('creatorCohort');
+      const list = document.getElementById('creatorWorks');
+      const count = document.getElementById('creatorCount');
+      const copyStatus = document.getElementById('copyStatus');
+      if (!/^[a-f0-9]{32}$/.test(id)) {
+        statusMessage.textContent = '작품실 주소를 확인해 주세요.';
+      } else {
+        panel.querySelector('.identity').prepend(creatorAvatar(id));
+        watchPublicWorks('creator/' + id, (profile, status) => {
+          const shown = profile?.creatorId === id && profile.works.length > 0;
+          panel.hidden = !shown;
+          statusMessage.hidden = shown;
+          if (!shown) {
+            nickname.textContent = cohort.textContent = count.textContent = copyStatus.textContent = '';
+            list.replaceChildren();
+            statusMessage.textContent =
+              status === 404
+                ? '현재 공개된 작품이 없어요.'
+                : '지금은 작품실을 불러올 수 없어요. 잠시 후 다시 확인할게요.';
+            return;
+          }
+          nickname.textContent = profile.nickname;
+          cohort.textContent = profile.cohort;
+          count.textContent = '공개 작품 ' + profile.works.length + '개';
+          syncCards(list, profile.works);
+        });
+        document.getElementById('copyLink').onclick = async () => {
+          try {
+            await navigator.clipboard.writeText(location.origin + '/gallery/creator/?id=' + id);
+            copyStatus.textContent = '작품실 주소를 복사했어요.';
+          } catch {
+            copyStatus.textContent = '브라우저의 주소창에서 작품실 주소를 복사해 주세요.';
+          }
+        };
+      }
+    </script>
+  </body>
+</html>

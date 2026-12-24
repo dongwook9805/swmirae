@@ -406,3 +406,224 @@ pre {
 #viewer h1 {
   overflow-wrap: anywhere;
 }
+
+/* Private class roster and one-time personal code handoff. */
+#teacher .rosterHeading {
+  margin-bottom: 4px;
+}
+.rosterHeading .row {
+  margin: 0;
+}
+.classToolbar,
+.rosterRow,
+#codes .codeRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.classToolbar {
+  margin-top: 24px;
+  padding: 14px 18px;
+  background: #eaf0fd;
+  border-radius: 16px;
+}
+.classToolbar span {
+  color: #41557b;
+  font-size: 14px;
+  margin-left: auto;
+}
+.classToolbar select {
+  font: inherit;
+  color: #183870;
+  background: white;
+  border: 1px solid #c6d4ee;
+  border-radius: 10px;
+  padding: 9px 12px;
+  min-width: 0;
+  max-width: 100%;
+}
+.rosterRow > div {
+  flex: 1 0 min(100%, 285px);
+  min-width: 0;
+}
+#teacher .rosterRow strong {
+  color: #132245;
+  font-size: 20px;
+  margin-right: 10px;
+}
+.rosterRow span {
+  font-size: 15px;
+  color: #33569d;
+  font-weight: 650;
+}
+#teacher .rosterRow p {
+  font-size: 14px;
+  margin-top: 3px;
+}
+#teacher .rosterRow button {
+  margin: 0;
+  color: #2249ad;
+  background: #eaf1ff;
+}
+.creatorLink,
+#creatorLink {
+  color: #234fbe;
+  font-weight: 700;
+}
+.creatorLink:hover,
+#creatorLink:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#creatorLink {
+  display: inline-block;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: #e5edff;
+  overflow-wrap: anywhere;
+}
+#rosterDialog {
+  color: #162342;
+  background: #fff;
+  border: none;
+  border-radius: 22px;
+  width: 530px;
+  max-width: calc(100% - 24px);
+  max-height: calc(100dvh - 30px);
+  padding: clamp(16px, 5vw, 28px);
+  box-shadow: 0 20px 60px #152d5d3b;
+  overscroll-behavior: contain;
+}
+#rosterDialog::backdrop {
+  background: #13244a77;
+  backdrop-filter: blur(3px);
+}
+#rosterForm .row {
+  justify-content: flex-end;
+  margin: 20px 0 0;
+}
+#rosterForm[inert] {
+  opacity: 0.65;
+}
+#teacher #rosterDialog p {
+  font-size: 14px;
+  line-height: 1.5;
+}
+#rosterHint,
+#nicknameHint {
+  margin: 4px 0 10px;
+}
+#rosterDialog span {
+  font-size: 13px;
+  color: #4263b8;
+}
+#rosterDialog input {
+  width: 100%;
+  font-size: 16px;
+  font-weight: 500;
+  padding: 10px 12px;
+  background: #f8faff;
+}
+#rosterDialog input:focus {
+  background: white;
+  border-color: #255de4;
+  outline: 3px solid #d4e2ff;
+  outline-offset: 0;
+}
+.classFields,
+#nicknames {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.classFields {
+  grid-template-columns: minmax(0, 1fr) 126px;
+  margin: 20px 0;
+}
+.classFields label {
+  min-width: 0;
+}
+.classFields input {
+  display: block;
+  margin-top: 5px;
+}
+#room {
+  text-transform: uppercase;
+}
+#rosterDialog fieldset {
+  padding: 0;
+  margin: 0;
+  border: 0;
+  min-width: 0;
+}
+#rosterDialog legend {
+  font-weight: 700;
+  padding: 0;
+}
+#nicknames input:only-child {
+  grid-column: 1 / -1;
+}
+#teacher #rosterError {
+  color: #9a251e;
+  margin-top: 10px;
+}
+#codes:not(:empty) {
+  border: 1px solid #edd59e;
+  background: #fffbec;
+}
+#teacher #codes p {
+  font: inherit;
+  font-size: 15px;
+  word-break: keep-all;
+  margin: 8px 0;
+  gap: 8px;
+}
+#codes .codeRow {
+  border-top: 1px solid #eadfbf;
+  padding: 10px 0 3px;
+}
+#codes .codeRow b {
+  flex: 1 0 min(100%, 170px);
+  color: #17234a;
+}
+.codeRow code {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+#hideCodes {
+  margin-top: 12px;
+  color: white;
+  background: #192851;
+}
+@media (max-width: 600px) {
+  .codeRow code {
+    order: 1;
+    width: 100%;
+    font-size: 14px;
+  }
+  .classToolbar {
+    gap: 8px;
+  }
+  .classToolbar select {
+    width: 100%;
+  }
+  .classToolbar span {
+    margin-left: 0;
+  }
+  .rosterHeading .row {
+    gap: 7px;
+  }
+  #teacher article {
+    padding: 16px;
+  }
+}
+@media (max-width: 400px) {
+  .classFields {
+    grid-template-columns: minmax(0, 1fr) 95px;
+  }
+  #rosterDialog input {
+    padding: 8px;
+  }
+}

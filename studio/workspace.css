@@ -1523,3 +1523,62 @@ main:has(#editor:not([hidden])) {
     display: none;
   }
 }
+
+.shareSummary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  min-width: 0;
+}
+#studentName {
+  overflow-wrap: anywhere;
+}
+#myPortfolio {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  border: 1px solid #d9e3ff;
+  padding: 12px 14px;
+  margin-top: 14px;
+  border-radius: 14px;
+  background: #f1f6ff;
+  overflow-wrap: anywhere;
+}
+#myPortfolio > div {
+  flex: 1 0 min(100%, 155px);
+}
+#myPortfolio strong {
+  display: block;
+  font-size: 17px;
+}
+#myPortfolio span {
+  font-size: 13px;
+  color: #445c89;
+}
+#portfolioStatus {
+  width: 100%;
+}
+#portfolioLink {
+  color: #2448ba;
+  font-weight: 700;
+  font-size: 14px;
+}
+#portfolioLink:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#editor #copyPortfolio {
+  background: #fff;
+  color: #2448ba;
+  border: 1px solid #d2defa;
+}
+@media (max-width: 570px) {
+  #shareInfo {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  #myPortfolio > div {
+    flex-basis: 100%;
+  }
+}

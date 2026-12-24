@@ -3,9 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
     <title>작품 전시관 | SW미래영재컴퓨터학원</title>
     <link rel="stylesheet" href="style.css" />
-    <link rel="stylesheet" href="collection.css?v=sync1" />
+    <link rel="stylesheet" href="collection.css?v=portfolio1" />
   </head>
   <body>
     <nav>
@@ -23,6 +24,22 @@
         </div>
         <a class="action" href="../studio/">코딩 스튜디오 열기 <span aria-hidden="true">→</span></a>
       </header>
+      <div id="cohortFilters" class="filters" role="group" aria-label="기수별 작품 보기" hidden></div>
+      <section id="creators" hidden>
+        <h2>학생 작품실</h2>
+        <div class="grid"></div>
+      </section>
+      <template id="creatorEntry">
+        <a class="creator-card card">
+          <div class="identity">
+            <div>
+              <small></small>
+              <h3><span></span>의 작품실</h3>
+            </div>
+          </div>
+          <div class="line"><span class="count"></span><b>작품실 보기 →</b></div>
+        </a>
+      </template>
       <section id="students" hidden>
         <h2>학생 작품</h2>
         <div class="grid"></div>
@@ -92,6 +109,7 @@
         </a>
       </template>
       <script src="catalog.js"></script>
+      <script src="portfolio.js?v=portfolio1"></script>
       <script>
         const toggle = document.getElementById('collectionToggle');
         const collection = document.getElementById('instructorWorks');
@@ -150,7 +168,12 @@
           filters.append(b);
         }
         window.addEventListener('hashchange', renderCollection);
-        // Reconcile by work id, leaving the existing links and keyboard focus in place.
+        const creators = document.getElementById('creators');
+        const creatorGrid = creators.querySelector('.grid');
+        const groups = document.getElementById('cohortFilters');
+        const instructors = document.getElementById('instructors');
+        // Empty string shows all groups, null shows only the instructor collection.
+        let selectedCohort = '';
         const students = document.getElementById('students');
         const studentGrid = students.querySelector('.grid');
         const original = Array.from(grid.children);
@@ -160,97 +183,91 @@
           history.replaceState(null, '', '#' + encodeURIComponent('스튜디오'));
           renderCollection();
         };
-        function syncCards(container, items, teacher) {
-          const existing = new Map(
-            Array.from(container.querySelectorAll('.live-card'), (a) => [a.dataset.id, a]),
+        function renderGroups() {
+          for (const button of groups.children)
+            button.setAttribute('aria-pressed', (button.dataset.cohort ?? null) === selectedCohort);
+          let shown = 0;
+          for (const card of creatorGrid.children) {
+            card.hidden = selectedCohort !== '' && card.dataset.cohort !== selectedCohort;
+            if (!card.hidden) shown++;
+          }
+          creators.hidden = !shown;
+          students.hidden = selectedCohort !== '' || !studentGrid.childElementCount;
+          instructors.hidden = !!selectedCohort;
+        }
+        function updateFilters(profiles) {
+          const names = [...new Set(profiles.map((p) => p.cohort))].sort((a, b) =>
+            b.localeCompare(a, 'ko', { numeric: true }),
           );
-          let position = container.firstElementChild;
-          for (const [i, entry] of items.entries()) {
-            let card = existing.get(entry.id);
+          if ((selectedCohort && !names.includes(selectedCohort)) || !names.length) selectedCohort = '';
+          groups.hidden = !names.length;
+          const choices = ['', ...names, null];
+          if (
+            groups.childElementCount === choices.length &&
+            choices.every((value, i) => (groups.children[i].dataset.cohort ?? null) === value)
+          )
+            return;
+          groups.replaceChildren();
+          for (const cohort of choices) {
+            const b = document.createElement('button');
+            if (cohort !== null) b.dataset.cohort = cohort;
+            b.textContent = cohort === null ? '강사 작품' : cohort || '전체';
+            b.onclick = () => {
+              selectedCohort = cohort;
+              history.replaceState(
+                null,
+                '',
+                location.pathname + location.search + (cohort === null ? '#instructors' : ''),
+              );
+              renderGroups();
+              renderCollection();
+            };
+            groups.append(b);
+          }
+        }
+        function syncCreators(profiles) {
+          const existing = new Map(Array.from(creatorGrid.children, (a) => [a.dataset.creatorId, a]));
+          let position = creatorGrid.firstElementChild;
+          for (const profile of profiles) {
+            const { creatorId, cohort, nickname, works } = profile;
+            let card = existing.get(creatorId);
             if (!card) {
-              card = document.createElement('a');
-              card.className = 'card copy live-card';
-              card.href = '../studio/?view=' + encodeURIComponent(entry.id);
-              card.dataset.id = entry.id;
-              const label = document.createElement('small');
-              label.textContent = teacher ? '스튜디오' : '학생 작품';
-              const title = document.createElement('h3');
-              const line = document.createElement('div');
-              line.className = 'line';
-              const credit = document.createElement('span');
-              credit.className = 'credit';
-              if (teacher) credit.textContent = works[0].author;
-              const open = document.createElement('b');
-              open.textContent = '열어 보기 →';
-              line.append(credit, open);
-              card.append(label, title, line);
+              card = document.getElementById('creatorEntry').content.firstElementChild.cloneNode(true);
+              card.href = 'creator/?id=' + encodeURIComponent(creatorId);
+              card.dataset.creatorId = creatorId;
+              card.querySelector('.identity').prepend(creatorAvatar(creatorId));
             }
-            card.style.background = ['#dbecff', '#ffecc3', '#dff7ed'][i % 3];
-            card.querySelector('h3').textContent = entry.title;
-            if (card !== position) container.insertBefore(card, position);
+            card.dataset.cohort = cohort;
+            card.querySelector('small').textContent = cohort;
+            card.querySelector('h3 span').textContent = nickname;
+            card.querySelector('.count').textContent = '작품 ' + works.length + '개';
+            if (position !== card) creatorGrid.insertBefore(card, position);
             position = card.nextElementSibling;
-            existing.delete(entry.id);
+            existing.delete(creatorId);
           }
           for (const card of existing.values()) card.remove();
         }
-        let loading = false,
-          again = false,
-          last = '';
-        async function refreshGallery() {
-          if (loading) {
-            again = true;
-            return;
-          }
-          loading = true;
-          try {
-            const response = await fetch('https://swmirae-studio.donguk9805.workers.dev/api/gallery', {
-              cache: 'no-store',
-              signal: AbortSignal.timeout(10000),
-            });
-            if (!response.ok) throw Error('gallery');
-            const { items = [], instructors = [] } = await response.json();
-            const stamp = JSON.stringify([items, instructors]);
-            if (stamp === last) return;
-            syncCards(studentGrid, items, false);
-            students.hidden = !items.length;
-            syncCards(grid, instructors, true);
-            liveCount = instructors.length;
-            if (liveCount) {
-              studioButton.textContent = '스튜디오 ' + liveCount;
-              if (!studioButton.isConnected) filters.append(studioButton);
-            } else studioButton.remove();
-            last = stamp;
-            renderCollection();
-          } catch {
-            // A title may have been withdrawn while disconnected.
-            last = '';
-            syncCards(studentGrid, [], false);
-            students.hidden = true;
-            syncCards(grid, [], true);
-            liveCount = 0;
-            studioButton.remove();
-            renderCollection();
-          } finally {
-            loading = false;
-            if (again) {
-              again = false;
-              void refreshGallery();
-            }
-          }
-        }
+
         renderCollection();
-        refreshGallery();
-        if ('BroadcastChannel' in window) {
-          const updates = new BroadcastChannel('swmirae-gallery');
-          updates.onmessage = refreshGallery;
-        }
-        document.addEventListener('visibilitychange', () => {
-          if (!document.hidden) refreshGallery();
+        watchPublicWorks('gallery', (data) => {
+          const { items = [], instructors = [], creators: profiles = [] } = data || {};
+          // Older clients receive all student works. Only unassigned ones need individual cards here.
+          const linked = new Set(profiles.flatMap((p) => p.works.map((work) => work.id)));
+          syncCards(
+            studentGrid,
+            items.filter((work) => !linked.has(work.id)),
+          );
+          syncCreators(profiles);
+          syncCards(grid, instructors, works[0].author);
+          liveCount = instructors.length;
+          if (liveCount) {
+            studioButton.textContent = '스튜디오 ' + liveCount;
+            if (!studioButton.isConnected) filters.append(studioButton);
+          } else studioButton.remove();
+          updateFilters(profiles);
+          renderGroups();
+          renderCollection();
         });
-        window.addEventListener('focus', refreshGallery);
-        setInterval(() => {
-          if (!document.hidden) refreshGallery();
-        }, 20000);
       </script>
     </main>
   </body>

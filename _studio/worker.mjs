@@ -1,13 +1,7 @@
-const site = 'https://www.swmirae.ai.kr';
-const enc = new TextEncoder();
-const digest = async (s) =>
-  Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(s))), (x) =>
-    x.toString(16).padStart(2, '0'),
-  ).join('');
-const token = () => crypto.randomUUID().replaceAll('-', '');
-function check(ok, error = '요청을 확인하세요.', status = 400) {
-  if (!ok) throw new Response(error, { status });
-}
+import { site, enc, digest, token, check, validId } from './common.mjs';
+import { adminAction, teacherGrant } from './admin-auth.mjs';
+import { dashboard, exhibitedWorks, accountUsage } from './dashboard.mjs';
+
 function content(s, max) {
   check(
     typeof s === 'string' && s.trim() && enc.encode(s).length <= max,
@@ -226,9 +220,6 @@ function access(seat, hash) {
 }
 const libraryActions = ['new-work', 'list-works', 'complete-work', 'withdraw'];
 const missingWork = '내 프로젝트에서 작품을 다시 선택해 주세요.';
-function validId(value) {
-  return typeof value === 'string' && /^[0-9a-f]{32}$/.test(value);
-}
 const workTitle = "coalesce(json_extract(w.draft,'$.title'),m.blank_title,w.initial_title)";
 const nextOpening = 'MAX(?,coalesce((SELECT MAX(opened)+1 FROM work_state WHERE seat=?),0))';
 const joinedWorks =
@@ -443,6 +434,9 @@ async function generate(env, seat, work, body, db, lessonHash) {
       input: JSON.stringify({ prompt, code, ...context }),
     };
     const r = await post('responses', request, limit.ms);
+    // Include metered incomplete responses too. A missing statistic must
+    // never trigger another paid request or cost a student their work.
+    if (!seat.practice) await accountUsage(db, model, r.usage, Date.now()).catch(() => {});
     check(r.status === 'completed', '결과가 너무 길어요. 요청을 줄여 주세요.');
     const messages = (r.output || []).flatMap((x) => x.content || []);
     check(!messages.some((x) => x.type === 'refusal'), '다른 웹 코딩 질문을 해 보세요.');
@@ -568,38 +562,206 @@ async function changePublication(env, db, action, body, owner = null, lessonHash
   }
   return withdraw ? { ok: true, works: await library(db, owner, lessonHash) } : { ok: true };
 }
+// Room and number exist only for teachers. Keep the public projection explicit,
+// even when a new internal field is added to the staff view later.
+function publicProfile({ creatorId, nickname, cohort }) {
+  return creatorId ? { creatorId, nickname, cohort } : null;
+}
+const publicColumns = 'r.creator_id AS creatorId,r.cohort,r.nickname';
+function ownProfile(db, seat) {
+  if (seat.practice) return null;
+  return db(`SELECT ${publicColumns} FROM student_profiles r WHERE seat=?`, seat.id).first();
+}
+function label(value, pattern, message) {
+  check(typeof value === 'string', message);
+  const name = value.normalize('NFKC').trim().replace(/\s+/gu, ' ');
+  check(pattern.test(name) && /[가-힣a-zA-Z]/.test(name) && !/\d{5}/.test(name.replaceAll(' ', '')), message);
+  screen(name);
+  return name;
+}
+function nicknameOf(value) {
+  return label(
+    value,
+    /^[가-힣a-zA-Z0-9]{2,12}$/,
+    '공개 닉네임은 실명을 제외한 한글·영문·숫자 2~12자로 써 주세요.',
+  );
+}
+function classOf(body) {
+  const cohort = label(
+    body.cohort,
+    /^[가-힣a-zA-Z0-9 ]{2,24}$/,
+    '공개 기수는 한글·영문·숫자와 공백 2~24자로 적어 주세요.',
+  );
+  check(
+    typeof body.room === 'string' && /^[A-Z0-9]{1,6}$/.test(body.room),
+    '반은 영문 대문자와 숫자 1~6자로 적어 주세요.',
+  );
+  return { cohort, room: body.room };
+}
+async function rosterPlace(db, body) {
+  const { cohort, room } = classOf(body);
+  const row = await db(
+    `SELECT COALESCE((SELECT cohort FROM student_profiles WHERE cohort=? LIMIT 1),?) AS cohort,
+     coalesce(max(number),0)+1 AS number FROM student_profiles WHERE cohort=? AND room=?`,
+    cohort,
+    cohort,
+    cohort,
+    room,
+  ).first();
+  return { cohort: row.cohort, room, number: row.number };
+}
+const changedProfile = '학생 정보가 바뀌었어요. 새로고침 후 다시 확인해 주세요.';
+function addProfile(db, id, profile) {
+  return db(
+    `INSERT INTO student_profiles(seat,creator_id,cohort,room,number,nickname,version)
+     SELECT id,?,?,?,?,?,? FROM seats WHERE id=? AND ${regularSeat}`,
+    profile.creatorId,
+    profile.cohort,
+    profile.room,
+    profile.number,
+    profile.nickname,
+    profile.version,
+    id,
+  );
+}
+async function rosterWrite(run) {
+  try {
+    return await run();
+  } catch (error) {
+    // Both an overlapping registration and duplicate nicknames roll back
+    // the complete D1 batch, including any newly minted credentials.
+    if (/UNIQUE constraint failed: student_profiles/i.test(String(error)))
+      check(false, '같은 기수에 이미 있는 닉네임이거나 명단이 바뀌었어요. 새로고침 후 확인해 주세요.', 409);
+    throw error;
+  }
+}
+async function registerSeats(env, db, body, now) {
+  const registering = ['cohort', 'room', 'nicknames'].some((k) => k in body);
+  const names = body.nicknames;
+  if (registering)
+    check(Array.isArray(names) && names.length >= 1 && names.length <= 6, '학생을 1~6명 등록해 주세요.');
+  const place = registering ? await rosterPlace(db, body) : null;
+  const aliases = registering ? names.map(nicknameOf) : Array(6).fill(null);
+  if (registering)
+    check(new Set(aliases.map((a) => a.toLowerCase())).size === aliases.length, '닉네임이 서로 달라야 해요.');
+  const seats = aliases.map((nickname, index) => ({
+    id: token(),
+    code: token(),
+    ...(place
+      ? {
+          profile: { ...place, number: place.number + index, nickname, creatorId: token(), version: token() },
+        }
+      : {}),
+  }));
+  const hashes = await Promise.all(seats.map((s) => digest(s.code)));
+  const statements = [];
+  for (const [i, seat] of seats.entries()) {
+    statements.push(
+      db(
+        'INSERT INTO seats(id,hash,expires,updated) VALUES(?,?,?,?)',
+        seat.id,
+        hashes[i],
+        now + 70 * 86400000,
+        now,
+      ),
+    );
+    if (place) statements.push(addProfile(db, seat.id, seat.profile));
+  }
+  await rosterWrite(() => env.DB.batch(statements));
+  return { seats };
+}
+async function editProfile(db, body) {
+  const { id, version } = body;
+  check(validId(id) && (version === null || validId(version)));
+  const nickname = nicknameOf(body.nickname);
+  const place = await rosterPlace(db, body);
+  const current = await db(
+    `SELECT r.creator_id AS creatorId,r.cohort,r.room,r.number,r.version FROM seats
+     LEFT JOIN student_profiles r ON r.seat=seats.id WHERE seats.id=? AND ${regularSeat}`,
+    id,
+  ).first();
+  check(current, '학생 자리를 찾을 수 없어요.', 404);
+  check(current.version === version, changedProfile, 409);
+  const profile = { ...place, nickname, creatorId: current.creatorId || token(), version: token() };
+  if (current.cohort === place.cohort && current.room === place.room) profile.number = current.number;
+  const update =
+    version === null
+      ? addProfile(db, id, profile)
+      : db(
+          `UPDATE student_profiles SET cohort=?,room=?,number=?,nickname=?,version=?
+     WHERE seat=? AND version=? AND seat IN (SELECT id FROM seats WHERE id=? AND ${regularSeat})`,
+          profile.cohort,
+          profile.room,
+          profile.number,
+          nickname,
+          profile.version,
+          id,
+          version,
+          id,
+        );
+  const result = await rosterWrite(() => update.run());
+  check(result.meta.changes === 1, changedProfile, 409);
+  return { profile };
+}
+// Each list is built from a single query so a withdrawal cannot leave an
+// empty author entry carrying a student's nickname or cohort.
+async function readPublic(db, path) {
+  const publicWorks = `studio_works w JOIN seats s ON w.seat=s.id LEFT JOIN practice p ON w.seat=p.seat
+        LEFT JOIN student_profiles r ON r.seat=w.seat AND p.seat IS NULL
+        WHERE w.published IS NOT NULL AND (p.seat IS NULL OR s.expires>?)`;
+  const creator = /^creator\/([a-f0-9]{32})$/.exec(path)?.[1];
+  if (path === 'gallery' || creator) {
+    const { results } = await db(
+      `SELECT w.id,json_extract(w.published,'$.title') AS title,p.seat IS NOT NULL AS instructor,
+       ${publicColumns} FROM ${publicWorks} ${creator ? 'AND r.creator_id=?' : ''}
+       ORDER BY w.published_at DESC,w.id`,
+      Date.now(),
+      ...(creator ? [creator] : []),
+    ).all();
+    const items = [],
+      instructors = [],
+      authors = new Map();
+    for (const row of results) {
+      const { id, title, creatorId, instructor } = row;
+      const work = { id, title };
+      (instructor ? instructors : items).push(work);
+      if (creatorId) {
+        if (!authors.has(creatorId)) authors.set(creatorId, { ...publicProfile(row), works: [] });
+        authors.get(creatorId).works.push(work);
+      }
+    }
+    if (creator) {
+      check(authors.has(creator), '공개된 작품이 없어요.', 404);
+      return authors.get(creator);
+    }
+    return { items, instructors, ...(authors.size ? { creators: [...authors.values()] } : {}) };
+  }
+  check(/^view\/[a-f0-9]{32}$/.test(path), '작품을 찾을 수 없어요.', 404);
+  const row = await db(
+    `SELECT w.published,p.seat IS NOT NULL AS instructor,${publicColumns} FROM ${publicWorks} AND w.id=?`,
+    Date.now(),
+    path.slice(5),
+  ).first();
+  check(row?.published, '비공개 작품이에요.', 404);
+  const { title, code } = JSON.parse(row.published);
+  if (row.instructor) return { title, code, instructor: true };
+  return { title, code, ...(row.creatorId ? { profile: publicProfile(row) } : {}) };
+}
 async function handle(req, env, path) {
   const db = (s, ...args) => env.DB.prepare(s).bind(...args);
-  if (req.method === 'GET') {
-    // An expired instructor account cannot withdraw work via the student
-    // dashboard. Hide all its public snapshots, including direct links.
-    const publicWorks = `studio_works w JOIN seats s ON w.seat=s.id LEFT JOIN practice p ON w.seat=p.seat
-        WHERE w.published IS NOT NULL AND (p.seat IS NULL OR s.expires>?)`;
-    if (path === 'gallery') {
-      const { results } = await db(
-        `SELECT w.id,json_extract(w.published,'$.title') AS title,p.seat IS NOT NULL AS instructor
-         FROM ${publicWorks} ORDER BY w.published_at DESC,w.id`,
-        Date.now(),
-      ).all();
-      const items = [],
-        instructors = [];
-      for (const { id, title, instructor } of results) (instructor ? instructors : items).push({ id, title });
-      return { items, instructors };
-    }
-    check(/^view\/[a-f0-9]{32}$/.test(path), '작품을 찾을 수 없어요.', 404);
-    const row = await db(
-      `SELECT w.published,p.seat IS NOT NULL AS instructor FROM ${publicWorks} AND w.id=?`,
-      Date.now(),
-      path.slice(5),
-    ).first();
-    check(row?.published, '비공개 작품이에요.', 404);
-    const { title, code } = JSON.parse(row.published);
-    return row.instructor ? { title, code, instructor: true } : { title, code };
-  }
+  if (req.method === 'GET') return readPublic(db, path);
   check(req.method === 'POST' && req.headers.get('Content-Type') === 'application/json');
   check(Number(req.headers.get('content-length') || 99999) <= 50000);
   const enrollment = path === 'device-challenge' || path === 'device-login';
   const auth = req.headers.get('Authorization')?.match(/^(Bearer|Device) ([a-f0-9]{32})$/);
+  if (path.startsWith('admin-')) {
+    check(
+      req.headers.get('Origin') === site && auth?.[1] !== 'Device',
+      '강사실에서 다시 로그인해 주세요.',
+      403,
+    );
+    return adminAction(env, db, path, await req.json(), auth?.[2], req.headers.get('CF-Connecting-IP'));
+  }
   const device = auth?.[1] === 'Device';
   if (device || enrollment) check(req.headers.get('Origin') === site, deviceDenied, 401);
   check(enrollment || auth, '개인 입장 코드를 확인하세요.', 401);
@@ -635,12 +797,24 @@ async function handle(req, env, path) {
     check(revoked.meta.changes > 0, deviceDenied, 401);
     return { ok: true };
   }
-  if (['desk', 'start', 'stop', 'open', 'publish', 'hide', 'remove'].includes(path)) {
-    check(
-      await db('SELECT 1 FROM teachers WHERE hash=? AND expires>?', hash, now).first(),
-      '강사 인증이 필요해요.',
-      401,
-    );
+  if (
+    [
+      'desk',
+      'start',
+      'stop',
+      'open',
+      'profile',
+      'publish',
+      'hide',
+      'remove',
+      'dashboard',
+      'exhibited',
+    ].includes(path)
+  ) {
+    check(!req.headers.has('Origin') || req.headers.get('Origin') === site, '강사실에서 로그인하세요.', 403);
+    await teacherGrant(db, hash);
+    if (path === 'dashboard') return dashboard(db, now);
+    if (path === 'exhibited') return exhibitedWorks(db, body.before);
     if (path === 'start') {
       const ai = body.ai === true;
       check(!ai || (ready(env) && body.verified === true), 'AI 이용 조건을 먼저 확인하세요.', 403);
@@ -676,12 +850,31 @@ async function handle(req, env, path) {
       const focus = body.reviewSeat;
       check(Number.isSafeInteger(before) && Number.isSafeInteger(cursor));
       check(focus === undefined || validId(focus));
+      const filter = !focus && ('cohort' in body || 'room' in body) ? classOf(body) : null;
+      check(!filter || !body.unassigned);
+      const where = filter
+        ? 'AND r.cohort=? AND r.room=?'
+        : !focus && body.unassigned === true
+          ? 'AND r.seat IS NULL'
+          : '';
       const { results } = await db(
-        `SELECT rowid AS cursor,id,expires,updated,pending,version,json_extract(published, '$.title') AS liveTitle
-         FROM seats WHERE ${regularSeat} AND ${focus ? 'id=?' : 'rowid < ?'} ORDER BY rowid DESC LIMIT 25`,
+        `SELECT seats.rowid AS cursor,id,expires,updated,pending,seats.version,json_extract(published, '$.title') AS liveTitle,
+          (draft IS NOT NULL)+(SELECT count(*) FROM extra_works WHERE seat=seats.id AND draft IS NOT NULL) AS workCount,
+          ${publicColumns},r.room,r.number,r.version AS rosterVersion
+         FROM seats LEFT JOIN student_profiles r ON r.seat=seats.id WHERE ${regularSeat}
+         AND ${focus ? 'seats.id=?' : 'seats.rowid<?'} ${where} ORDER BY seats.rowid DESC LIMIT 25`,
         focus || before,
+        ...(filter ? [filter.cohort, filter.room] : []),
       ).all();
-      const rows = results.slice(0, 24);
+      const { results: classes } = await env.DB.prepare(
+        `SELECT cohort,room,count(*) AS count FROM student_profiles GROUP BY cohort,room ORDER BY cohort DESC,room`,
+      ).all();
+      const rows = results
+        .slice(0, 24)
+        .map(({ creatorId, cohort, room, number, nickname, rosterVersion, ...row }) => ({
+          ...row,
+          profile: creatorId ? { creatorId, cohort, room, number, nickname, version: rosterVersion } : null,
+        }));
       // Rank only public/submitted IDs, then fetch the bounded page of code for each student.
       // Stable row numbers keep subsequent pages reachable even while other students submit.
       if (rows.length) {
@@ -723,30 +916,12 @@ async function handle(req, env, path) {
         session: session ? { ...session, ...aiChoice(session) } : null,
         ready: ready(env),
         rows,
+        classes,
         next: results.length > 24 ? results[23].cursor : null,
       };
     }
-    if (path === 'open') {
-      const codes = Array.from({ length: 6 }, token);
-      const rows = await Promise.all(
-        codes.map(async (code) => {
-          const id = token();
-          return {
-            id,
-            code,
-            stmt: db(
-              'INSERT INTO seats(id,hash,expires,updated) VALUES(?,?,?,?)',
-              id,
-              await digest(code),
-              now + 70 * 86400000,
-              now,
-            ),
-          };
-        }),
-      );
-      await env.DB.batch(rows.map((r) => r.stmt));
-      return { seats: rows.map(({ id, code }) => ({ id, code })) };
-    }
+    if (path === 'open') return registerSeats(env, db, body, now);
+    if (path === 'profile') return editProfile(db, body);
     check(validId(body.id));
     check(
       !(await db('SELECT 1 FROM practice WHERE seat=?', body.id).first()),
@@ -834,7 +1009,8 @@ async function handle(req, env, path) {
     check(changed.meta.changes === 1, closed, 401);
     return { ok: true };
   }
-  if (path === 'list-works') return { works: await library(db, seat, lessonHash) };
+  if (path === 'list-works')
+    return { works: await library(db, seat, lessonHash), profile: await ownProfile(db, seat) };
   const work = await selectWork(db, seat, lessonHash, path, body);
   if (path === 'withdraw') return changePublication(env, db, path, body, seat, lessonHash);
   if (path === 'complete-work') return changeCompletion(db, seat, work, body, lessonHash);
@@ -909,6 +1085,7 @@ async function handle(req, env, path) {
     const memory = !(await db('SELECT 1 FROM memory_off WHERE seat=?', seat.id).first());
     return {
       workId: work.id,
+      profile: await ownProfile(db, seat),
       title: work.title,
       completed: !!work.completed,
       works: await library(db, seat, lessonHash),
@@ -1067,6 +1244,9 @@ export default {
         ).bind(now),
       ),
       env.DB.prepare('DELETE FROM practice_sessions WHERE expires<=?').bind(now),
+      env.DB.prepare('DELETE FROM admin_sessions WHERE expires<=?').bind(now),
+      env.DB.prepare('DELETE FROM admin_login_limits WHERE ends<=?').bind(now),
+      env.DB.prepare('DELETE FROM teachers WHERE expires<=?').bind(now),
     ]);
   },
   async fetch(req, env) {
