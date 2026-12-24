@@ -1416,7 +1416,10 @@ function start() {
     if (kind !== 'mine') {
       const name = el('div', 'SW미래영재컴퓨터학원');
       name.className = 'speaker';
-      name.prepend($('ai').querySelector('.intro .buddy').cloneNode(true));
+      const mark = el('span', '');
+      mark.className = 'mark';
+      mark.setAttribute('aria-hidden', 'true');
+      name.prepend(mark);
       turn.append(name);
     }
     const body = el('p', text);
