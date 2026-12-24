@@ -640,6 +640,9 @@ main:has(#editor:not([hidden])) {
     align-items: center;
     border-radius: 13px;
   }
+  .composer:has(.aiPick:not([hidden])) {
+    display: block;
+  }
   .composerWrap p {
     font-size: 11px;
     padding: 5px 1px 0;
@@ -735,7 +738,8 @@ main:has(#editor:not([hidden])) {
   flex-wrap: wrap;
 }
 #lessonWeek,
-#testWeek {
+#testWeek,
+.aiPick select {
   border: 1px solid #cbd4e2;
   border-radius: 8px;
   padding: 8px;
@@ -750,6 +754,26 @@ main:has(#editor:not([hidden])) {
 }
 #testWeek {
   padding: 5px;
+}
+.aiPick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+#requirements .aiPick {
+  margin-bottom: 10px;
+}
+.composer .aiPick {
+  flex-wrap: nowrap;
+  gap: 5px;
+  min-width: 0;
+}
+.composer .aiPick select {
+  padding: 5px;
+  font-size: 12px;
+  font-weight: 600;
 }
 .memoryLabel {
   margin-left: auto;

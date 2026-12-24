@@ -75,13 +75,15 @@ async function fixture(t) {
     return info;
   };
   const { seats } = await call('open', admin);
-  const inputs = [];
+  const inputs = [],
+    engines = [];
   t.mock.method(globalThis, 'fetch', async (url, options) => {
     const body = JSON.parse(options.body);
     if (url.endsWith('moderations'))
       return Response.json({ results: [{ flagged: body.input.includes('blocked-output') }] });
     const input = JSON.parse(body.input);
     inputs.push(input);
+    engines.push([body.model, body.reasoning.effort, body.max_output_tokens]);
     const reply = input.prompt === 'filter' ? 'blocked-output' : 'reply ' + input.prompt;
     const code = input.prompt === 'edit' ? '<p>edited</p>' : null;
     const suggestion = {};
@@ -103,7 +105,7 @@ async function fixture(t) {
   });
   const ask = (key, prompt, data = {}, status = 200) =>
     call('ai', key, { chat: true, memory: true, prompt, code: '<main></main>', ...data }, status);
-  return { admin, db, seats, inputs, start, call, ask, env };
+  return { admin, db, seats, inputs, engines, start, call, ask, env };
 }
 
 test('six seats retain only their own latest save per week across eight classes', async (t) => {
@@ -420,6 +422,104 @@ test('coach uses the same safety checks for follow-ups and supports ending a con
   assert.deepEqual((await call('load', key)).turns, []);
   assert.deepEqual(await ask(key, 'finish', coach), { reply: 'reply finish', code: null });
   assert.equal((await call('load', key)).turns[0].reply, 'reply finish');
+});
+
+test('the teacher sets the class model and effort, and a student request cannot change them', async (t) => {
+  const { admin, db, seats, engines, start, call, ask } = await fixture(t);
+  const key = seats[0].code;
+  const paid = { ai: true, verified: true };
+  const expensive = { model: 'astra', effort: 'xhigh' };
+  await start(1);
+  await ask(key, 'default', expensive);
+  assert.deepEqual(engines.at(-1), ['gpt-6.2-sol', 'low', 2200]);
+  const info = await call('start', admin, { ...paid, model: 'terra', effort: 'high' });
+  assert.deepEqual([info.model, info.effort], ['terra', 'high']);
+  const own = { lesson: info.lesson };
+  await ask(key, 'chosen', { ...own, ...expensive });
+  assert.deepEqual(engines.at(-1), ['gpt-6.1-terra', 'high', 16000]);
+  const { session } = await call('desk', admin);
+  assert.deepEqual([session.model, session.effort], ['terra', 'high']);
+  for (const wrong of [
+    { model: 'gpt-6.3-astra' },
+    { effort: 'max' },
+    { model: 'constructor' },
+    { model: '' },
+  ])
+    await call('start', admin, { ...paid, ...wrong }, 400);
+  await call('status', key, own);
+  // A lesson opened before this table existed keeps the previous behavior.
+  db.exec('DELETE FROM lesson_ai');
+  await ask(key, 'older', own);
+  assert.deepEqual(engines.at(-1), ['gpt-6.2-sol', 'low', 2200]);
+  assert.equal((await call('desk', admin)).session.model, 'sol');
+  await start(2);
+  // A page closed mid-answer can leave a lock behind. Only a student lock ends with its lesson.
+  const practice = token();
+  db.prepare('INSERT INTO seats(id,hash,expires,updated) VALUES(?,?,?,0)').run(
+    practice,
+    practice,
+    now() + 1e6,
+  );
+  db.prepare('INSERT INTO practice(seat,week) VALUES(?,1)').run(practice);
+  for (const seat of [seats[0].id, practice])
+    db.prepare('INSERT INTO generations VALUES(?,?,?)').run(seat, 'left', now() + 300000);
+  await ask(key, 'locked', {}, 409);
+  await start(3);
+  await ask(key, 'new lesson');
+  assert.deepEqual(
+    db
+      .prepare('SELECT seat FROM generations')
+      .all()
+      .map((r) => r.seat),
+    [practice],
+  );
+  assert.equal(db.prepare('SELECT count(*) AS n FROM lesson_ai').get().n, 1);
+});
+
+test('the private test seat picks a model per request with room and time to match the effort', async (t) => {
+  const { use, browser, engines, db } = await deviceFixture(t);
+  const key = await (await browser()).login();
+  const ask = (data, status) => use('ai', key, { prompt: 'try', code: '<main></main>', ...data }, status);
+  const timeout = t.mock.method(AbortSignal, 'timeout');
+  await use('load', key);
+  await ask({});
+  assert.deepEqual(engines.at(-1), ['gpt-6.2-sol', 'low', 2200]);
+  for (const [model, effort, engine, ms] of [
+    ['astra', 'medium', ['gpt-6.3-astra', 'medium', 8000], 90000],
+    ['terra', 'high', ['gpt-6.1-terra', 'high', 16000], 180000],
+    ['luna', 'xhigh', ['gpt-6-luna', 'xhigh', 25000], 240000],
+  ]) {
+    timeout.mock.resetCalls();
+    await ask({ model, effort });
+    assert.deepEqual(engines.at(-1), engine);
+    // Input check, generation, output check.
+    assert.deepEqual(
+      timeout.mock.calls.map((c) => c.arguments[0]),
+      [45000, ms, 45000],
+    );
+  }
+  const count = engines.length;
+  await ask({ model: 'unknown' }, 400);
+  await ask({ effort: 'none' }, 400);
+  assert.equal(engines.length, count);
+  assert.equal(db.prepare('SELECT count(*) AS n FROM generations').get().n, 0);
+});
+
+test('a slow answer is reported as such, and the seat stays reserved for as long as it may take', async (t) => {
+  const { use, browser, db } = await deviceFixture(t);
+  const key = await (await browser()).login();
+  await use('load', key);
+  let reserved;
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    if (url.endsWith('moderations')) return Response.json({ results: [{ flagged: false }] });
+    reserved = db.prepare('SELECT until_ms FROM generations').get().until_ms - now();
+    throw new DOMException('timed out', 'TimeoutError');
+  });
+  const request = { prompt: 'try', code: '<main></main>', model: 'astra', effort: 'xhigh' };
+  assert.match((await use('ai', key, request, 504)).error, /늦어져서/);
+  // Input check, generation and output check can each use their full time.
+  assert(reserved > 45000 + 240000 + 45000);
+  assert.equal(db.prepare('SELECT count(*) AS n FROM generations').get().n, 0);
 });
 
 async function deviceFixture(t) {
