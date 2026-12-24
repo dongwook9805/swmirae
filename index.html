@@ -151,7 +151,7 @@
     /* 전화번호와 운영 시간 */
     .act-row { display: flex; align-items: center; gap: 28px; }
     .tel { display: flex; flex-direction: column; gap: 4px; }
-    .tel-num { display: flex; align-items: center; gap: 8px; font-size: var(--글자-머리); font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; }
+    .tel-num { display: flex; white-space: nowrap; align-items: center; gap: 8px; font-size: var(--글자-머리); font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; }
     .tel-num svg { width: 20px; height: 20px; fill: none; stroke: var(--먹); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
     .tel-hours { font-size: var(--글자-작게); line-height: 1.3; color: var(--쥐색); }
 
@@ -210,9 +210,16 @@
     .art svg { width: 100%; height: 100%; overflow: visible; }
     .art .stage { position: absolute; display: block; background: #14161A; }
     .art-d { width: min(147.06%, 1000px); aspect-ratio: 1000 / 760; }
-    .art-d .stage { left: 54.6%; top: 20%; width: 21.8%; height: 36.842%; border-radius: 6px; }
-    .art-m { display: none; aspect-ratio: 390 / 633; }
-    .art-m .stage { left: 7.692%; top: 6.635%; width: 84.615%; height: 25.118%; border-radius: 6px 6px 0 0; }
+    .art-d .stage { left: 54.6%; top: 15%; width: 21.8%; height: 36.842%; border-radius: 6px; }
+    .art-m { display: none; aspect-ratio: 390 / 836; }
+    .art-m .stage { left: 7.692%; top: 5.024%; width: 84.615%; height: 19.019%; border-radius: 6px 6px 0 0; }
+    /* 모니터 앞에 세운 태블릿. 좁은 화면에서도 글자가 읽히게 최소 너비를 둔다 */
+    .pad { position: absolute; padding: 11px; border-radius: 22px; background: var(--먹); box-shadow: 0 0 0 4px var(--흰); }
+    .pad canvas { display: block; width: 100%; aspect-ratio: 330 / 159; border-radius: 10px 10px 0 0; background: var(--흰); }
+    .pad p { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 14px; border-radius: 0 0 10px 10px; background: var(--하늘); font-size: 15px; font-weight: 600; letter-spacing: -0.02em; line-height: 1; color: var(--쥐색); }
+    .pad b { font-size: 16px; font-weight: 800; color: var(--먹); }
+    .art-d .pad { right: 17.4%; bottom: 2.9%; width: max(35.2%, 292px); }
+    .art-m .pad { right: 6.2%; bottom: 3.6%; width: 82%; }
 
     /* ── 겨울방학 특강 ── */
     .w-top { position: relative; background: var(--노랑); padding: 112px 0 96px; }
@@ -244,6 +251,25 @@
     .s-list { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; border-top: 2px solid var(--먹); border-bottom: 1px solid var(--줄); }
     .s-item { display: flex; align-items: center; gap: 12px; min-height: 72px; font-size: var(--글자-머리); font-weight: 800; letter-spacing: -0.03em; line-height: 1.3; }
     .s-num { color: var(--파랑); }
+
+    /* ── 질문 하나가 앱이 돼요 ── */
+    .ask { background: var(--먹); color: var(--흰); padding: 120px var(--옆) 96px; display: flex; flex-direction: column; gap: 56px; }
+    .a-head { display: grid; grid-template-columns: var(--왼칸) minmax(0, 1fr); align-items: end; }
+    .a-head p { max-width: 480px; color: var(--하늘); }
+    .a-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+    .a-item { --u: 60px; display: flex; flex-direction: column; }
+    .a-item .blk { min-height: 92px; padding-right: 20px; font-size: var(--글자-머리); font-weight: 800; letter-spacing: -0.035em; line-height: 1.35; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+    .a-app { position: relative; padding: 13px; border-radius: 0 0 22px 22px; background: var(--쥐색); }
+    .a-app canvas { display: block; width: 100%; aspect-ratio: 4 / 3; border-radius: 8px 8px 0 0; background: var(--먹); }
+    .a-app figcaption { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 2px 10px; min-height: 48px; padding: 8px 14px; border-radius: 0 0 11px 11px; background: var(--하늘); color: var(--쥐색); font-size: var(--글자-작게); font-weight: 600; letter-spacing: -0.02em; line-height: 1.3; }
+    .a-app strong { font-weight: 800; color: var(--먹); }
+    .a-src { margin-top: -24px; font-size: 15px; line-height: 1.6; color: var(--하늘); }
+    .a-src a { text-decoration: underline; text-underline-offset: 4px; }
+    /* 화면에 들어오면 질문 블록이 끼워지고 앱이 켜진다(기다림 표시는 스크립트가 붙인다) */
+    .a-item .blk { transition: transform .55s cubic-bezier(.3, 1.35, .5, 1) var(--차례, 0s); }
+    .a-app canvas { transition: opacity .5s ease calc(var(--차례, 0s) + .4s); }
+    .a-item.is-off .blk { transform: translateY(-34px) rotate(-3deg); }
+    .a-item.is-off canvas { opacity: 0; }
 
     /* ── 작품 전시관 ── */
     .gallery { padding: 128px var(--옆); display: flex; flex-direction: column; gap: 56px; }
@@ -415,6 +441,36 @@
     .done-status:empty { display: none; }
 
     /* 휴대폰 하단 고정 줄 */
+    /* 커서가 「나만의 기능 넣기」를 빈칸에 끼우면 실행 화면이 켜지는 움직임. 글자 그대로의 자리가 기본값이라 움직임을 줄인 화면에서는 멈춰 있다 */
+    .mine-d { --기울기: -8deg; --끼움: translate(222px, 4px); transform-origin: 124.45px 351px; }
+    .mine-m { --기울기: -6deg; --끼움: translate(-161.67px, 2px); transform-origin: 297.71px 422px; }
+    .hand-d { --끼움: translate(222px, 4px); --비킴: translate(262px, 34px); }
+    .hand-m { --끼움: translate(-161.67px, 2px); --비킴: translate(-120px, 26px); }
+    .mine { transform: rotate(var(--기울기)); }
+    @media (prefers-reduced-motion: no-preference) {
+      .mine { animation: mine 9s 1.2s infinite; }
+      .mine-shade { animation: shade 9s 1.2s infinite; }
+      .hand { animation: hand 9s 1.2s infinite; }
+      .art .stage { animation: lit 9s 1.2s infinite; }
+    }
+    @keyframes mine {
+      0%, 14% { transform: translate(0, 0) rotate(var(--기울기)); opacity: 1; animation-timing-function: cubic-bezier(.5, 0, .2, 1); }
+      25%, 80% { transform: var(--끼움) rotate(0deg); opacity: 1; }
+      84% { transform: var(--끼움) rotate(0deg); opacity: 0; animation-timing-function: step-end; }
+      90% { transform: translate(0, 0) rotate(var(--기울기)); opacity: 0; }
+      95%, 100% { transform: translate(0, 0) rotate(var(--기울기)); opacity: 1; }
+    }
+    @keyframes shade { 0%, 21% { opacity: 1; } 25%, 86% { opacity: 0; } 90%, 100% { opacity: 1; } }
+    @keyframes hand {
+      0%, 14% { transform: translate(0, 0); opacity: 1; animation-timing-function: cubic-bezier(.5, 0, .2, 1); }
+      25%, 30% { transform: var(--끼움); opacity: 1; }
+      37%, 80% { transform: var(--비킴); opacity: 1; }
+      84% { transform: var(--비킴); opacity: 0; animation-timing-function: step-end; }
+      90% { transform: translate(0, 0); opacity: 0; }
+      95%, 100% { transform: translate(0, 0); opacity: 1; }
+    }
+    @keyframes lit { 0%, 25% { box-shadow: 0 0 0 0 var(--노랑); } 27%, 38% { box-shadow: 0 0 0 5px var(--노랑); } 46%, 100% { box-shadow: 0 0 0 0 var(--노랑); } }
+
     .dock { display: none; }
 
     /* ── 좁은 화면 ── */
@@ -430,6 +486,8 @@
       .m-stack { --u: 64px; }
       .joint { left: calc(var(--가름) + 8px); }
       .steps { grid-template-columns: minmax(0, 1fr); }
+      .a-list { gap: 16px; }
+      .a-item .blk { font-size: 19px; }
       .s-item { font-size: var(--글자-이끔); }
     }
     @media (max-width: 900px) {
@@ -453,7 +511,7 @@
       .hero-act { align-items: stretch; gap: 0; }
       .act-row { flex-direction: column; align-items: stretch; gap: 4px; flex-wrap: nowrap; }
       .btn { height: 58px; padding: 0 22px 0 24px; }
-      .tel { flex-direction: row; align-items: center; gap: 10px; min-height: 48px; }
+      .tel { flex-direction: row; flex-wrap: wrap; align-items: center; align-content: center; gap: 0 10px; min-height: 48px; }
       .reg { align-self: flex-start; min-height: 48px; }
       .logo { min-height: 48px; }
       .art-d { display: none; }
@@ -478,6 +536,12 @@
       .s-head { padding-right: 0; }
       .s-list { grid-template-columns: auto auto; justify-content: start; column-gap: 28px; padding: 8px 0; }
       .s-item { min-height: 40px; gap: 8px; }
+
+      .ask { padding: 56px var(--옆) 48px; gap: 32px; }
+      .a-head { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+      .a-list { grid-template-columns: minmax(0, 1fr); gap: 32px; width: 100%; max-width: 520px; }
+      .a-item .blk { min-height: 84px; }
+      .a-src { margin-top: -8px; }
 
       .gallery { padding: 56px var(--옆); gap: 24px; }
       .g-head { grid-template-columns: minmax(0, 1fr); gap: 12px; }
@@ -607,7 +671,7 @@
 
   <main id="top">
 
-    <!-- 1. 첫 화면: 모니터 안에서 블록을 조립하면 옆 실행 화면의 앱이 된다 -->
+    <!-- 1. 첫 화면: 모니터 안에서 블록을 조립하면 옆 실행 화면의 앱이 된다. 앞에 세운 태블릿에는 두 번째 앱이 돈다 -->
     <section class="hero">
       <div class="hero-text">
         <div class="hero-copy">
@@ -629,7 +693,8 @@
       <div class="field">
         <div class="art art-d">
           <svg viewBox="0 0 1000 760" role="img" aria-label="모니터 안 왼쪽에 블록 묶음: 시작하기 버튼을 눌렀을 때, 완성할 때까지 반복하기(첫 버전 만들기, 나만의 기능 넣기, 테스트하고 고치기), 친구들 앞에서 발표하기. 오른쪽에 실행 화면.">
-      <path d="M332 654H1500V772H318V668a14 14 0 0 1 14 -14Z" class="f-yellow"/>
+      <g transform="translate(0 -38)">
+      <path d="M332 654H1500V810H318V668a14 14 0 0 1 14 -14Z" class="f-yellow"/>
       <rect x="440" y="576" width="120" height="52" class="f-ink"/>
       <rect x="365" y="624" width="270" height="34" rx="9" class="f-ink"/>
       <rect x="194" y="78" width="612" height="500" rx="36" class="f-ink"/>
@@ -652,20 +717,22 @@
       <text x="278" y="410.45" font-weight="700" font-size="21" letter-spacing="-0.42" class="f-white">테스트하고 고치기</text>
       <path d="M244 447H256c2.5 0 3.75 1.25 5 2.5l5 5c1.25 1.25 2.5 2.5 5 2.5h15c2.5 0 3.75 -1.25 5 -2.5l5 -5c1.25 -1.25 2.5 -2.5 5 -2.5H458.1a8 8 0 0 1 8 8V487a8 8 0 0 1 -8 8H244a8 8 0 0 1 -8 -8V455a8 8 0 0 1 8 -8Z" class="f-blue"/>
       <text x="256" y="478.45" font-weight="700" font-size="21" letter-spacing="-0.42" class="f-white">친구들 앞에서 발표하기</text>
-      <g transform="rotate(-8 124.45 351)">
-      <path d="M50 337H62c2.5 0 3.75 1.25 5 2.5l5 5c1.25 1.25 2.5 2.5 5 2.5h15c2.5 0 3.75 -1.25 5 -2.5l5 -5c1.25 -1.25 2.5 -2.5 5 -2.5H210.9a8 8 0 0 1 8 8V377a8 8 0 0 1 -8 8H107c-2.5 0 -3.75 1.25 -5 2.5l-5 5c-1.25 1.25 -2.5 2.5 -5 2.5h-15c-2.5 0 -3.75 -1.25 -5 -2.5l-5 -5c-1.25 -1.25 -2.5 -2.5 -5 -2.5H50a8 8 0 0 1 -8 -8V345a8 8 0 0 1 8 -8Z" class="f-ink" fill-opacity="0.22"/>
+      <g class="mine mine-d">
+      <path class="mine-shade" d="M50 337H62c2.5 0 3.75 1.25 5 2.5l5 5c1.25 1.25 2.5 2.5 5 2.5h15c2.5 0 3.75 -1.25 5 -2.5l5 -5c1.25 -1.25 2.5 -2.5 5 -2.5H210.9a8 8 0 0 1 8 8V377a8 8 0 0 1 -8 8H107c-2.5 0 -3.75 1.25 -5 2.5l-5 5c-1.25 1.25 -2.5 2.5 -5 2.5h-15c-2.5 0 -3.75 -1.25 -5 -2.5l-5 -5c-1.25 -1.25 -2.5 -2.5 -5 -2.5H50a8 8 0 0 1 -8 -8V345a8 8 0 0 1 8 -8Z" class="f-ink" fill-opacity="0.22"/>
       <path d="M44 327H56c2.5 0 3.75 1.25 5 2.5l5 5c1.25 1.25 2.5 2.5 5 2.5h15c2.5 0 3.75 -1.25 5 -2.5l5 -5c1.25 -1.25 2.5 -2.5 5 -2.5H204.9a8 8 0 0 1 8 8V367a8 8 0 0 1 -8 8H101c-2.5 0 -3.75 1.25 -5 2.5l-5 5c-1.25 1.25 -2.5 2.5 -5 2.5h-15c-2.5 0 -3.75 -1.25 -5 -2.5l-5 -5c-1.25 -1.25 -2.5 -2.5 -5 -2.5H44a8 8 0 0 1 -8 -8V335a8 8 0 0 1 8 -8Z" class="f-yellow"/>
       <text x="56" y="358.45" font-weight="700" font-size="21" letter-spacing="-0.42" class="f-ink">나만의 기능 넣기</text>
       </g>
-      <path transform="translate(198 343) scale(1.3)" d="M0 0V21l5.6-4.8 3.8 9 4.2-1.8-3.8-8.8H17Z" class="f-ink s-white" stroke-width="2.23" stroke-linejoin="round"/>
+      <g class="hand hand-d"><path transform="translate(198 343) scale(1.3)" d="M0 0V21l5.6-4.8 3.8 9 4.2-1.8-3.8-8.8H17Z" class="f-ink s-white" stroke-width="2.23" stroke-linejoin="round"/></g>
       <text x="546" y="472" font-weight="800" font-size="21" letter-spacing="-0.42" class="f-ink">지금 지구</text>
       <text x="546" y="500" font-weight="600" font-size="17" letter-spacing="-0.34" class="f-gray">수업 예시 작품</text>
+      </g>
           </svg>
           <canvas class="stage" data-hero-app role="img" aria-label="수업 예시 작품 「지금 지구」 실행 화면. 지금 시각의 낮과 밤을 점으로 그린 지구본과, 김해의 현재 시각·해 뜨는 시각·해 지는 시각."></canvas>
+          <div class="pad"><canvas data-digit-app role="img" aria-label="수업 예시 작품 「숫자 읽는 AI」 실행 화면. 손으로 쓴 숫자를 작은 인공신경망이 읽고, 0부터 9 중 무엇인지와 확신하는 정도를 보여 준다."></canvas><p><b>숫자 읽는 AI</b>수업 예시 작품</p></div>
         </div>
         <div class="art art-m">
-          <svg viewBox="0 0 390 633" role="img" aria-label="모니터 안 위쪽에 실행 화면, 아래쪽에 블록 묶음">
-      <path d="M72 611H900V645H62V621a10 10 0 0 1 10 -10Z" class="f-yellow"/>
+          <svg viewBox="0 0 390 836" role="img" aria-label="모니터 안 위쪽에 실행 화면, 아래쪽에 블록 묶음">
+      <path d="M72 611H900V848H62V621a10 10 0 0 1 10 -10Z" class="f-yellow"/>
       <rect x="156" y="571" width="78" height="22" class="f-ink"/>
       <rect x="106" y="591" width="178" height="22" rx="7" class="f-ink"/>
       <rect x="14" y="26" width="362" height="547" rx="26" class="f-ink"/>
@@ -687,14 +754,15 @@
       <text x="79" y="470.21" font-weight="700" font-size="17.5" letter-spacing="-0.35" class="f-white">테스트하고 고치기</text>
       <path d="M50.67 500.67H60.67c2.08 0 3.12 1.04 4.17 2.08l4.17 4.17c1.04 1.04 2.08 2.08 4.17 2.08h12.5c2.08 0 3.12 -1.04 4.17 -2.08l4.17 -4.17c1.04 -1.04 2.08 -2.08 4.17 -2.08H229.08a6.67 6.67 0 0 1 6.67 6.67V534a6.67 6.67 0 0 1 -6.67 6.67H50.67a6.67 6.67 0 0 1 -6.67 -6.67V507.33a6.67 6.67 0 0 1 6.67 -6.67Z" class="f-blue"/>
       <text x="60.67" y="526.88" font-weight="700" font-size="17.5" letter-spacing="-0.35" class="f-white">친구들 앞에서 발표하기</text>
-      <g transform="rotate(-6 297.71 422)">
-      <path d="M235.67 410.33H245.67c2.08 0 3.12 1.04 4.17 2.08l4.17 4.17c1.04 1.04 2.08 2.08 4.17 2.08h12.5c2.08 0 3.12 -1.04 4.17 -2.08l4.17 -4.17c1.04 -1.04 2.08 -2.08 4.17 -2.08H369.75a6.67 6.67 0 0 1 6.67 6.67V443.67a6.67 6.67 0 0 1 -6.67 6.67H283.17c-2.08 0 -3.12 1.04 -4.17 2.08l-4.17 4.17c-1.04 1.04 -2.08 2.08 -4.17 2.08h-12.5c-2.08 0 -3.12 -1.04 -4.17 -2.08l-4.17 -4.17c-1.04 -1.04 -2.08 -2.08 -4.17 -2.08H235.67a6.67 6.67 0 0 1 -6.67 -6.67V417a6.67 6.67 0 0 1 6.67 -6.67Z" class="f-ink" fill-opacity="0.22"/>
+      <g class="mine mine-m">
+      <path class="mine-shade" d="M235.67 410.33H245.67c2.08 0 3.12 1.04 4.17 2.08l4.17 4.17c1.04 1.04 2.08 2.08 4.17 2.08h12.5c2.08 0 3.12 -1.04 4.17 -2.08l4.17 -4.17c1.04 -1.04 2.08 -2.08 4.17 -2.08H369.75a6.67 6.67 0 0 1 6.67 6.67V443.67a6.67 6.67 0 0 1 -6.67 6.67H283.17c-2.08 0 -3.12 1.04 -4.17 2.08l-4.17 4.17c-1.04 1.04 -2.08 2.08 -4.17 2.08h-12.5c-2.08 0 -3.12 -1.04 -4.17 -2.08l-4.17 -4.17c-1.04 -1.04 -2.08 -2.08 -4.17 -2.08H235.67a6.67 6.67 0 0 1 -6.67 -6.67V417a6.67 6.67 0 0 1 6.67 -6.67Z" class="f-ink" fill-opacity="0.22"/>
       <path d="M230.67 402H240.67c2.08 0 3.12 1.04 4.17 2.08l4.17 4.17c1.04 1.04 2.08 2.08 4.17 2.08h12.5c2.08 0 3.12 -1.04 4.17 -2.08l4.17 -4.17c1.04 -1.04 2.08 -2.08 4.17 -2.08H364.75a6.67 6.67 0 0 1 6.67 6.67V435.33a6.67 6.67 0 0 1 -6.67 6.67H278.17c-2.08 0 -3.12 1.04 -4.17 2.08l-4.17 4.17c-1.04 1.04 -2.08 2.08 -4.17 2.08h-12.5c-2.08 0 -3.12 -1.04 -4.17 -2.08l-4.17 -4.17c-1.04 -1.04 -2.08 -2.08 -4.17 -2.08H230.67a6.67 6.67 0 0 1 -6.67 -6.67V408.67a6.67 6.67 0 0 1 6.67 -6.67Z" class="f-yellow"/>
       <text x="240.67" y="428.21" font-weight="700" font-size="17.5" letter-spacing="-0.35" class="f-ink">나만의 기능 넣기</text>
       </g>
-      <path transform="translate(357 422) scale(1.15)" d="M0 0V21l5.6-4.8 3.8 9 4.2-1.8-3.8-8.8H17Z" class="f-ink s-white" stroke-width="2.52" stroke-linejoin="round"/>
+      <g class="hand hand-m"><path transform="translate(357 422) scale(1.15)" d="M0 0V21l5.6-4.8 3.8 9 4.2-1.8-3.8-8.8H17Z" class="f-ink s-white" stroke-width="2.52" stroke-linejoin="round"/></g>
           </svg>
           <canvas class="stage" data-hero-app role="img" aria-label="수업 예시 작품 「지금 지구」 실행 화면. 지금 시각의 낮과 밤을 점으로 그린 지구본과, 김해의 현재 시각·해 뜨는 시각·해 지는 시각."></canvas>
+          <div class="pad"><canvas data-digit-app role="img" aria-label="수업 예시 작품 「숫자 읽는 AI」 실행 화면. 손으로 쓴 숫자를 작은 인공신경망이 읽고, 0부터 9 중 무엇인지와 확신하는 정도를 보여 준다."></canvas><p><b>숫자 읽는 AI</b>수업 예시 작품</p></div>
         </div>
       </div>
     </section>
@@ -770,7 +838,39 @@
       </div>
     </section>
 
-    <!-- 3. 작품 전시관: 블록 없이 그림과 활자만 -->
+    <!-- 3. 질문 하나가 앱이 돼요: 지금 돌아가는 수업 예시 작품 세 개 -->
+    <section class="ask" id="ask">
+      <div class="a-head">
+        <h2 class="h2">궁금한 것 하나가<br>앱이 돼요</h2>
+        <p>세 화면 모두 지금 돌아가고 있는 수업 예시 작품이에요. 손가락이나 마우스로 직접 만져 보세요.</p>
+      </div>
+      <div class="a-list">
+        <figure class="a-item">
+          <div class="blk c-yellow">오늘 밤 우리 동네에는<br>어떤 별이 뜰까?</div>
+          <div class="a-app p-yellow"><svg class="bump" viewBox="0 0 45 10" aria-hidden="true"><path d="M0 -1V0c2.5 0 3.75 1.25 5 2.5l5 5c1.25 1.25 2.5 2.5 5 2.5h15c2.5 0 3.75 -1.25 5 -2.5l5 -5c1.25 -1.25 2.5 -2.5 5 -2.5V-1Z"/></svg>
+            <canvas data-star-app role="img" aria-label="수업 예시 작품 「오늘 밤 별자리」 실행 화면. 오늘 밤 9시 김해에서 보이는 별과 별자리를 계산해 그린다."></canvas>
+            <figcaption><strong>오늘 밤 별자리</strong>수업 예시 작품</figcaption>
+          </div>
+        </figure>
+        <figure class="a-item" style="--차례: 0.18s">
+          <div class="blk c-yellow">자동차는 어떻게<br>스스로 길을 찾을까?</div>
+          <div class="a-app p-yellow"><svg class="bump" viewBox="0 0 45 10" aria-hidden="true"><path d="M0 -1V0c2.5 0 3.75 1.25 5 2.5l5 5c1.25 1.25 2.5 2.5 5 2.5h15c2.5 0 3.75 -1.25 5 -2.5l5 -5c1.25 -1.25 2.5 -2.5 5 -2.5V-1Z"/></svg>
+            <canvas data-car-app role="img" aria-label="수업 예시 작품 「길 찾는 자동차」 실행 화면. 위에서 내려다본 굽은 순환 도로를 파란 자동차가 거리 센서 일곱 개로 길을 재며 스스로 달린다. 도로를 누르면 고깔이 놓이고 자동차가 피해 간다. 아래 계기판에 속도, 센서 거리, 핸들 각도가 나온다."></canvas>
+            <figcaption><strong>길 찾는 자동차</strong>수업 예시 작품</figcaption>
+          </div>
+        </figure>
+        <figure class="a-item" style="--차례: 0.36s">
+          <div class="blk c-yellow">부리만 보고 펭귄 종류를<br>알 수 있을까?</div>
+          <div class="a-app p-yellow"><svg class="bump" viewBox="0 0 45 10" aria-hidden="true"><path d="M0 -1V0c2.5 0 3.75 1.25 5 2.5l5 5c1.25 1.25 2.5 2.5 5 2.5h15c2.5 0 3.75 -1.25 5 -2.5l5 -5c1.25 -1.25 2.5 -2.5 5 -2.5V-1Z"/></svg>
+            <canvas data-penguin-app role="img" aria-label="수업 예시 작품 「펭귄 데이터」 실행 화면. 펭귄 342마리의 부리 길이와 높이를 점으로 찍고, 컴퓨터가 종류를 모른 채 세 무리로 나눈 뒤 실제 종류와 견줘 몇 마리를 맞혔는지 보여 준다. 점을 누르면 그 펭귄의 부리 길이와 높이, 종류가 나온다."></canvas>
+            <figcaption><strong>펭귄 데이터</strong>수업 예시 작품</figcaption>
+          </div>
+        </figure>
+      </div>
+      <p class="a-src">자료 출처: 별 <a href="https://codeberg.org/astronexus/hyg" target="_blank" rel="noopener">HYG Database</a>(<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.ko" target="_blank" rel="noopener">CC BY-SA 4.0</a>, 밝은 별만 골라 줄임) · 손글씨 <a href="https://doi.org/10.24432/C5MG6K" target="_blank" rel="noopener">UCI Pen-Based Digits</a>(<a href="https://creativecommons.org/licenses/by/4.0/deed.ko" target="_blank" rel="noopener">CC BY 4.0</a>) · 펭귄 <a href="https://github.com/allisonhorst/palmerpenguins" target="_blank" rel="noopener">Palmer Penguins</a>(CC0)</p>
+    </section>
+
+    <!-- 4. 작품 전시관: 블록 없이 그림과 활자만 -->
     <section class="gallery" id="gallery">
       <div class="g-head">
         <h2 class="h2">작품 전시관</h2>
@@ -829,7 +929,7 @@
       </div>
     </section>
 
-    <!-- 4. 수업 방식 8단계: 위에서 아래로 끼워지는 블록 -->
+    <!-- 5. 수업 방식 8단계: 위에서 아래로 끼워지는 블록 -->
     <section class="method" id="process">
       <div class="m-copy">
         <h2 class="h2">아이디어에서 발표까지,<br>여덟 단계</h2>
@@ -868,7 +968,7 @@
       </ol>
     </section>
 
-    <!-- 5. 교실 사진 -->
+    <!-- 6. 교실 사진 -->
     <section class="room">
       <div class="room-copy">
         <h3 class="h3">한 명당 한 대,<br>최신 PC</h3>
@@ -877,7 +977,7 @@
       <img loading="lazy" src="images/desk.jpg" alt="창가 쪽 수업 교실. 책상마다 PC가 놓여 있다." width="966" height="644">
     </section>
 
-    <!-- 6. 수업 과정 3단계와 자격증: 단계가 오를수록 넓어지는 블록 -->
+    <!-- 7. 수업 과정 3단계와 자격증: 단계가 오를수록 넓어지는 블록 -->
     <section class="courses" id="courses">
       <div class="c-head">
         <h2 class="h2">코딩도, 자격증도<br>단계별로</h2>
@@ -909,7 +1009,7 @@
       </dl>
     </section>
 
-    <!-- 7. 선생님: 줄과 활자만 -->
+    <!-- 8. 선생님: 줄과 활자만 -->
     <section class="teachers" id="teachers">
       <h2 class="h2">아이 수준을 먼저 보는<br>선생님들</h2>
       <div class="t-grid">
@@ -935,7 +1035,7 @@
       </div>
     </section>
 
-    <!-- 8. 코딩 스튜디오 · 온라인 게임 만들기 체험 -->
+    <!-- 9. 코딩 스튜디오 · 온라인 게임 만들기 체험 -->
     <section class="online" id="studio">
       <div class="o-item">
         <h3>코딩 스튜디오</h3>
@@ -949,7 +1049,7 @@
       </div>
     </section>
 
-    <!-- 9. 교습비: 표 그대로 -->
+    <!-- 10. 교습비: 표 그대로 -->
     <section class="tuition" id="tuition">
       <div class="f-head">
         <h2 class="h2">교습비 안내</h2>
@@ -975,7 +1075,7 @@
       </dl>
     </section>
 
-    <!-- 10. 자주 묻는 질문: 첫 질문만 펼친 모양 -->
+    <!-- 11. 자주 묻는 질문: 첫 질문만 펼친 모양 -->
     <section class="faq" id="faq">
       <div class="q-copy">
         <h2 class="h2">학부모님들이<br>자주 묻는 질문</h2>
@@ -1015,7 +1115,7 @@
       </div>
     </section>
 
-    <!-- 11. 블로그 글 -->
+    <!-- 12. 블로그 글 -->
     <section class="blog">
       <div class="b-head">
         <h3 class="h3">블로그에서 더 보기</h3>
@@ -1034,7 +1134,7 @@
       </div>
     </section>
 
-    <!-- 12. 오시는 길 · 상담 -->
+    <!-- 13. 오시는 길 · 상담 -->
     <section class="place" id="location">
       <div class="pl-copy" id="trial">
         <h2 class="h2">율하1로 102,<br>경보코아 203호</h2>
@@ -1124,6 +1224,19 @@
   <script src="booking-api.js"></script>
   <script src="rabbit.js?v=1" defer></script>
   <script src="hero-app.js?v=2" defer></script>
+  <script src="digit-app.js?v=1" defer></script>
+  <script src="star-app.js?v=1" defer></script>
+  <script src="car-app.js?v=1" defer></script>
+  <script src="penguin-app.js?v=1" defer></script>
+  <script>
+    // 질문 블록: 화면에 들어오면 끼워지며 앱이 켜진다. 움직임을 줄인 화면이나 옛 브라우저에서는 처음부터 끼워져 있다
+    if ('IntersectionObserver' in window && matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+      const seen = new IntersectionObserver(es => es.forEach(e => {
+        if (e.isIntersecting) { e.target.classList.remove('is-off'); seen.unobserve(e.target); }
+      }), { threshold: 0.3 });
+      document.querySelectorAll('.a-item').forEach(el => { el.classList.add('is-off'); seen.observe(el); });
+    }
+  </script>
   <script>
     // 상단 메뉴: 내려가면 줄이 생기고, 좁은 화면에서는 펼친다
     (function () {
