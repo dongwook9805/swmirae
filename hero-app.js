@@ -93,8 +93,13 @@
       if (clock.day !== today) { today = clock.day; rs = riseSet(today); }
       isDay = ms >= rs.rise && ms < rs.set;
       sun = subsolar(ms); sunV = unit(sun.lat, sun.lon);
-      // 김해와 낮밤 경계가 한 화면에 들어오는 방향을 고른다.
-      const d = wrap(HOME.lon - sun.lon), t = clamp((d >= 0 ? 90 : -90) - d, -56, 56);
+      // 보는 방향: 아시아 땅이 넉넉히 보이는 쪽(김해에서 서쪽 42도)을 좋아하되, 낮이나 밤이 너무 얇아지면 옆으로 비켜 선다.
+      let t = -42, best = Infinity;
+      for (let q = -60; q <= 12; q++) {
+        const day = (1 + Math.sin(VIEW_LAT * RAD) * Math.sin(sun.lat * RAD) + Math.cos(VIEW_LAT * RAD) * Math.cos(sun.lat * RAD) * Math.cos((HOME.lon + q - sun.lon) * RAD)) / 2;
+        const cost = Math.abs(q + 42) / 60 + Math.max(0, 0.17 - Math.min(day, 1 - day)) * 12; // day: 보이는 원판에서 낮이 차지하는 넓이
+        if (cost < best) { best = cost; t = q; }
+      }
       home = HOME.lon + t; dir = t < 0 ? 1 : -1;
       for (let i = 0; i < n; i++) {
         const v = px[i] * sunV[0] + py[i] * sunV[1] + pz[i] * sunV[2];
