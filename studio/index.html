@@ -10,8 +10,8 @@
     />
     <title>코딩 스튜디오 | SW미래영재컴퓨터학원</title>
     <link rel="stylesheet" href="../gallery/style.css" />
-    <link rel="stylesheet" href="studio.css?v=open1" />
-    <link rel="stylesheet" href="workspace.css?v=device1" />
+    <link rel="stylesheet" href="studio.css?v=login1" />
+    <link rel="stylesheet" href="workspace.css?v=login1" />
   </head>
   <body>
     <nav>
@@ -38,7 +38,7 @@
         <div class="entry-sky" aria-hidden="true">
           <img src="entry.svg" alt="" width="540" height="540" />
         </div>
-        <div class="entry-form">
+        <div class="entry-form" id="studentEntry">
           <small>SW MIRAE STUDIO</small>
           <h1 id="entryHeading">수업 입장</h1>
           <p>회원가입 없이 내 작품을 이어서 만들 수 있어요.</p>
@@ -81,7 +81,40 @@
             </svg>
           </button>
           <p class="entry-tip">개인 코드는 나만 사용해요. 잊었다면 선생님께 알려 주세요.</p>
+          <p class="entry-switch"><a href="./?teacher=1">선생님 로그인 →</a></p>
         </div>
+        <form class="entry-form" id="teacherEntry" method="post" hidden>
+          <small>SW MIRAE STUDIO</small>
+          <h1 id="teacherHeading">선생님 로그인</h1>
+          <p>아이디와 비밀번호를 입력하면 내 작업실이 바로 열려요.</p>
+          <label for="teacherId">아이디</label>
+          <input
+            type="text"
+            id="teacherId"
+            autocomplete="username"
+            autocapitalize="none"
+            spellcheck="false"
+            maxlength="20"
+            enterkeyhint="next"
+            aria-describedby="teacherError"
+          />
+          <label for="teacherPassword">비밀번호</label>
+          <input
+            type="password"
+            id="teacherPassword"
+            autocomplete="current-password"
+            maxlength="256"
+            enterkeyhint="go"
+            aria-describedby="teacherError"
+          />
+          <p role="alert" id="teacherError" hidden></p>
+          <button class="action" id="teacherJoin" type="submit">로그인</button>
+          <p class="entry-tip">
+            비밀번호를 잊었다면 강사실의 로그인 설정에서 다시 정할 수 있어요. 학생과 함께 쓰는 컴퓨터라면 다
+            쓴 뒤 나가기를 눌러 주세요.
+          </p>
+          <p class="entry-switch"><a href="./?student=1">학생으로 입장하기 →</a></p>
+        </form>
       </section>
       <section class="box" id="reconnect" hidden role="status">
         <h2>수업 연결을 확인하고 있어요</h2>
@@ -664,6 +697,6 @@
       </section>
       <div id="notice" role="status" hidden></div>
     </main>
-    <script src="studio.js?v=device1"></script>
+    <script src="studio.js?v=login1"></script>
   </body>
 </html>

@@ -42,7 +42,7 @@ END;
 CREATE TABLE IF NOT EXISTS memory_off (
   seat TEXT PRIMARY KEY REFERENCES seats(id) ON DELETE CASCADE
 );
--- Only keys approved out of band can open a practice seat. No enrollment route.
+-- A browser opens a practice seat only with a key approved out of band. No enrollment route.
 CREATE TABLE IF NOT EXISTS practice_devices (
   public_key TEXT PRIMARY KEY NOT NULL CHECK(length(public_key)=130),
   seat TEXT NOT NULL REFERENCES practice(seat) ON DELETE CASCADE
@@ -59,6 +59,27 @@ CREATE TABLE IF NOT EXISTS practice_sessions (
   expires INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS practice_session_device ON practice_sessions(public_key,expires);
+-- ID and password for a teacher's own seat, set only in the instructor's office.
+CREATE TABLE IF NOT EXISTS practice_accounts (
+  seat TEXT PRIMARY KEY NOT NULL REFERENCES practice(seat) ON DELETE CASCADE,
+  login TEXT NOT NULL UNIQUE,
+  salt TEXT NOT NULL,
+  verifier TEXT NOT NULL,
+  version TEXT NOT NULL UNIQUE,
+  changed_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS practice_account_sessions (
+  hash TEXT PRIMARY KEY NOT NULL,
+  seat TEXT NOT NULL REFERENCES practice_accounts(seat) ON DELETE CASCADE,
+  version TEXT NOT NULL,
+  expires INTEGER NOT NULL
+);
+-- Every teacher session that is still valid for its seat. A new password ends the earlier ones.
+CREATE VIEW IF NOT EXISTS teacher_sessions AS
+  SELECT ps.hash,ps.expires,d.seat FROM practice_sessions ps JOIN practice_devices d ON d.public_key=ps.public_key
+  UNION ALL
+  SELECT s.hash,s.expires,a.seat FROM practice_account_sessions s
+  JOIN practice_accounts a ON a.seat=s.seat AND a.version=s.version;
 
 -- The original work stays in seats, projects and turns, preserving links and old clients.
 -- Only additional works need new storage. Credentials, consent and deadlines live on the seat.

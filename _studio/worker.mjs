@@ -1,5 +1,6 @@
 import { site, enc, digest, token, check, validId } from './common.mjs';
 import { adminAction, teacherGrant } from './admin-auth.mjs';
+import { practiceEntry, listAccounts, saveAccount, teacherHours } from './practice-login.mjs';
 import { dashboard, exhibitedWorks, accountUsage } from './dashboard.mjs';
 import * as guide from './guide.mjs';
 import { wording } from './wording.mjs';
@@ -123,8 +124,6 @@ const revisionOf = (work) => (work.draft === null ? null : digest(work.id + ':' 
 const conflict = '다른 창에서 작품이나 주차가 바뀌었어요. 지금 코드를 내려받은 뒤 다시 입장해 주세요.';
 const regularSeat = 'NOT EXISTS (SELECT 1 FROM practice WHERE seat=seats.id)';
 const deviceDenied = '이 브라우저의 자동 입장을 확인할 수 없어요.';
-// A registered browser can always sign in again, so a short session would only interrupt the work.
-const deviceHours = 12;
 const bytes = (hex) => Uint8Array.from(hex.match(/../g), (pair) => parseInt(pair, 16));
 async function deviceEntry(path, body, db) {
   const { publicKey, nonce, signature } = body;
@@ -193,7 +192,7 @@ async function deviceEntry(path, body, db) {
      AND EXISTS (SELECT 1 FROM practice_devices d JOIN seats s ON s.id=d.seat WHERE d.public_key=? AND s.expires>?)`,
     hash,
     issued,
-    issued + deviceHours * 3600000,
+    issued + teacherHours * 3600000,
     nonce,
     publicKey,
     issued,
@@ -203,8 +202,8 @@ async function deviceEntry(path, body, db) {
   check(used.meta.changes === 1, deviceDenied, 401);
   return { token: accessToken };
 }
-const deviceSeat = `SELECT d.seat FROM practice_sessions ps
- JOIN practice_devices d ON d.public_key=ps.public_key WHERE ps.hash=? AND ps.expires>?`;
+// Either kind of teacher session: a registered browser, or an ID and password.
+const deviceSeat = 'SELECT seat FROM teacher_sessions WHERE hash=? AND expires>?';
 
 // A teacher test credential is valid only in its private session, never in a regular lesson.
 function access(seat, hash) {
@@ -970,6 +969,10 @@ async function handle(req, env, path) {
   check(req.method === 'POST' && req.headers.get('Content-Type') === 'application/json');
   check(Number(req.headers.get('content-length') || 999999) <= 200000);
   const enrollment = path === 'device-challenge' || path === 'device-login';
+  if (path === 'practice-salt' || path === 'practice-login') {
+    check(req.headers.get('Origin') === site, '학원 홈페이지에서 로그인해 주세요.', 403);
+    return practiceEntry(env, db, path, await req.json(), req.headers.get('CF-Connecting-IP'));
+  }
   const auth = req.headers.get('Authorization')?.match(/^(Bearer|Device) ([a-f0-9]{32})$/);
   if (path.startsWith('admin-')) {
     check(
@@ -996,6 +999,7 @@ async function handle(req, env, path) {
           'status',
           'test-week',
           'device-unlink',
+          'practice-logout',
           ...libraryActions,
         ].includes(path),
       deviceDenied,
@@ -1003,6 +1007,11 @@ async function handle(req, env, path) {
     );
   const hash = await digest(auth[2]);
   const now = Date.now();
+  if (path === 'practice-logout') {
+    check(device, deviceDenied, 401);
+    await db('DELETE FROM practice_account_sessions WHERE hash=?', hash).run();
+    return { ok: true };
+  }
   if (path === 'device-unlink') {
     check(device, deviceDenied, 401);
     const revoked = await db(
@@ -1026,12 +1035,16 @@ async function handle(req, env, path) {
       'remove',
       'dashboard',
       'exhibited',
+      'accounts',
+      'save-account',
     ].includes(path)
   ) {
     check(!req.headers.has('Origin') || req.headers.get('Origin') === site, '강사실에서 로그인하세요.', 403);
     await teacherGrant(db, hash);
     if (path === 'dashboard') return dashboard(db, now);
     if (path === 'exhibited') return exhibitedWorks(db, body.before);
+    if (path === 'accounts') return listAccounts(db);
+    if (path === 'save-account') return saveAccount(env, db, body);
     if (path === 'start') {
       const ai = body.ai === true;
       check(!ai || (ready(env) && body.verified === true), 'AI 이용 조건을 먼저 확인하세요.', 403);
@@ -1179,7 +1192,7 @@ async function handle(req, env, path) {
   if (testing && path === 'load') {
     // Never touch a live student lesson. Reopening an expired private tab starts another two hours.
     await db(
-      `UPDATE practice SET ends=${device ? '(SELECT expires FROM practice_sessions WHERE hash=?)' : '?'} WHERE ends<=? AND seat=(
+      `UPDATE practice SET ends=${device ? '(SELECT expires FROM teacher_sessions WHERE hash=?)' : '?'} WHERE ends<=? AND seat=(
         SELECT s.id FROM seats s WHERE ${identity} AND s.expires>?)`,
       device ? hash : now + 7200000,
       now,
@@ -1459,7 +1472,7 @@ export default {
     // Once a day, purge private history whose seat is no longer usable. Leave public projects alone.
     const now = Date.now();
     await env.DB.batch([
-      ...['turns', 'projects', 'work_plan', 'practice_devices'].map((table) =>
+      ...['turns', 'projects', 'work_plan', 'practice_devices', 'practice_accounts'].map((table) =>
         env.DB.prepare(`DELETE FROM ${table} WHERE seat IN (SELECT id FROM seats WHERE expires<=?)`).bind(
           now,
         ),
@@ -1472,6 +1485,7 @@ export default {
         ).bind(now),
       ),
       env.DB.prepare('DELETE FROM practice_sessions WHERE expires<=?').bind(now),
+      env.DB.prepare('DELETE FROM practice_account_sessions WHERE expires<=?').bind(now),
       env.DB.prepare('DELETE FROM admin_sessions WHERE expires<=?').bind(now),
       env.DB.prepare('DELETE FROM admin_login_limits WHERE ends<=?').bind(now),
       env.DB.prepare('DELETE FROM teachers WHERE expires<=?').bind(now),
