@@ -5,11 +5,17 @@
 (() => {
   const fragment = location.hash;
   const expired = new URLSearchParams(location.search).has('expired');
+  const changed = new URLSearchParams(location.search).has('changed');
   history.replaceState(null, '', location.pathname);
   const loginForm = $('loginForm');
   const currentPassword = $('currentPassword');
   const enter = $('passwordLogin');
+  const firstForm = $('firstPasswordForm');
+  const firstPassword = $('firstPassword');
+  const firstRepeat = $('firstRepeat');
+  const createPassword = $('createPassword');
   const passwordForm = $('passwordForm');
+  const oldPassword = $('oldPassword');
   const newPassword = $('newPassword');
   const repeatPassword = $('repeatPassword');
   const savePassword = $('savePassword');
@@ -58,12 +64,15 @@
       signal: AbortSignal.timeout(15000),
     });
     const value = await response.json();
-    if (!response.ok) throw Error(value.error || '강사실 연결에 실패했어요.');
+    if (!response.ok)
+      throw Object.assign(Error(value.error || '강사실 연결에 실패했어요.'), { status: response.status });
     return value;
   }
   function clearScreen() {
     clearTimeout(timeout);
-    currentPassword.value = newPassword.value = repeatPassword.value = '';
+    firstForm.reset();
+    passwordForm.reset();
+    currentPassword.value = '';
     key = currentCode = '';
     session = grant = null;
     rosterDialog.close();
@@ -135,7 +144,10 @@
         ? koreanDate(grant.changedAt) + ' 설정'
         : '설정됨'
       : '아직 설정하지 않았어요';
-    passwordForm.hidden = !launcher;
+    passwordForm.hidden = false;
+    $('verifyCurrent').hidden = launcher;
+    oldPassword.disabled = launcher || savePassword.disabled;
+    oldPassword.required = !launcher;
     savePassword.textContent = grant.passwordSet ? '비밀번호 변경' : '비밀번호 설정';
     clearTimeout(timeout);
     timeout = setTimeout(endSession, Math.max(0, grant.expires - Date.now()));
@@ -144,29 +156,45 @@
     const info = await api('admin-session');
     if (!leaving) showSettings(info);
   }
-  passwordForm.onsubmit = async (event) => {
-    event.preventDefault();
-    if (grant?.source !== 'launcher' || leaving || savePassword.disabled) return;
-    const password = newPassword.value;
+  function matchingPasswords(input, repeat, message) {
+    const password = input.value;
     const length = Array.from(password).length;
     if (!password.trim() || length < 15 || length > 128) {
-      tell(securityMessage, '공백만 쓰지 말고 15~128자로 입력해 주세요.', true);
-      newPassword.focus();
-      return;
+      tell(message, '공백만 쓰지 말고 15~128자로 입력해 주세요.', true);
+      input.focus();
+      return false;
     }
-    if (password !== repeatPassword.value) {
-      tell(securityMessage, '두 비밀번호가 일치하지 않아요. 다시 입력해 주세요.', true);
-      repeatPassword.value = '';
-      repeatPassword.focus();
-      return;
+    if (password !== repeat.value) {
+      tell(message, '두 비밀번호가 일치하지 않아요. 다시 입력해 주세요.', true);
+      repeat.value = '';
+      repeat.focus();
+      return false;
     }
+    return true;
+  }
+  passwordForm.onsubmit = async (event) => {
+    event.preventDefault();
+    if (!grant || leaving || savePassword.disabled) return;
+    if (!matchingPasswords(newPassword, repeatPassword, securityMessage)) return;
+    const password = newPassword.value;
     const { passwordSet, changedAt } = grant;
-    if (passwordSet && !confirm('비밀번호를 변경할까요? 현재 창 외의 모든 강사실 세션이 종료돼요.')) return;
-    savePassword.disabled = newPassword.disabled = repeatPassword.disabled = true;
+    const recheck = grant.source === 'password';
+    if (passwordSet && !confirm('비밀번호를 변경할까요? 기존 비밀번호로 로그인한 모든 창에서 로그아웃돼요.'))
+      return;
+    savePassword.disabled = oldPassword.disabled = newPassword.disabled = repeatPassword.disabled = true;
     tell(securityMessage, '비밀번호를 저장하고 있어요.');
     try {
-      await api('admin-password', { ...(await passwordFields(password, true)), changedAt });
+      const current = recheck ? await passwordFields(oldPassword.value, false) : undefined;
+      const fields = await passwordFields(password, true);
       if (leaving) return;
+      await api('admin-password', { ...fields, changedAt, current });
+      if (leaving) return;
+      if (recheck) {
+        leaving = true;
+        clearScreen();
+        location.replace('./?changed=1');
+        return;
+      }
       tell(
         securityMessage,
         passwordSet
@@ -184,7 +212,8 @@
         await settings().catch(() => {});
       }
     } finally {
-      newPassword.value = repeatPassword.value = '';
+      passwordForm.reset();
+      oldPassword.disabled = !recheck;
       savePassword.disabled = newPassword.disabled = repeatPassword.disabled = false;
     }
   };
@@ -320,7 +349,7 @@
   function moveTo(panel) {
     maskIssuedCodes();
     activePage = panel;
-    if (panel !== 'security') newPassword.value = repeatPassword.value = '';
+    if (panel !== 'security') passwordForm.reset();
     for (const page of document.querySelectorAll('[data-page]')) page.hidden = page.dataset.page !== panel;
     for (const button of document.querySelectorAll('.adminNav [data-panel]')) {
       if (button.dataset.panel === panel) button.setAttribute('aria-current', 'page');
@@ -426,10 +455,82 @@
     event.preventDefault();
     void signIn();
   };
-  enter.disabled = currentPassword.disabled = false;
-  if (/^#teacher=[a-f0-9]{32}$/.test(fragment)) {
-    void signIn(fragment.slice(9));
-  } else if (expired) {
-    tell(loginMessage, '로그인 시간이 끝났어요. 다시 로그인해 주세요.');
+  function showLogin(message = '', error = false) {
+    $('loginHeading').textContent = '강사실 로그인';
+    firstForm.reset();
+    firstForm.hidden = true;
+    firstForm.onsubmit = null;
+    loginForm.hidden = $('setupHelp').hidden = false;
+    enter.disabled = currentPassword.disabled = false;
+    tell(loginMessage, message, error);
   }
+
+  // The studio's non-exportable key can sign a separate, operator-approved
+  // first setup. A studio ticket is never exchanged for an admin session.
+  function showFirstPassword(device, nonce) {
+    $('loginHeading').textContent = '강사실 비밀번호 설정';
+    loginForm.hidden = $('setupHelp').hidden = true;
+    firstForm.hidden = false;
+    tell(loginMessage, '');
+    firstForm.onsubmit = async (event) => {
+      event.preventDefault();
+      if (leaving || createPassword.disabled || !matchingPasswords(firstPassword, firstRepeat, loginMessage))
+        return;
+      createPassword.disabled = firstPassword.disabled = firstRepeat.disabled = true;
+      tell(loginMessage, '비밀번호를 설정하고 있어요.');
+      let created = false;
+      try {
+        const fields = await passwordFields(firstPassword.value, true);
+        const statement = 'swmirae-admin/first/v1:' + nonce + ':' + fields.salt + ':' + fields.proof;
+        const signature = hex(
+          await crypto.subtle.sign(
+            { name: 'ECDSA', hash: 'SHA-256' },
+            device.privateKey,
+            new TextEncoder().encode(statement),
+          ),
+        );
+        if (leaving) return;
+        await publicLogin('admin-first-password', { publicKey: device.publicKey, signature, ...fields });
+        created = true;
+        if (leaving) return;
+        showLogin('비밀번호를 설정했어요. 강사실을 열고 있어요.');
+        enter.disabled = currentPassword.disabled = true;
+        const { token } = await publicLogin('admin-login', fields);
+        if (!leaving) await openDesk(token);
+      } catch (e) {
+        if (leaving) return;
+        if (created) showLogin('비밀번호를 설정했어요. 방금 정한 비밀번호로 로그인해 주세요.');
+        else if (e.status === 403 || e.status === 409) showLogin(reason(e), true);
+        else tell(loginMessage, reason(e), true);
+      } finally {
+        firstForm.reset();
+        createPassword.disabled = firstPassword.disabled = firstRepeat.disabled = false;
+      }
+    };
+  }
+  async function begin() {
+    if (/^#teacher=[a-f0-9]{32}$/.test(fragment)) {
+      showLogin();
+      return signIn(fragment.slice(9));
+    }
+    if (changed) return showLogin('비밀번호를 변경했어요. 새 비밀번호로 로그인해 주세요.');
+    if (expired) return showLogin('로그인 시간이 끝났어요. 다시 로그인해 주세요.');
+    try {
+      if (localStorage.getItem(deviceFlag) === '1') {
+        loginForm.hidden = $('setupHelp').hidden = true;
+        $('loginHeading').textContent = '강사실';
+        tell(loginMessage, '강사실을 열고 있어요.');
+        const device = await deviceStore();
+        if (device?.privateKey && device.publicKey) {
+          const { nonce } = await publicLogin('admin-setup', { publicKey: device.publicKey });
+          if (leaving) return;
+          if (/^[a-f0-9]{32}$/.test(nonce)) return showFirstPassword(device, nonce);
+        }
+      }
+    } catch {
+      return showLogin('첫 설정 권한을 확인하지 못했어요. 처음이라면 새로고침해 주세요.');
+    }
+    showLogin();
+  }
+  void begin();
 })();

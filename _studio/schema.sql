@@ -124,6 +124,13 @@ CREATE TABLE IF NOT EXISTS student_profiles (
 );
 
 -- One instructor account. Only the local launcher writes to teachers.
+-- Explicit, temporary first-password invitations. Device enrollment alone
+-- never grants setup. Unlinking the device also revokes its invitation.
+CREATE TABLE IF NOT EXISTS admin_setup (
+  public_key TEXT PRIMARY KEY NOT NULL REFERENCES practice_devices(public_key) ON DELETE CASCADE,
+  nonce TEXT NOT NULL UNIQUE,
+  expires INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS admin_password (
   singleton INTEGER PRIMARY KEY CHECK(singleton=1),
   salt TEXT NOT NULL,
