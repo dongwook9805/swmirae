@@ -12,6 +12,7 @@ const time = (ends) =>
 function lock() {
   key = lesson = '';
   window.onbeforeunload = null;
+  $('libraryDialog').close();
   $('editor').hidden = true;
   location.replace($('practiceBadge').hidden ? './?closed' : './?practice=1&closed');
 }
@@ -39,6 +40,9 @@ async function api(path, data = {}, credential = key) {
                   path === 'submit' ||
                   path === 'test-week' ||
                   path === 'load' ||
+                  path === 'list-works' ||
+                  path === 'new-work' ||
+                  path === 'complete-work' ||
                   path.startsWith('device-')
                 ? AbortSignal.timeout(12000)
                 : undefined,
@@ -248,7 +252,9 @@ function start() {
   let frame = $('editor').querySelector('iframe');
   title.value = '새 작품';
   code.value = '';
-  let week = 1,
+  let workId,
+    storedTitle = title.value,
+    week = 1,
     versions = [],
     selected,
     practice = false,
@@ -531,6 +537,11 @@ function start() {
     $('state').dataset.kind = kind;
     $('state').title = conflict || text;
   }
+  // Only a never-saved blank canvas may save just its name. Clearing the code
+  // of an existing draft must not replace it or silently drop the local edit.
+  function canSave() {
+    return !!code.value.trim() || (!!workId && revision === null && !uncertain?.code.trim());
+  }
   function schedule(delay = 1000) {
     clearTimeout(saveTimer);
     retryCount = 0;
@@ -538,16 +549,16 @@ function start() {
     protectEditing();
     if (!lesson || conflict) return;
     if (!dirty() && !writing) return state(revision ? '저장됨' : '자동 저장 켜짐');
-    if (!code.value.trim()) return state('빈 작품 · 미저장');
+    if (!canSave()) return state('빈 작품 · 미저장');
     state('저장 대기 중');
     if (delay === 0 || endsAt - Date.now() <= 10000) auto();
     else saveTimer = setTimeout(auto, delay);
   }
   function auto() {
     clearTimeout(saveTimer);
-    if (!lesson || previewOnly || conflict || !code.value.trim()) return;
+    if (!lesson || previewOnly || conflict || !canSave()) return;
     return serialize(async () => {
-      if (!lesson || previewOnly || conflict || !dirty() || !code.value.trim()) return;
+      if (!lesson || previewOnly || conflict || !dirty() || !canSave()) return;
       await persist('save', project(), true);
     });
   }
@@ -567,36 +578,48 @@ function start() {
       // The server may have committed a write even when we never saw the response.
       // Adopt its revision only if it matches our own attempt, never another tab's edits.
       if (uncertain) {
-        const current = await api('load');
+        const current = await api('load', { workId });
         if (!lesson) return;
-        const ours =
-          current.draft?.code === uncertain.code.trim() && current.draft?.title === uncertain.title.trim();
-        if (current.week !== week || (current.revision !== revision && !ours))
+        const ours = uncertain.code.trim()
+          ? current.draft?.code === uncertain.code.trim() && current.draft?.title === uncertain.title.trim()
+          : !current.draft && current.title === uncertain.title.trim();
+        const unchanged =
+          current.revision === revision && (current.draft || (current.title || '새 작품') === storedTitle);
+        if (current.week !== week || (!unchanged && !ours))
           throw Object.assign(
             Error('다른 창에서 작품이나 주차가 바뀌었어요. 지금 코드를 내려받은 뒤 다시 입장해 주세요.'),
             { status: 409 },
           );
         revision = current.revision;
         versions = current.history;
-        saved = current.draft
-          ? JSON.stringify(current.draft)
-          : JSON.stringify({ title: '새 작품', code: '' });
+        storedTitle = current.title || '새 작품';
+        saved = JSON.stringify(current.draft || { title: storedTitle, code: '' });
         uncertain = null;
       }
-      const result = await api(cmd, { ...data, revision, expectedWeek: week });
+      const result = await api(cmd, {
+        ...data,
+        workId,
+        revision,
+        expectedWeek: week,
+        ...(revision === null && workId ? { previousTitle: storedTitle } : {}),
+        ...(!data.code.trim() ? { emptyTitle: true, code: '' } : {}),
+      });
       if (!lesson) return;
       revision = result.revision;
       retryCount = 0;
       const recorded = result.week || week;
-      versions = versions.filter((v) => v.week !== recorded);
-      versions.push({ ...data, week: recorded, updated: result.updated || Date.now() });
+      if (result.emptyTitle) storedTitle = result.title;
+      else {
+        versions = versions.filter((v) => v.week !== recorded);
+        versions.push({ ...data, week: recorded, updated: result.updated || Date.now() });
+      }
       if (!practice) setWeek(recorded);
       saved = JSON.stringify(data);
       if (!dirty()) {
         previewOnly = false;
         state(submitted ? '제출 완료 · 검토 대기' : automatic ? '자동 저장됨' : '저장 완료', 'done');
       } else if (!previewOnly) {
-        state(code.value.trim() ? '저장 대기 중' : '빈 작품 · 미저장');
+        state(canSave() ? '저장 대기 중' : '빈 작품 · 미저장');
       }
       if (!automatic) notice(submitted ? '제출 완료 · 검토 대기' : '개인 저장 완료');
     } catch (e) {
@@ -608,7 +631,7 @@ function start() {
         notice(conflict);
       } else if (!e.status || e.status >= 500 || e.status === 429) {
         uncertain ??= data;
-        const retry = !previewOnly && dirty() && !!code.value.trim();
+        const retry = !previewOnly && dirty() && canSave();
         state(retry ? '저장 재시도 중' : submitted ? '제출 미확인' : '저장 미확인', 'error');
         if (!automatic)
           notice(
@@ -688,7 +711,7 @@ function start() {
     await enter(entry, token);
   });
   async function enter(entry, token) {
-    const s = await api('load', { lesson: entry }, token);
+    const s = await api('load', { lesson: entry, library: true }, token);
     const linked = token.startsWith('Device ');
     if (linked && !s.practice) throw Error('강사 테스트 자리가 아니에요.');
     $('unlinkDevice').hidden = !linked;
@@ -698,10 +721,8 @@ function start() {
     $('lesson').value = '';
     $('editor').hidden = false;
     sessionAI = s.ai;
-    revision = s.revision ?? null;
     practice = s.practice === true;
-    versions = s.history || [];
-    setWeek(s.week || 1);
+    $('myProjects').hidden = !s.workId || !s.works;
     $('practiceBadge').hidden = !practice;
     $('submit').hidden = practice;
     $('until').textContent = time(s.ends) + (practice ? ' 테스트 종료' : ' 수업 종료');
@@ -713,6 +734,7 @@ function start() {
     if (left > 0) setTimeout(lock, left);
     let checking = false;
     function pause() {
+      library.close();
       $('editor').hidden = true;
       $('reconnect').hidden = false;
     }
@@ -746,13 +768,7 @@ function start() {
     $('key').value = '';
     $('login').hidden = true;
     $('exit').hidden = false;
-    if (s.draft) {
-      title.value = s.draft.title;
-      code.value = s.draft.code;
-      saved = JSON.stringify(project());
-    }
-    run();
-    $('undo').disabled = true;
+    openProject(s);
     $('save').disabled = false;
     $('submit').disabled = practice;
     $('ai').hidden = !s.ai;
@@ -766,10 +782,54 @@ function start() {
         liveTimer = setTimeout(run, 250);
       });
     }
+    if (linked) {
+      window.addEventListener('storage', (event) => {
+        if (lesson && (event.key === deviceFlag || event.key === null) && !event.newValue) lock();
+      });
+      if (sessionAI) $('prompt').focus();
+    }
+  }
+  // Keep unsent text in this tab only, separate from saved conversations.
+  const drafts = new Map();
+  function openProject(s) {
+    clearTimeout(editTimer);
+    clearTimeout(liveTimer);
+    clearTimeout(saveTimer);
+    clearTimeout(timer);
+    $('notice').hidden = true;
+    if (workId && prompt.value) drafts.set(workId, prompt.value);
+    else drafts.delete(workId);
+    workId = s.workId;
+    storedTitle = s.title || '새 작품';
+    title.value = s.draft?.title || storedTitle;
+    code.value = s.draft?.code || '';
+    code.scrollTop = 0;
+    saved = JSON.stringify(project());
+    revision = s.revision ?? null;
+    uncertain = editStart = selected = null;
+    conflict = '';
+    retryCount = 0;
+    previewOnly = false;
+    historyBack.length = historyForward.length = 0;
+    versions = s.history || [];
+    $('historyList').replaceChildren();
+    $('pastView').replaceChildren();
+    $('weekTitle').textContent = '';
+    setWeek(s.week || 1);
+    buttons();
+    stage.classList.remove('narrow');
+    $('phone').setAttribute('aria-pressed', 'false');
+    run();
     if (sessionAI) {
+      showCode(false);
       $('memory').checked = s.memory !== false;
       showMemoryHint();
       welcome();
+      prompt.value = drafts.get(workId) || '';
+      messages.replaceChildren();
+      $('pastTurns').replaceChildren();
+      $('pastChat').open = false;
+      feed.scrollTop = 0;
       const turns = s.turns || [];
       $('pastChat').hidden = !turns.length;
       $('pastChat').querySelector('summary').textContent = '지난 대화 · ' + turns.length + '쌍';
@@ -780,13 +840,141 @@ function start() {
       }
     }
     state(s.pending ? '검토 대기' : s.visible ? '전시 중' : s.draft ? '저장됨' : '자동 저장 켜짐');
-    if (linked) {
-      window.addEventListener('storage', (event) => {
-        if (lesson && (event.key === deviceFlag || event.key === null) && !event.newValue) lock();
-      });
-      if (sessionAI) $('prompt').focus();
+  }
+  const library = $('libraryDialog'),
+    workList = $('libraryList'),
+    toggle = $('toggleComplete'),
+    name = $('newWorkTitle');
+  let creating;
+  // The modal prevents edits while switching. Keep the editor inert through
+  // reconnects too, since going offline can close a modal mid-request.
+  async function libraryTask(message, task) {
+    if (!library.open || library.hasAttribute('aria-busy')) return;
+    library.setAttribute('aria-busy', 'true');
+    workspace.inert = $('editor').querySelector('.projectbar').inert = true;
+    $('libraryClose').disabled = true;
+    workList.inert = true;
+    $('newWork').disabled = name.disabled = true;
+    $('libraryError').hidden = true;
+    $('libraryStatus').textContent = message;
+    $('libraryStatus').hidden = false;
+    try {
+      await task();
+    } catch (e) {
+      $('libraryError').textContent =
+        e.status || !(e instanceof TypeError || e instanceof DOMException)
+          ? e.message
+          : '연결을 확인하지 못했어요. 인터넷 연결 후 다시 시도해 주세요.';
+      $('libraryError').hidden = false;
+    } finally {
+      library.removeAttribute('aria-busy');
+      workspace.inert = $('editor').querySelector('.projectbar').inert = false;
+      $('libraryClose').disabled = false;
+      workList.inert = false;
+      $('newWork').disabled = name.disabled = !workList.childElementCount;
+      $('libraryStatus').hidden = true;
     }
   }
+  function displayWorks(works) {
+    const current = works.find((work) => work.id === workId);
+    if (!current) throw Error('내 프로젝트를 다시 열어 주세요.');
+    $('libraryCount').textContent = works.length;
+    toggle.hidden = false;
+    toggle.textContent = current.completed ? '제작 중으로 변경' : '제작 완료로 표시';
+    toggle.disabled = !current.hasDraft;
+    toggle.title = toggle.disabled
+      ? '코드를 저장하면 완료로 표시할 수 있어요.'
+      : '완료한 작품도 계속 수정할 수 있어요.';
+    toggle.onclick = async () => {
+      await libraryTask('제작 상태를 바꾸고 있어요.', async () => {
+        const next = await api('complete-work', { workId, completed: !current.completed });
+        if (lesson) displayWorks(next.works);
+      });
+      toggle.focus();
+    };
+    workList.replaceChildren();
+    for (const work of [current, ...works.filter((w) => w !== current)]) {
+      const row = $('workTemplate').content.firstElementChild.cloneNode(true);
+      const card = row.querySelector('.workCard');
+      card.dataset.workId = work.id;
+      row.querySelector('strong').textContent = work.title || '새 작품';
+      row.querySelector('.workStatus').textContent = [
+        work === current && '열어 둔 작품',
+        work.completed ? '제작 완료' : '제작 중',
+        work.pending && '검토 대기',
+        work.visible && '전시 중',
+      ]
+        .filter(Boolean)
+        .join(' · ');
+      row.querySelector('.workDate').textContent = new Date(work.updated).toLocaleString('ko-KR', {
+        month: 'long',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        timeZone: 'Asia/Seoul',
+      });
+      if (work === current) {
+        card.setAttribute('aria-current', 'true');
+        card.onclick = () => library.close();
+        row.append(toggle);
+      } else {
+        card.onclick = () => switchWork(work.id);
+      }
+      if (work.completed) row.classList.add('finished');
+      workList.append(row);
+    }
+    workList.scrollTop = 0;
+  }
+  function switchWork(nextId) {
+    return libraryTask(nextId ? '작품을 열고 있어요.' : '새 프로젝트를 준비하고 있어요.', async () => {
+      if (dirty() || writing || generating) throw Error('지금 작품을 먼저 저장한 뒤 다시 열어 주세요.');
+      const requested = name.value.trim();
+      // The same request can be retried after a timeout without duplicating a project.
+      if (!nextId && creating?.title !== requested)
+        creating = { requestId: crypto.randomUUID().replaceAll('-', ''), title: requested };
+      const next = nextId
+        ? await api('load', { workId: nextId, library: true })
+        : await api('new-work', creating);
+      if (!lesson) return;
+      if (
+        !next.workId ||
+        (nextId && next.workId !== nextId) ||
+        next.ends !== endsAt ||
+        next.practice !== practice
+      )
+        throw Error('작품을 열지 못했어요. 다시 입장해 주세요.');
+      creating = null;
+      name.value = '';
+      openProject(next);
+      library.close();
+    }).then(() => {
+      if (!library.open && lesson && !$('editor').hidden) (sessionAI ? prompt : code).focus();
+    });
+  }
+  $('newWorkForm').onsubmit = (e) => {
+    e.preventDefault();
+    if (!$('newWork').disabled) switchWork();
+  };
+  $('libraryClose').onclick = () => library.close();
+  library.oncancel = (e) => {
+    if (library.hasAttribute('aria-busy')) e.preventDefault();
+  };
+  $('myProjects').onclick = async () => {
+    if (generating) return notice('AI가 작업을 마친 뒤 프로젝트를 바꿀 수 있어요.');
+    if ($('ask').disabled || $('testWeek').disabled || $('historyOpen').disabled || $('exit').disabled)
+      return notice('진행 중인 작업이 끝난 뒤 다시 눌러 주세요.');
+    $('libraryCount').textContent = '';
+    workList.replaceChildren();
+    library.showModal();
+    await libraryTask('작품을 저장하고 목록을 확인하고 있어요.', async () => {
+      if (!(await flush()))
+        throw Error(conflict || '저장이 끝나지 않았어요. 닫고 지금 작품을 먼저 저장해 주세요.');
+      if (!lesson || !library.open) return;
+      const { works } = await api('list-works');
+      if (lesson) displayWorks(works);
+    });
+    if (library.open) $('libraryClose').focus({ preventScroll: true });
+  };
   on($('unlinkDevice'), async () => {
     if (
       !key.startsWith('Device ') ||
@@ -830,7 +1018,7 @@ function start() {
   });
   for (const cmd of ['save', 'submit'])
     on($(cmd), async () => {
-      if (!code.value.trim()) throw Error('먼저 작품을 만들어 주세요.');
+      if (!code.value.trim() && (cmd === 'submit' || !canSave())) throw Error('먼저 작품을 만들어 주세요.');
       const data = project();
       if (cmd === 'submit' && !confirm('작품에 개인정보가 없나요? 지금 버전을 선생님께 제출할까요?')) return;
       clearTimeout(saveTimer);
@@ -903,8 +1091,8 @@ function start() {
       await api('preference', { enabled: choice });
       notice(
         choice
-          ? '대화를 기억할게요.'
-          : '새 대화는 기억하지 않아요. 지난 대화는 지우기 버튼으로 삭제할 수 있어요.',
+          ? '모든 프로젝트에서 대화를 따로 기억할게요.'
+          : '모든 프로젝트에서 새 대화를 기억하지 않아요. 지난 대화는 프로젝트별로 지울 수 있어요.',
       );
     } catch (e) {
       $('memory').checked = false;
@@ -915,11 +1103,16 @@ function start() {
     }
   };
   on($('clearChat'), async () => {
-    if (!confirm('입력 중인 문장과 내 모든 대화, AI 기억을 지울까요? 작품과 제작 기록은 그대로 남아요.'))
+    if (
+      !confirm(
+        '이 프로젝트에서 입력 중인 문장과 지난 대화, AI 기억을 지울까요? 작품과 제작 기록은 그대로 남아요.',
+      )
+    )
       return;
     $('ask').disabled = $('memory').disabled = true;
     try {
-      await api('forget');
+      await api('forget', { workId });
+      drafts.delete(workId);
       prompt.value = '';
       messages.replaceChildren();
       $('pastTurns').replaceChildren();
@@ -963,6 +1156,7 @@ function start() {
     const pending = say('작품을 살펴보고 있어요', 'waiting');
     try {
       const result = await api('ai', {
+        workId,
         chat: true,
         coach: true,
         memory: $('memory').checked,
@@ -1048,45 +1242,57 @@ async function desk(before) {
   for (const row of rows) {
     const item = el('article', ''),
       id = row.id;
+    const reviews = [row, ...(row.extra || [])].filter((work) => work.pending || work.liveTitle);
+    const awaiting = reviews.filter((work) => work.pending).length;
+    const onDisplay = reviews.filter((work) => work.liveTitle).length;
     item.append(
       el(
         'strong',
-        '자리 ' +
-          id.slice(0, 6) +
-          ' · ' +
-          (row.pending ? '제출됨' : '대기') +
-          (row.liveTitle ? ' · 전시 중' : ''),
+        [
+          '자리 ' + id.slice(0, 6),
+          awaiting ? '검토 대기 ' + awaiting + '개' : '검토 대기 없음',
+          onDisplay && '전시 중 ' + onDisplay + '개',
+        ]
+          .filter(Boolean)
+          .join(' · '),
       ),
     );
-    const pending = JSON.parse(row.pending),
-      live = row.liveTitle;
-    if (live) {
-      item.append(el('p', '공개본 · ' + live));
-      action(item, '전시 내리기', async () => {
-        await api('hide', { id });
-        await desk();
-      });
-    }
-    if (pending) {
-      item.append(el('h2', pending.title), el('pre', pending.code));
-      const frame = el('iframe', '');
-      frame.setAttribute('sandbox', '');
-      frame.title = '제출본';
-      item.append(frame);
-      preview(frame, pending.code);
-      const agree = el('label', '작품과 개인정보를 검토했고 학생·보호자에게 공개 동의를 받았습니다. ');
-      const check = el('input', '');
-      check.type = 'checkbox';
-      agree.prepend(check);
-      item.append(agree, el('br', ''));
-      action(item, '이 제출본 공개', async () => {
-        if (!check.checked) throw Error('공개 동의를 확인하세요.');
-        await api('publish', { id, version: row.version, consent: true });
-        await desk();
-      });
+    for (const work of reviews) {
+      const workId = work.id;
+      const review = el('section', '');
+      review.className = 'reviewWork';
+      item.append(review);
+      if (work.liveTitle) {
+        review.append(el('p', '공개본 · ' + work.liveTitle));
+        action(review, '전시 내리기', async () => {
+          await api('hide', { id, workId });
+          await desk(before);
+        });
+      }
+      if (work.pending) {
+        const pending = JSON.parse(work.pending);
+        review.append(el('h2', pending.title), el('pre', pending.code));
+        const frame = el('iframe', '');
+        frame.setAttribute('sandbox', '');
+        frame.title = '제출본';
+        review.append(frame);
+        preview(frame, pending.code);
+        const agree = el('label', '작품과 개인정보를 검토했고 학생·보호자에게 공개 동의를 받았습니다. ');
+        const check = el('input', '');
+        check.type = 'checkbox';
+        agree.prepend(check);
+        review.append(agree, el('br', ''));
+        action(review, '이 제출본 공개', async () => {
+          if (!check.checked) throw Error('공개 동의를 확인하세요.');
+          await api('publish', { id, workId, version: work.version, consent: true });
+          await desk(before);
+        });
+      }
     }
     action(item, '자리 삭제', async () => {
-      if (confirm('이 자리의 대화, 주차별 기록, 초안과 공개본을 모두 삭제할까요? 되돌릴 수 없어요.')) {
+      if (
+        confirm('이 자리의 모든 프로젝트와 대화, 제작 기록, 제출본과 공개본을 삭제할까요? 되돌릴 수 없어요.')
+      ) {
         await api('remove', { id });
         await desk();
       }

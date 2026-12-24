@@ -54,3 +54,48 @@ CREATE TABLE IF NOT EXISTS practice_sessions (
   expires INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS practice_session_device ON practice_sessions(public_key,expires);
+
+-- The original work stays in seats, projects and turns, preserving links and old clients.
+-- Only additional works need new storage. Credentials, consent and deadlines live on the seat.
+CREATE TABLE IF NOT EXISTS extra_works (
+  id TEXT PRIMARY KEY NOT NULL,
+  seat TEXT NOT NULL REFERENCES seats(id) ON DELETE CASCADE,
+  request_id TEXT NOT NULL,
+  initial_title TEXT NOT NULL,
+  draft TEXT, pending TEXT, version TEXT, published TEXT, published_at INTEGER,
+  updated INTEGER NOT NULL,
+  UNIQUE(seat,request_id)
+);
+CREATE INDEX IF NOT EXISTS extra_exhibition ON extra_works(published_at DESC) WHERE published IS NOT NULL;
+CREATE TABLE IF NOT EXISTS work_state (
+  seat TEXT NOT NULL REFERENCES seats(id) ON DELETE CASCADE,
+  work TEXT NOT NULL,
+  opened INTEGER NOT NULL DEFAULT 0,
+  completed INTEGER NOT NULL DEFAULT 0 CHECK(completed IN (0,1)),
+  blank_title TEXT, renamed_at INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY(seat,work)
+);
+CREATE INDEX IF NOT EXISTS work_recent ON work_state(seat,opened DESC);
+CREATE TABLE IF NOT EXISTS extra_weeks (
+  work TEXT NOT NULL REFERENCES extra_works(id) ON DELETE CASCADE,
+  week INTEGER NOT NULL CHECK(week BETWEEN 1 AND 8),
+  data TEXT NOT NULL, first_saved INTEGER NOT NULL, updated INTEGER NOT NULL,
+  PRIMARY KEY(work,week)
+);
+CREATE TABLE IF NOT EXISTS extra_turns (
+  seq INTEGER PRIMARY KEY,
+  work TEXT NOT NULL REFERENCES extra_works(id) ON DELETE CASCADE,
+  week INTEGER NOT NULL CHECK(week BETWEEN 1 AND 8),
+  prompt TEXT NOT NULL, reply TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS work_turns ON extra_turns(work,seq);
+CREATE TRIGGER IF NOT EXISTS trim_work_turns AFTER INSERT ON extra_turns
+BEGIN
+  DELETE FROM extra_turns WHERE work=NEW.work AND seq <=
+    (SELECT seq FROM extra_turns WHERE work=NEW.work ORDER BY seq DESC LIMIT 1 OFFSET 40);
+END;
+
+CREATE VIEW IF NOT EXISTS studio_works AS
+  SELECT id,id AS seat,'새 작품' AS initial_title,draft,pending,version,published,published_at,updated FROM seats
+  UNION ALL
+  SELECT id,seat,initial_title,draft,pending,version,published,published_at,updated FROM extra_works;

@@ -557,3 +557,397 @@ test('a browser session cannot extend the current practice window', async (t) =>
   assert.equal(row.expires, limit);
   assert.equal((await use('load', credential)).ends, limit);
 });
+
+test('a library keeps legacy work, public URL and history and reopens the selected work', async (t) => {
+  const { db, seats, call, start } = await fixture(t);
+  const { id, code } = seats[0];
+  const legacy = draft('legacy'),
+    shown = draft('exhibited'),
+    stamp = now() - 86400000;
+  // Simulate a seat that existed before library support, without any new metadata.
+  db.prepare('UPDATE seats SET draft=?,published=?,published_at=?,updated=? WHERE id=?').run(
+    JSON.stringify(legacy),
+    JSON.stringify(shown),
+    stamp,
+    stamp,
+    id,
+  );
+  db.prepare('INSERT INTO projects(seat,week,data,first_saved,updated) VALUES(?,1,?,?,?)').run(
+    id,
+    JSON.stringify(legacy),
+    stamp,
+    stamp,
+  );
+  db.prepare('INSERT INTO turns(seat,week,prompt,reply) VALUES(?,1,?,?)').run(id, 'before', 'reply');
+  await start(2);
+  const first = await call('load', code, { library: true });
+  assert.equal(first.workId, id);
+  assert.deepEqual(first.draft, legacy);
+  assert.equal(first.works.length, 1);
+  assert.equal(first.works[0].visible, true);
+  assert.equal(first.works[0].hasDraft, true);
+  assert.equal(first.works[0].title, legacy.title);
+  const create = { requestId: token(), title: '책장' };
+  const second = await call('new-work', code, create);
+  assert.match(second.workId, /^[a-f0-9]{32}$/);
+  assert.notEqual(second.workId, id);
+  assert.notEqual(second.workId, create.requestId);
+  assert.equal(second.title, create.title);
+  assert.equal(second.draft, null);
+  assert.equal(second.revision, null);
+  assert.equal(second.completed, false);
+  assert.equal(second.visible, false);
+  assert.equal(second.pending, false);
+  assert.deepEqual(second.history, []);
+  assert.deepEqual(second.turns, []);
+  assert.deepEqual(
+    second.works.map((w) => w.id),
+    [second.workId, id],
+  );
+  assert.equal(second.works[0].hasDraft, false);
+  await call('save', code, { workId: second.workId, ...draft('edited') });
+  const retry = await call('new-work', code, create);
+  assert.equal(retry.workId, second.workId);
+  assert.deepEqual(retry.draft, draft('edited'));
+  assert.equal(retry.works.length, 2);
+  await start(3);
+  const latest = await call('load', code, { library: true });
+  assert.equal(latest.workId, second.workId);
+  assert.deepEqual(latest.draft, retry.draft);
+  assert.equal(latest.week, 3);
+  const oldTab = await call('load', code);
+  assert.deepEqual(oldTab.draft, legacy);
+  assert.deepEqual(oldTab.history, first.history);
+  assert.equal(oldTab.turns[0].prompt, 'before');
+  const oldEdit = await call('save', code, { ...draft('old-tab'), revision: first.revision });
+  const resumed = await call('load', code, { workId: id });
+  assert.equal(resumed.revision, oldEdit.revision);
+  assert.deepEqual(
+    resumed.history.map((x) => x.week),
+    [1, 3],
+  );
+  assert.deepEqual((await call('load', code, { library: true })).draft, draft('old-tab'));
+  assert.deepEqual((await call('load', code, { workId: second.workId })).draft, retry.draft);
+  assert.equal((await call('load', code, { library: true })).workId, second.workId);
+  assert.deepEqual(await call('view/' + id), shown);
+});
+
+test('title-only edits do not create weekly versions or replace a draft saved by another tab', async (t) => {
+  const { seats, call, start } = await fixture(t);
+  const { id, code } = seats[0];
+  await start(1);
+  const blank = await call('new-work', code, { requestId: token() });
+  assert.equal(blank.title, '새 작품');
+  for (const workId of [id, blank.workId]) {
+    const rename = {
+      workId,
+      title: '제목만 저장',
+      code: '',
+      previousTitle: '새 작품',
+      emptyTitle: true,
+      revision: null,
+      expectedWeek: 1,
+    };
+    await call('save', code, { ...rename, title: '가상초등학교' }, 400);
+    const saved = await call('save', code, rename);
+    assert(saved.ok && saved.emptyTitle && Number.isSafeInteger(saved.updated));
+    assert.equal(saved.title, rename.title);
+    assert.equal(saved.revision, null);
+    assert.equal(saved.week, 1);
+    await call('save', code, { ...rename, title: '다른 탭' }, 409);
+    const reloaded = await call('load', code, { workId });
+    assert.equal(reloaded.title, rename.title);
+    assert.equal(reloaded.draft, null);
+    assert.equal(reloaded.revision, null);
+    assert.deepEqual(reloaded.history, []);
+    const card = reloaded.works.find((work) => work.id === workId);
+    assert.equal(card.title, rename.title);
+    assert.equal(card.updated, saved.updated);
+    assert.equal(card.hasDraft, false);
+    for (const op of ['save', 'submit']) {
+      await call(
+        op,
+        code,
+        { workId, ...draft('stale'), revision: null, previousTitle: rename.previousTitle },
+        409,
+      );
+    }
+    assert.equal((await call('load', code, { workId })).draft, null);
+    await call('complete-work', code, { workId, completed: true }, 400);
+    await call('save', code, { workId, ...draft('made'), revision: null });
+    await call('save', code, { ...rename, previousTitle: rename.title, title: '새 작품' }, 409);
+    assert.deepEqual((await call('load', code, { workId })).draft, draft('made'));
+  }
+});
+
+test('weekly versions, completion and optimistic saves are scoped to one work', async (t) => {
+  const { seats, call, start } = await fixture(t);
+  const { code, id } = seats[0];
+  await start(1);
+  const { workId } = await call('new-work', code, { requestId: token() });
+  const original = await call('save', code, { workId: id, ...draft('same') });
+  const save = { workId, ...draft('same'), revision: null, expectedWeek: 1 };
+  const saved = await call('save', code, save);
+  assert.notEqual(saved.revision, original.revision);
+  assert.equal((await call('save', code, save)).revision, saved.revision);
+  await call('save', code, { workId, ...draft('wrong work'), revision: original.revision }, 409);
+  const marked = await call('complete-work', code, { workId, completed: true });
+  assert.equal(marked.works.find((w) => w.id === workId).completed, true);
+  assert.equal(marked.works.find((w) => w.id === id).completed, false);
+  assert.equal((await call('load', code, { workId })).completed, true);
+  await call('complete-work', code, { workId, completed: false });
+  await start(2);
+  assert.equal((await call('load', code, { workId })).completed, false);
+  const next = { workId, ...draft('next'), revision: saved.revision };
+  await call('save', code, { ...next, expectedWeek: 1 }, 409);
+  await call('save', code, { ...next, expectedWeek: 2 });
+  for (const op of ['save', 'submit'])
+    await call(op, code, { ...next, ...draft('stale'), expectedWeek: 2 }, 409);
+  const current = await call('load', code, { workId });
+  assert.equal(current.pending, false);
+  assert.deepEqual(
+    current.history.map((v) => [v.week, v.title]),
+    [
+      [1, 'same'],
+      [2, 'next'],
+    ],
+  );
+  const other = await call('load', code, { workId: id });
+  assert.deepEqual(other.draft, draft('same'));
+  assert.equal(other.history.length, 1);
+  const { works } = await call('list-works', code);
+  assert.equal(works.length, 2);
+  assert(!JSON.stringify(works).includes('<h1>'));
+  for (const work of works) {
+    assert(work.hasDraft && Number.isSafeInteger(work.updated));
+    assert.equal(work.visible, false);
+    assert.equal(work.pending, false);
+  }
+});
+
+test('a student needs a valid lesson, their seat and their own work for each library action', async (t) => {
+  const { seats, call, start, ask, admin } = await fixture(t);
+  const [a, b] = seats;
+  const { ends } = await start(1);
+  const requestId = token();
+  const create = { requestId, title: '비공개 노트' };
+  await call('new-work', a.code, {}, 400);
+  await call('new-work', a.code, { requestId: 'bad' }, 400);
+  await call('new-work', a.code, { requestId, title: '가상초등학교' }, 400);
+  const work = await call('new-work', a.code, create);
+  const copy = await call('new-work', b.code, { requestId });
+  assert.notEqual(work.workId, copy.workId);
+  assert(!JSON.stringify(copy).includes(create.title));
+  await call('save', a.code, { workId: work.workId, ...draft('hidden') });
+  await call('complete-work', a.code, { workId: work.workId, completed: 'false' }, 400);
+  for (const workId of [work.workId, a.id]) {
+    for (const op of ['load', 'save', 'submit', 'forget', 'complete-work'])
+      await call(op, b.code, { workId, ...draft('cross-seat'), completed: true }, 404);
+    await ask(b.code, 'wrong', { workId }, 404);
+  }
+  assert.equal(globalThis.fetch.mock.callCount(), 0);
+  const own = await call('load', a.code, { workId: work.workId });
+  assert.deepEqual(own.draft, draft('hidden'));
+  assert.equal(own.completed, false);
+  assert.equal(own.pending, false);
+  assert.equal((await call('load', b.code, { library: true })).workId, copy.workId);
+  await call('stop', admin, { ends });
+  for (const op of ['list-works', 'new-work', 'complete-work', 'load'])
+    await call(op, a.code, { workId: work.workId, requestId: token(), completed: true }, 401);
+  await start(2);
+  assert.equal((await call('list-works', a.code)).works.length, 2);
+  assert.equal((await call('load', a.code, { workId: work.workId })).completed, false);
+});
+
+test('each work remembers at most 40 pairs, shares the seat opt-out and forgets only its own chat', async (t) => {
+  const { seats, call, start, ask, inputs } = await fixture(t);
+  const { code, id } = seats[0];
+  await start(1);
+  const a = { workId: id };
+  const b = { workId: (await call('new-work', code, { requestId: token() })).workId };
+  const c = { workId: (await call('new-work', code, { requestId: token() })).workId };
+  await ask(code, 'old-project', a);
+  const prompts = [];
+  for (let i = 0; i < 42; i++) {
+    if (i === 41) await ask(code, 'another', c);
+    await ask(code, 'item-' + i, b);
+    assert.deepEqual(
+      inputs.at(-1).recent.map((r) => r.prompt),
+      prompts.slice(-3),
+    );
+    prompts.push('item-' + i);
+  }
+  const chat = async (work) => (await call('load', code, work)).turns.map((r) => r.prompt);
+  assert.deepEqual(await chat(b), prompts.slice(-40));
+  assert.deepEqual(await chat(a), ['old-project']);
+  assert.deepEqual(await chat(c), ['another']);
+  await call('preference', code, { ...a, enabled: false });
+  assert.equal((await call('load', code, b)).memory, false);
+  await ask(code, 'private', b);
+  assert.equal(inputs.at(-1).recent, undefined);
+  assert.deepEqual(await chat(b), prompts.slice(-40));
+  await call('preference', code, { ...b, enabled: true });
+  await call('forget', code, b);
+  assert.deepEqual(await chat(b), []);
+  await ask(code, 'again', b);
+  assert.deepEqual(inputs.at(-1).recent, []);
+  assert.deepEqual(await chat(a), ['old-project']);
+  assert.deepEqual(await chat(c), ['another']);
+  await call('forget', code);
+  assert.deepEqual(await chat(a), []);
+  assert.deepEqual(await chat(b), ['again']);
+});
+
+test('one AI request per seat even when another work opens before the reply', async (t) => {
+  const { seats, call, start, ask } = await fixture(t);
+  const { code, id } = seats[0];
+  await start(1);
+  const { workId } = await call('new-work', code, { requestId: token() });
+  const respond = globalThis.fetch;
+  const began = Promise.withResolvers();
+  const finish = Promise.withResolvers();
+  let first = true;
+  globalThis.fetch = async (...args) => {
+    if (first) {
+      first = false;
+      began.resolve();
+      await finish.promise;
+    }
+    return respond(...args);
+  };
+  try {
+    const pending = ask(code, 'first', { workId });
+    await Promise.race([pending, began.promise]);
+    await call('load', code, { workId: id });
+    await ask(code, 'parallel', { workId: id }, 409);
+    await call('forget', code, { workId: id });
+    finish.resolve();
+    await pending;
+    assert.deepEqual((await call('load', code, { workId: id })).turns, []);
+    assert.equal((await call('load', code, { workId })).turns[0].prompt, 'first');
+  } finally {
+    finish.resolve();
+    globalThis.fetch = respond;
+  }
+});
+
+test('teacher review, visibility and public links are independent, then removed together with the seat', async (t) => {
+  const { admin, seats, call, start, ask } = await fixture(t);
+  const { id, code } = seats[0];
+  await start(1);
+  const { workId } = await call('new-work', code, { requestId: token() });
+  const desk = async () => (await call('desk', admin)).rows.find((row) => row.id === id);
+  await call('submit', code, { workId: id, ...draft('original') });
+  await call('save', code, { workId, ...draft('private-draft') });
+  await ask(code, 'private-prompt', { workId });
+  assert.deepEqual((await desk()).extra, []);
+  await call('submit', code, { workId, ...draft('first-copy') });
+  const first = (await desk()).extra[0];
+  assert.equal(first.id, workId);
+  const approved = { id, workId, consent: true };
+  await call('publish', admin, { id, workId, version: first.version }, 400);
+  await call('submit', code, { workId, ...draft('submitted') });
+  await call('publish', admin, { ...approved, version: first.version }, 409);
+  await call('save', code, { workId, ...draft('private-update') });
+  const row = await desk();
+  assert(!JSON.stringify(row).includes('private-'));
+  assert.equal(row.extra.length, 1);
+  assert.deepEqual(JSON.parse(row.pending), draft('original'));
+  assert.deepEqual(JSON.parse(row.extra[0].pending), draft('submitted'));
+  assert.equal(row.extra[0].liveTitle, null);
+  const version = row.extra[0].version;
+  await call('publish', admin, { ...approved, id: seats[1].id, version }, 404);
+  await call('publish', admin, { ...approved, version: row.version }, 409);
+  await call('publish', code, { ...approved, version }, 401);
+  await call('view/' + workId, null, {}, 404);
+  await call('publish', admin, { ...approved, version });
+  await call('hide', admin, { id: seats[1].id, workId }, 404);
+  await call('remove', admin, { id, workId }, 400);
+  assert.equal((await desk()).extra[0].liveTitle, 'submitted');
+  await call('publish', admin, { ...approved, workId: id, version: row.version });
+  assert.deepEqual(await call('view/' + workId), draft('submitted'));
+  assert.deepEqual(await call('view/' + id), draft('original'));
+  const { items } = await call('gallery');
+  assert.deepEqual(items.map((x) => x.id).sort(), [id, workId].sort());
+  assert.deepEqual(Object.keys(items.find((item) => item.id === workId)).sort(), ['id', 'title']);
+  const library = await call('list-works', code);
+  assert(library.works.every((work) => work.visible && !work.pending));
+  await call('hide', admin, { id, workId });
+  await call('view/' + workId, null, {}, 404);
+  assert.deepEqual(await call('view/' + id), draft('original'));
+  assert.deepEqual((await desk()).extra, []);
+  await call('submit', code, { workId, ...draft('second-copy') });
+  await call('publish', admin, { ...approved, version: (await desk()).extra[0].version });
+  await call('hide', admin, { id });
+  assert.deepEqual(await call('view/' + workId), draft('second-copy'));
+  await call('remove', admin, { id });
+  await call('view/' + workId, null, {}, 404);
+  await call('list-works', code, {}, 401);
+  assert.deepEqual((await call('gallery')).items, []);
+  assert.equal((await call('list-works', seats[1].code)).works.length, 1);
+});
+
+test('registered practice browsers share a private library without access to student projects', async (t) => {
+  const { browser, use, practice, seats, admin, call, start } = await deviceFixture(t);
+  const student = seats[0].code;
+  const active = await start(4);
+  const other = await call('new-work', student, { requestId: token() });
+  const key = await (await browser()).login();
+  const original = await use('load', key, { library: true });
+  const work = await use('new-work', key, { requestId: token() });
+  const { workId } = work;
+  assert(work.practice && work.ends === original.ends);
+  const data = { workId, ...draft('private-practice') };
+  await use('save', key, data);
+  await use('complete-work', key, { workId, completed: true });
+  const reopened = await call('load', practice, { lesson: 'TESTDESK', library: true });
+  assert.deepEqual(reopened.draft, draft('private-practice'));
+  assert.equal(reopened.completed, true);
+  assert.equal((await use('list-works', key)).works.length, 2);
+  await use('submit', key, data, 'denied');
+  await call('submit', practice, { ...data, lesson: 'TESTDESK' }, 403);
+  await use('load', key, { workId: other.workId }, 404);
+  await call('load', student, { workId }, 404);
+  await use('new-work', key, { requestId: token(), lesson: active.lesson }, 'denied');
+  assert(!JSON.stringify(await call('desk', admin)).includes('private-practice'));
+  assert.deepEqual((await call('gallery')).items, []);
+  await use('device-unlink', key);
+  for (const path of ['list-works', 'new-work', 'complete-work'])
+    await use(path, key, { workId, requestId: token(), completed: false }, 401);
+  assert.equal((await call('desk', admin)).session.ends, active.ends);
+});
+
+test('expiring a seat clears extra history, retaining the public work until the teacher removes that seat', async (t) => {
+  const { db, env, call, start, seats, admin, ask } = await fixture(t);
+  await start(1);
+  const [a, b] = seats;
+  const projects = [];
+  for (const { code } of [a, b]) {
+    const { workId } = await call('new-work', code, { requestId: token() });
+    projects.push(workId);
+    await call('submit', code, { workId, ...draft('shared') });
+    await ask(code, 'private', { workId });
+  }
+  const row = (await call('desk', admin)).rows.find((r) => r.id === a.id);
+  await call('publish', admin, {
+    id: a.id,
+    workId: projects[0],
+    consent: true,
+    version: row.extra[0].version,
+  });
+  db.prepare('UPDATE seats SET expires=0 WHERE id=?').run(a.id);
+  await worker.scheduled({}, env);
+  await call('list-works', a.code, {}, 401);
+  assert.deepEqual(await call('view/' + projects[0]), draft('shared'));
+  for (const table of ['extra_turns', 'extra_weeks']) {
+    const rows = db.prepare('SELECT work FROM ' + table).all();
+    assert.deepEqual(
+      rows.map((r) => r.work),
+      [projects[1]],
+    );
+  }
+  for (const { id } of [a, b]) await call('remove', admin, { id });
+  for (const table of ['extra_turns', 'extra_weeks', 'extra_works', 'work_state'])
+    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM ' + table).get().n, 0);
+  await call('view/' + projects[0], null, {}, 404);
+});

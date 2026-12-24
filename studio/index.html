@@ -10,8 +10,8 @@
     />
     <title>코딩 스튜디오 | SW미래영재컴퓨터학원</title>
     <link rel="stylesheet" href="../gallery/style.css" />
-    <link rel="stylesheet" href="studio.css?v=browser1" />
-    <link rel="stylesheet" href="workspace.css?v=browser1" />
+    <link rel="stylesheet" href="studio.css?v=library1" />
+    <link rel="stylesheet" href="workspace.css?v=library1" />
   </head>
   <body>
     <nav>
@@ -24,7 +24,7 @@
         <h1>강사 브라우저 등록</h1>
         <p>이 브라우저의 공개키예요. 강사가 등록을 마치면 스튜디오를 열 때 바로 입장해요.</p>
         <code id="deviceKey"></code>
-        <a class="action" href="./?v=browser1">작업실 열기</a>
+        <a class="action" href="./?v=library1">작업실 열기</a>
       </section>
       <section class="box" id="checkingDevice" role="status" hidden>
         <h2>강사 작업실을 열고 있어요</h2>
@@ -86,6 +86,21 @@
             ><b>S<i>W</i></b
             ><span>스튜디오</span></a
           >
+          <button id="myProjects" aria-haspopup="dialog" aria-controls="libraryDialog" hidden>
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linejoin="round"
+            >
+              <path
+                d="M3 18V6a2 2 0 0 1 2-2h5l2.5 3H19a2 2 0 0 1 2 2v1M3 18l2-8h17l-2 9a1 1 0 0 1-1 1H5a2 2 0 0 1-2-2Z"
+              />
+            </svg>
+            내 프로젝트
+          </button>
           <div class="projectName">
             <label class="nameField"
               ><input aria-label="작품 이름" id="title" maxlength="30" placeholder="작품 이름" /><svg
@@ -181,8 +196,10 @@
                   <path d="M10 3Q11 12 19 12Q11 13 10 21Q9 13 1 12Q9 11 10 3ZM19 2v6m-3-3h6" /></svg
               ></span>
               <h2>AI 채팅</h2>
-              <label class="memoryLabel"><input type="checkbox" id="memory" checked /> 대화 기억</label>
-              <button id="clearChat" title="내 자리의 대화와 AI 기억 지우기">대화 지우기</button>
+              <label class="memoryLabel" title="대화 기억 설정은 모든 프로젝트에 적용돼요."
+                ><input type="checkbox" id="memory" checked /> 대화 기억</label
+              >
+              <button id="clearChat" title="이 프로젝트의 대화와 AI 기억 지우기">대화 지우기</button>
             </div>
             <div id="feed">
               <details id="pastChat" hidden>
@@ -300,7 +317,8 @@
               </div>
               <p>
                 <span id="memoryHint"
-                  >최근 대화 40쌍이 내 자리에 저장되고, 최근 3쌍은 요청·코드와 함께 OpenAI에 전송돼요.</span
+                  >프로젝트마다 대화 40쌍까지 저장해요. 이 프로젝트의 최근 3쌍은 요청·코드와 함께 OpenAI에
+                  전송돼요.</span
                 >
                 이름·학교·연락처는 빼고, 이상한 답은 선생님께 알려 주세요.
               </p>
@@ -513,13 +531,91 @@
             </div>
           </section>
         </div>
+        <dialog id="libraryDialog" aria-labelledby="libraryTitle" aria-describedby="libraryHint">
+          <header>
+            <h2 id="libraryTitle">내 프로젝트 <span id="libraryCount"></span></h2>
+            <button id="libraryClose" class="iconButton" aria-label="닫기" title="닫기" autofocus>
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+              >
+                <path d="m6 6 12 12M6 18 18 6" />
+              </svg>
+            </button>
+          </header>
+          <p id="libraryHint">다른 프로젝트를 시작해도 지금 만든 작품은 그대로 남아요.</p>
+          <form id="newWorkForm">
+            <input
+              id="newWorkTitle"
+              aria-label="새 프로젝트 이름 (선택)"
+              maxlength="30"
+              placeholder="새 프로젝트 이름 (선택)"
+              autocomplete="off"
+            />
+            <button id="newWork" class="primary" type="submit">
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                stroke-width="2.2"
+                stroke-linecap="round"
+              >
+                <path d="M4 12h16M12 4v16" />
+              </svg>
+              새 프로젝트 만들기
+            </button>
+          </form>
+          <p id="libraryError" role="alert" hidden></p>
+          <p id="libraryStatus" role="status" hidden></p>
+          <div id="libraryList"></div>
+          <template id="workTemplate">
+            <div class="workRow">
+              <button class="workCard">
+                <span class="workArt">
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 28 28"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    fill="none"
+                  >
+                    <rect width="23" height="20" x="2.5" y="4" rx="4" fill="white" />
+                    <path d="M3 10h22M7 7h.3m3 0h.3M11 14l-3 3 3 3m6-6 3 3-3 3" />
+                  </svg>
+                </span>
+                <span class="workText">
+                  <span class="workInfo"><span class="workStatus"></span><span class="workDate"></span></span>
+                  <strong></strong>
+                </span>
+                <svg
+                  class="workArrow"
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.9"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="m9 5 7 7-7 7" />
+                </svg>
+              </button>
+            </div>
+          </template>
+          <button id="toggleComplete" hidden></button>
+        </dialog>
         <section id="historyPanel" hidden aria-label="나의 주차별 제작 기록">
           <div class="historyCard">
             <header>
               <h2>제작 기록</h2>
               <button id="historyClose">닫기</button>
             </header>
-            <p id="historyHint">각 주에 마지막으로 자동 저장하거나 직접 저장·제출한 작품이 남아요.</p>
+            <p id="historyHint">이 프로젝트에서 매주 마지막으로 저장하거나 제출한 모습이 남아요.</p>
             <div id="historyList"></div>
             <strong id="weekTitle"></strong>
             <div id="pastView"></div>
@@ -547,7 +643,7 @@
           <label class="lessonWeekLabel"
             >이번 수업 주차
             <select id="lessonWeek">
-              <option value="0">자동 · 개인별 첫 저장부터 7일씩</option>
+              <option value="0">자동 · 프로젝트별 첫 저장부터 7일씩</option>
             </select></label
           >
           <div id="current" hidden>
@@ -559,7 +655,8 @@
             <div id="requirements" hidden>
               <p>
                 횟수와 금액 상한 없이 요청량에 따라 과금됩니다. 학생의 요청과 코드가 OpenAI에 전송됩니다. 대화
-                기억을 켜면 최근 대화 40쌍이 개인 자리에 저장되고 요청할 때마다 최근 3쌍이 함께 전송됩니다.
+                기억을 켜면 프로젝트마다 최근 대화 40쌍이 저장되고 요청할 때마다 해당 프로젝트의 최근 3쌍이
+                함께 전송됩니다.
               </p>
               <label
                 ><input id="verified" type="checkbox" /> 보호자 동의, 연령별 개인정보 보호 요건과 수업 중
@@ -587,14 +684,14 @@
           </div>
         </div>
         <p>
-          첫 수업에서만 발급하세요. 학생별 개인 코드는 70일 동안 같은 작품을 여는 열쇠예요. 화면 공유를 끄고
-          한 명씩 전달하세요.
+          첫 수업에서만 발급하세요. 학생별 개인 코드는 70일 동안 본인의 모든 프로젝트를 여는 열쇠예요. 화면
+          공유를 끄고 한 명씩 전달하세요.
         </p>
         <div id="codes"></div>
         <div id="list"></div>
       </section>
       <div id="notice" role="status" hidden></div>
     </main>
-    <script src="studio.js?v=browser1"></script>
+    <script src="studio.js?v=library1"></script>
   </body>
 </html>

@@ -337,3 +337,31 @@ pre {
     margin: 20px 0 10px;
   }
 }
+#teacher .reviewWork {
+  border-top: 1px solid #dce3f2;
+  padding: 20px 0 14px;
+  margin-top: 18px;
+}
+#teacher .reviewWork h2 {
+  font-size: 22px;
+  margin-top: 12px;
+}
+#teacher .reviewWork pre {
+  padding: 12px;
+  background: #f2f5fa;
+  border-radius: 10px;
+}
+#teacher .reviewWork input {
+  width: 18px;
+  height: 18px;
+  vertical-align: middle;
+  accent-color: #255de4;
+}
+#teacher .reviewWork label ~ button {
+  background: #255de4;
+  color: white;
+}
+#teacher article > button:last-child {
+  color: #a23627;
+  background: #fff0ee;
+}
