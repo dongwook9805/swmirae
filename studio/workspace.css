@@ -1025,3 +1025,67 @@ main:has(#editor:not([hidden])) {
     justify-content: flex-end;
   }
 }
+/* The next question stays with its answer, only the latest choices are actionable. */
+.guideQuestion {
+  font-size: 15px;
+  font-weight: 720;
+  color: #1c325e;
+  line-height: 1.55;
+  margin: 5px 0 1px;
+  overflow-wrap: anywhere;
+}
+.guideIdeas {
+  display: grid;
+  gap: 7px;
+  width: 100%;
+  min-width: 0;
+}
+#editor .guideIdeas button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 10px;
+  padding: 11px 12px;
+  text-align: left;
+  font-size: 14px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.42;
+  font-weight: 560;
+  background: #f8faff;
+  border: 1px solid #d3dffd;
+  color: #244683;
+}
+#editor .guideIdeas button:hover,
+#editor .guideIdeas button:focus-visible {
+  background: #ebf1ff;
+  border-color: #809df8;
+}
+.guideIdeas button span:first-child {
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  font: 700 12px system-ui;
+  color: #3257d9;
+  background: #e4ebff;
+  width: 22px;
+  height: 22px;
+}
+.guideIdeas button::after {
+  content: '↗';
+  font-size: 16px;
+  color: #5873c9;
+}
+@media (max-width: 820px) {
+  .guideQuestion {
+    font-size: 14px;
+    margin: 0;
+  }
+  .guideIdeas {
+    gap: 5px;
+  }
+  #editor .guideIdeas button {
+    font-size: 13px;
+    padding: 7px 9px;
+    gap: 7px;
+  }
+}

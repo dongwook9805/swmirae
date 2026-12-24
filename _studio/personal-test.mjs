@@ -84,9 +84,21 @@ async function fixture(t) {
     inputs.push(input);
     const reply = input.prompt === 'filter' ? 'blocked-output' : 'reply ' + input.prompt;
     const code = input.prompt === 'edit' ? '<p>edited</p>' : null;
+    const suggestion = {};
+    if (body.text?.format?.name === 'studio_coach') {
+      assert.deepEqual(body.text.format.schema.required, ['reply', 'code', 'question', 'ideas']);
+      assert.equal(body.text.format.strict, true);
+      suggestion.question = '다 끝내면 어떤 표시가 나오면 좋을까?';
+      suggestion.ideas = ['완료하면 축하 문구를 보여 줘', '모두 끝내면 별을 보여 줘'];
+      if (input.prompt === 'unsafe-choice') suggestion.ideas[1] = 'blocked-output';
+      if (input.prompt === 'private-choice') suggestion.ideas[0] = '가상초등학교';
+      if (input.prompt === 'blocked-question') suggestion.question = 'blocked-output';
+      if (input.prompt === 'one-choice') suggestion.ideas.pop();
+      if (input.prompt === 'finish') Object.assign(suggestion, { question: '', ideas: ['', ''] });
+    }
     return Response.json({
       status: 'completed',
-      output: [{ content: [{ type: 'output_text', text: JSON.stringify({ reply, code }) }] }],
+      output: [{ content: [{ type: 'output_text', text: JSON.stringify({ reply, code, ...suggestion }) }] }],
     });
   });
   const ask = (key, prompt, data = {}, status = 200) =>
@@ -368,4 +380,44 @@ test('a concurrent write after the revision check cannot overwrite the winning d
   const b = await call('load', code);
   assert.equal(b.draft.title, 'b');
   assert.equal(b.history[0].title, 'b');
+});
+
+test('coach generates one question with two actionable choices in the same call and remembers short answers privately', async (t) => {
+  const { start, call, ask, seats, inputs } = await fixture(t);
+  const [a, b] = seats.map((s) => s.code);
+  await start(1);
+  const coach = { coach: true };
+  const guided = await ask(a, 'brainstorm', coach);
+  assert.equal(guided.code, null);
+  assert(guided.question.endsWith('?'));
+  assert.equal(guided.ideas.length, 2);
+  assert.equal(inputs.length, 1);
+  assert.equal(globalThis.fetch.mock.callCount(), 3);
+  const again = await call('load', a);
+  assert.equal(again.draft, null);
+  assert.equal(again.turns.length, 1);
+  assert(again.turns[0].reply.includes('② ' + guided.ideas[1]));
+  assert.equal((await call('load', b)).turns.length, 0);
+  const edit = await ask(a, 'edit', coach);
+  assert.equal(edit.code, '<p>edited</p>');
+  assert.deepEqual(inputs.at(-1).recent, again.turns);
+  assert.equal(inputs.length, 2);
+  await call('preference', a, { enabled: false });
+  await ask(a, 'anonymous', coach);
+  assert.equal(inputs.at(-1).recent, undefined);
+  assert.equal((await call('load', a)).turns.length, 2);
+  await call('forget', a);
+  assert.deepEqual((await call('load', a)).turns, []);
+});
+test('coach uses the same safety checks for follow-ups and supports ending a conversation', async (t) => {
+  const { start, call, ask, seats } = await fixture(t);
+  await start(1);
+  const key = seats[0].code;
+  const coach = { coach: true };
+  for (const example of ['unsafe-choice', 'blocked-question', 'private-choice'])
+    await ask(key, example, coach, 400);
+  await ask(key, 'one-choice', coach, 502);
+  assert.deepEqual((await call('load', key)).turns, []);
+  assert.deepEqual(await ask(key, 'finish', coach), { reply: 'reply finish', code: null });
+  assert.equal((await call('load', key)).turns[0].reply, 'reply finish');
 });

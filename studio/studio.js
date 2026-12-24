@@ -350,6 +350,7 @@ function start() {
     $('redo').disabled = !historyForward.length;
   }
   function refresh(mode) {
+    if (mode !== 'ai') messages.querySelector('.guideIdeas')?.remove();
     buttons();
     if (!stage.hidden) run();
     if (mode === 'preview') {
@@ -721,6 +722,38 @@ function start() {
     if (destination === messages) bottom();
     return turn;
   }
+  function pickIdea(text) {
+    if (prompt.value.trim() && prompt.value !== text && !confirm('지금 쓰던 문장을 이 제안으로 바꿀까?'))
+      return;
+    prompt.value = text;
+    prompt.focus();
+    prompt.setSelectionRange(text.length, text.length);
+  }
+  function guide(turn, result) {
+    messages.querySelector('.guideIdeas')?.remove();
+    if (!result.question || !result.ideas?.length) {
+      prompt.placeholder = '다음엔 어떤 걸 해 볼까?';
+      return;
+    }
+    const question = el('p', result.question);
+    question.className = 'guideQuestion';
+    const choices = el('div', '');
+    choices.className = 'guideIdeas';
+    choices.setAttribute('role', 'group');
+    choices.setAttribute('aria-label', '다음 아이디어를 골라 입력하기');
+    result.ideas.forEach((text, i) => {
+      const button = el('button', '');
+      button.type = 'button';
+      const number = el('span', String(i + 1));
+      number.setAttribute('aria-hidden', 'true');
+      button.append(number, el('span', text));
+      button.onclick = () => pickIdea(text);
+      choices.append(button);
+    });
+    turn.append(question, choices);
+    prompt.placeholder = '위에서 골라도 되고, 네 생각을 적어도 돼';
+    bottom();
+  }
   const memoryHint = $('memoryHint').textContent;
   function showMemoryHint() {
     $('memoryHint').textContent = $('memory').checked
@@ -761,11 +794,7 @@ function start() {
       $('ask').disabled = $('memory').disabled = false;
     }
   });
-  for (const b of $('suggestions').children)
-    b.onclick = () => {
-      prompt.value = b.querySelector('span').textContent;
-      prompt.focus();
-    };
+  for (const b of $('suggestions').children) b.onclick = () => pickIdea(b.querySelector('span').textContent);
   prompt.onkeydown = (e) => {
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) {
       e.preventDefault();
@@ -795,6 +824,7 @@ function start() {
     try {
       const result = await api('ai', {
         chat: true,
+        coach: true,
         memory: $('memory').checked,
         prompt: request,
         code: original.trim() ? original : '<main></main>',
@@ -802,10 +832,11 @@ function start() {
       pending.remove();
       if (!lesson) return;
       if (result.code === null) {
-        say(result.reply);
+        guide(say(result.reply), result);
         return;
       }
       if (original !== code.value && !confirm('직접 편집한 코드를 AI 수정안으로 바꿀까요?')) {
+        messages.querySelector('.guideIdeas')?.remove();
         say('지금 편집 중인 작품을 그대로 두었어요.');
         return;
       }
@@ -818,6 +849,7 @@ function start() {
         update(original);
         showCode(false);
       });
+      guide(turn, result);
       bottom();
     } catch (e) {
       pending.remove();
