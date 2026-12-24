@@ -779,10 +779,12 @@ function start() {
     }
   };
   on($('clearChat'), async () => {
-    if (!confirm('내 자리의 모든 대화와 AI 기억을 지울까요? 작품과 제작 기록은 그대로 남아요.')) return;
+    if (!confirm('입력 중인 문장과 내 모든 대화, AI 기억을 지울까요? 작품과 제작 기록은 그대로 남아요.'))
+      return;
     $('ask').disabled = $('memory').disabled = true;
     try {
       await api('forget');
+      prompt.value = '';
       messages.replaceChildren();
       $('pastTurns').replaceChildren();
       $('pastChat').hidden = true;
