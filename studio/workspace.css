@@ -1422,3 +1422,104 @@ main:has(#editor:not([hidden])) {
     display: none;
   }
 }
+
+/* Always explain the public action before the student reaches the save button. */
+#shareInfo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 24px;
+  background: #eaf0ff;
+  color: #27427b;
+  font-size: 13px;
+  line-height: 1.45;
+}
+#shareInfo[data-mode='live'] {
+  background: #e2f6ed;
+  color: #105c49;
+}
+#shareInfo[data-mode='blocked'] {
+  background: #fff1db;
+  color: #814111;
+}
+#shareState,
+#galleryLink {
+  white-space: nowrap;
+  font-weight: 750;
+}
+#shareState {
+  background: white;
+  padding: 3px 10px;
+  border-radius: 8px;
+}
+#galleryLink {
+  margin-left: auto;
+}
+#galleryLink:hover,
+#workLink:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.workRow:has(#workSharing:not([hidden])) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+#workSharing {
+  grid-column: 1 / -1;
+  border-top: 1px solid #d8e2fa;
+  padding-top: 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+#workLink {
+  color: #2448ba;
+  font-weight: 700;
+  font-size: 14px;
+}
+#editor #withdraw {
+  background: white;
+  border: 1px solid #f0d2d0;
+  color: #94322c;
+  font-size: 13px;
+}
+@media (max-width: 1100px) {
+  #shareInfo {
+    padding: 7px 12px;
+    gap: 9px;
+  }
+  .projectbar:has(#submit:not([hidden])) .endTime {
+    display: none;
+  }
+}
+@media (max-width: 820px) {
+  #shareInfo {
+    padding: 6px 10px;
+    gap: 6px;
+    font-size: 12px;
+  }
+  #shareState {
+    padding: 2px 6px;
+  }
+}
+@media (max-width: 570px) {
+  #shareInfo {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 3px 8px;
+    padding-block: 5px;
+  }
+  #shareHint {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+  .workRow:has(#workSharing:not([hidden])) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 380px) {
+  .projectbar:has(#submit:not([hidden])) #weekLabel {
+    display: none;
+  }
+}

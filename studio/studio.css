@@ -393,3 +393,16 @@ pre {
   text-underline-offset: 3px;
   margin-right: 14px;
 }
+.entry-form .shareGuide,
+#teacher .shareGuide {
+  background: #eef4ff;
+  color: #253f78;
+  border-radius: 12px;
+  padding: 12px 15px;
+  font-size: 14px;
+  line-height: 1.55;
+  margin-top: 14px;
+}
+#viewer h1 {
+  overflow-wrap: anywhere;
+}

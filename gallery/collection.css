@@ -198,3 +198,23 @@ main section {
     word-spacing: -0.15em;
   }
 }
+.live-card {
+  display: flex;
+  flex-direction: column;
+  min-height: 180px;
+  gap: 12px;
+  align-self: stretch;
+  padding: 24px;
+}
+.live-card h3 {
+  overflow-wrap: anywhere;
+}
+.live-card .line {
+  margin-top: auto;
+}
+.live-card .line b {
+  color: #173b78;
+}
+.live-card .credit {
+  color: #334b70;
+}

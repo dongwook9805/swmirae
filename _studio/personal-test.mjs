@@ -603,7 +603,7 @@ test('practice browser must sign a fresh one-use challenge for its own registere
   assert.equal(globalThis.fetch.mock.callCount(), 0);
 });
 
-test('browser sessions never grant class management, student access or publication, and revoke per browser', async (t) => {
+test('browser sessions cannot manage classes or access or publish student works, and revoke per browser', async (t) => {
   const { browser, use, call, db, seats, admin, start, practice, inputs, id } = await deviceFixture(t);
   const lesson = await start(4);
   const a = await browser(),
@@ -1088,4 +1088,267 @@ test('teacher pages by seat, distinguishes matching titles, and hides only the r
   assert.equal((await call('view/' + created[1])).code, '<p>9</p>');
   await call('view/' + created[0], null, {}, 404);
   await call('desk', code, { reviewSeat: id }, 401);
+});
+
+function manualSave({ workId, revision, shareVersion }, title) {
+  return { workId, revision, shareVersion, publish: true, ...draft(title) };
+}
+
+test('manual save publishes only the selected snapshot and updates one stable URL per work', async (t) => {
+  const { call, start, seats, ask, admin } = await fixture(t);
+  const { code, id } = seats[0];
+  await start(1);
+  await call('save', code, draft('legacy-private'));
+  await ask(code, 'personal-chat');
+  const first = await call('load', code, { library: true });
+  const extra = await call('new-work', code, { requestId: token() });
+  assert.deepEqual(await call('gallery'), { items: [], instructors: [] });
+  for (const work of [first, extra]) {
+    const { workId } = work;
+    assert.equal(work.shareVersion, '0');
+    assert.equal(work.blocked, false);
+    assert.equal(work.visible, false);
+    const publicSave = manualSave(work, 'initial');
+    const shared = await call('save', code, publicSave);
+    assert(shared.published && typeof shared.shareVersion === 'string');
+    const page = 'view/' + workId;
+    assert.deepEqual(await call(page), draft('initial'));
+    const loaded = await call('load', code, { workId });
+    assert.equal(loaded.shareVersion, shared.shareVersion);
+    assert(loaded.visible && !loaded.blocked && !loaded.pending);
+    assert.deepEqual(loaded.draft, draft('initial'));
+    const copy = await call('save', code, manualSave(loaded, 'initial'));
+    assert.equal(copy.shareVersion, shared.shareVersion);
+    const updated = await call('save', code, manualSave(loaded, 'revised'));
+    assert.equal(updated.shareVersion, shared.shareVersion);
+    assert.deepEqual(await call(page), draft('revised'));
+    await call('save', code, manualSave(loaded, 'stale-draft'), 409);
+    await call('save', code, { workId, revision: updated.revision, ...draft('private-update') });
+    assert.deepEqual(await call(page), draft('revised'));
+    const owner = await call('load', code, { workId });
+    assert.deepEqual(owner.draft, draft('private-update'));
+    assert.equal(owner.history[0].title, 'private-update');
+    const { works } = await call('list-works', code);
+    const card = works.find((row) => row.id === workId);
+    assert(card.visible && !card.blocked && !card.pending);
+    assert.equal(card.shareVersion, shared.shareVersion);
+  }
+  await call('save', code, draft('old-client'));
+  assert.deepEqual(await call('view/' + id), draft('revised'));
+  const { items, instructors } = await call('gallery');
+  assert.deepEqual(instructors, []);
+  assert.deepEqual(items.map((row) => row.id).sort(), [id, extra.workId].sort());
+  for (const row of items) assert.deepEqual(row, { id: row.id, title: 'revised' });
+  const desk = JSON.stringify(await call('desk', admin));
+  assert(!desk.includes('private-update') && !desk.includes('personal-chat') && !desk.includes('old-client'));
+});
+
+test('direct publication needs explicit current credentials and stops when class closes', async (t) => {
+  const { call, start, seats, admin } = await fixture(t);
+  const [a, b] = seats;
+  const { ends } = await start(1);
+  const work = await call('new-work', a.code, { requestId: token() });
+  const { workId } = work;
+  const save = manualSave(work, 'owner');
+  for (const field of ['workId', 'revision', 'shareVersion'])
+    await call('save', a.code, { ...save, [field]: undefined }, 400);
+  await call('save', a.code, { ...save, shareVersion: 0 }, 400);
+  await call('save', b.code, save, 404);
+  await call('save', a.code, { ...save, lesson: undefined }, 401);
+  await call('view/' + workId, null, {}, 404);
+  assert.equal((await call('load', a.code, { workId })).draft, null);
+  await call('save', a.code, {
+    workId,
+    code: '',
+    emptyTitle: true,
+    revision: null,
+    title: 'note',
+    previousTitle: work.title,
+  });
+  assert.deepEqual((await call('gallery')).items, []);
+  const shared = await call('save', a.code, save);
+  const withdraw = { workId, shareVersion: shared.shareVersion };
+  await call('withdraw', a.code, { workId }, 400);
+  await call('withdraw', b.code, withdraw, 404);
+  await call('stop', admin, { ends });
+  await call('withdraw', a.code, withdraw, 401);
+  await call('save', a.code, manualSave({ workId, ...shared }, 'too late'), 401);
+  assert.deepEqual(await call('view/' + workId), draft('owner'));
+  await start(2);
+  const reopened = await call('load', a.code, { workId });
+  assert.equal(reopened.shareVersion, shared.shareVersion);
+  assert.deepEqual(reopened.draft, draft('owner'));
+});
+
+test('withdrawal invalidates older tabs, allows republishing and never restores a stale pending copy', async (t) => {
+  const { call, start, seats, admin } = await fixture(t);
+  const { code, id } = seats[0];
+  await start(1);
+  const extra = await call('new-work', code, { requestId: token() });
+  for (const workId of [id, extra.workId]) {
+    const load = () => call('load', code, { workId });
+    await call('submit', code, { workId, ...draft('pending') });
+    const row = (await call('desk', admin)).rows.find((r) => r.id === id);
+    const { version } = workId === id ? row : row.extra.find((w) => w.id === workId);
+    const submitted = await load();
+    assert(submitted.pending);
+    const live = await call('save', code, manualSave(submitted, 'current'));
+    assert.equal((await load()).pending, false);
+    await call('publish', admin, { id, workId, version, consent: true }, 409);
+    const before = { workId, shareVersion: live.shareVersion };
+    const removed = await call('withdraw', code, before);
+    assert(removed.ok);
+    const card = removed.works.find((w) => w.id === workId);
+    assert(!card.visible && !card.pending && !card.blocked);
+    assert.notEqual(card.shareVersion, before.shareVersion);
+    const hidden = await load();
+    assert.deepEqual(hidden.draft, draft('current'));
+    assert.equal(hidden.shareVersion, card.shareVersion);
+    assert.equal(hidden.blocked, false);
+    await call('save', code, manualSave({ workId, ...live }, 'late'), 412);
+    await call('view/' + workId, null, {}, 404);
+    await call('save', code, manualSave(hidden, 'restored'));
+    await call('withdraw', code, before, 412);
+    assert.deepEqual(await call('view/' + workId), draft('restored'));
+  }
+  assert.equal((await call('gallery')).items.length, 2);
+});
+
+test('a teacher takedown blocks manual publication until a reviewed version is approved', async (t) => {
+  const { call, start, seats, admin } = await fixture(t);
+  const { code, id } = seats[0];
+  await start(1);
+  const extra = await call('new-work', code, { requestId: token() });
+  for (const workId of [id, extra.workId]) {
+    const load = () => call('load', code, { workId });
+    await call('save', code, manualSave(await load(), 'before'));
+    const shown = await load();
+    await call('hide', admin, { id, workId });
+    const blocked = await load();
+    assert(blocked.blocked && !blocked.visible);
+    assert.notEqual(blocked.shareVersion, shown.shareVersion);
+    assert.equal(blocked.works.find((work) => work.id === workId).blocked, true);
+    await call('save', code, manualSave(shown, 'late'), 412);
+    await call('save', code, manualSave(blocked, 'blocked'), 412);
+    await call('view/' + workId, null, {}, 404);
+    await call('save', code, { workId, ...draft('private') });
+    assert.equal((await load()).blocked, true);
+    await call('submit', code, { workId, ...draft('approved') });
+    const submitted = await load();
+    assert(submitted.blocked && submitted.pending);
+    const row = (await call('desk', admin)).rows.find((r) => r.id === id);
+    const { version } = workId === id ? row : row.extra.find((w) => w.id === workId);
+    await call('publish', admin, { id, workId, version, consent: true });
+    const approved = await load();
+    assert(approved.visible && !approved.blocked && !approved.pending);
+    assert.notEqual(approved.shareVersion, submitted.shareVersion);
+    await call('save', code, manualSave(submitted, 'stale'), 412);
+    assert.deepEqual(await call('view/' + workId), draft('approved'));
+    await call('save', code, manualSave(approved, 'edited'));
+    assert.deepEqual(await call('view/' + workId), draft('edited'));
+  }
+});
+
+test('manual publication rejects risky content and personal information for students and practice accounts', async (t) => {
+  const { call, start, seats, practice } = await deviceFixture(t);
+  await start(1);
+  for (const [key, options] of [
+    [seats[0].code, {}],
+    [practice, { lesson: 'TESTDESK' }],
+  ]) {
+    const current = await call('load', key, options);
+    const visible = await call('save', key, { ...options, ...manualSave(current, 'safe') });
+    const submit = { ...options, ...manualSave({ ...current, ...visible }, 'new') };
+    for (const invalid of [
+      { title: '가상초등학교' },
+      { code: '<p>우리 집 주소</p>' },
+      { code: '<a href="https://example.invalid/">링크</a>' },
+      { code: '<script>void 0</script>' },
+      { code: '<button onclick="void 0">버튼</button>' },
+      { code: '<style>body { background: url(https://example.invalid/image) }</style>' },
+    ])
+      await call('save', key, { ...submit, ...invalid }, 400);
+    const restored = await call('load', key, options);
+    assert.deepEqual(restored.draft, draft('safe'));
+    assert.equal(restored.revision, visible.revision);
+    const page = await call('view/' + current.workId);
+    assert.deepEqual(page, current.practice ? { ...draft('safe'), instructor: true } : draft('safe'));
+  }
+  assert.equal(globalThis.fetch.mock.callCount(), 0);
+});
+
+test('practice and registered browsers maintain an instructor gallery separate from student work', async (t) => {
+  const { browser, use, call, practice, seats, admin, start } = await deviceFixture(t);
+  const { code } = seats[0];
+  await start(2);
+  const practiceRoom = { lesson: 'TESTDESK' };
+  const student = await call('load', code);
+  const teacher = await call('load', practice, practiceRoom);
+  await call('save', code, { ...manualSave(student, 'student'), instructor: true });
+  await call('save', practice, { ...practiceRoom, ...manualSave(teacher, 'instructor') });
+  const device = await (await browser()).login();
+  const linked = await use('load', device, { workId: teacher.workId });
+  assert(linked.practice && linked.visible);
+  const extra = await use('new-work', device, { requestId: token() });
+  const saved = await use('save', device, manualSave(extra, 'second'));
+  assert(saved.published);
+  await use('save', device, manualSave(linked, 'lesson'));
+  await use('save', device, manualSave(student, 'wrong'), 404);
+  await call('save', code, manualSave(extra, 'wrong'), 404);
+  const { items, instructors } = await call('gallery');
+  assert.deepEqual(items, [{ id: student.workId, title: 'student' }]);
+  assert.deepEqual(instructors.map((w) => w.id).sort(), [teacher.workId, extra.workId].sort());
+  for (const { workId } of [teacher, extra]) {
+    const title = workId === teacher.workId ? 'lesson' : 'second';
+    assert.deepEqual(
+      instructors.find((w) => w.id === workId),
+      { id: workId, title },
+    );
+    assert.deepEqual(await call('view/' + workId), { ...draft(title), instructor: true });
+  }
+  assert.deepEqual(await call('view/' + student.workId), draft('student'));
+  assert(!(await call('desk', admin)).rows.some((row) => row.id === teacher.workId));
+  await use('withdraw', device, { workId: extra.workId, shareVersion: saved.shareVersion });
+  await call('view/' + extra.workId, null, {}, 404);
+  await use('device-unlink', device);
+  await use('save', device, manualSave(extra, 'revoked'), 401);
+  assert.deepEqual((await call('gallery')).instructors, [{ id: teacher.workId, title: 'lesson' }]);
+});
+
+test('a teacher takedown between reading a work and writing it wins over direct publication', async (t) => {
+  const { call, start, seats, admin, env } = await fixture(t);
+  const { code, id } = seats[0];
+  await start(1);
+  const work = await call('new-work', code, { requestId: token() });
+  const { workId } = work;
+  await call('save', code, manualSave(work, 'current'));
+  const before = await call('load', code, { workId });
+  const batch = env.DB.batch;
+  env.DB.batch = async (statements) => {
+    env.DB.batch = batch;
+    await call('hide', admin, { id, workId });
+    return batch(statements);
+  };
+  await call('save', code, manualSave(before, 'late'), 412);
+  const after = await call('load', code, { workId });
+  assert(after.blocked && !after.visible);
+  assert.deepEqual(after.draft, before.draft);
+  assert.deepEqual(after.history, before.history);
+  await call('view/' + workId, null, {}, 404);
+});
+
+test('teacher work stays public between sessions but an expired instructor account leaves no public links', async (t) => {
+  const { db, call, practice, id } = await deviceFixture(t);
+  const room = { lesson: 'TESTDESK' };
+  const first = await call('load', practice, room);
+  const extra = await call('new-work', practice, { ...room, requestId: token() });
+  for (const work of [first, extra]) {
+    await call('save', practice, { ...room, ...manualSave(work, 'teacher') });
+  }
+  db.prepare('UPDATE practice SET ends=0 WHERE seat=?').run(id);
+  assert.equal((await call('gallery')).instructors.length, 2);
+  assert.equal((await call('view/' + extra.workId)).title, 'teacher');
+  db.prepare('UPDATE seats SET expires=0 WHERE id=?').run(id);
+  assert.deepEqual((await call('gallery')).instructors, []);
+  for (const work of [first, extra]) await call('view/' + work.workId, null, {}, 404);
 });

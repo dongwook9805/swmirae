@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>작품 전시관 | SW미래영재컴퓨터학원</title>
     <link rel="stylesheet" href="style.css" />
-    <link rel="stylesheet" href="collection.css?v=1" />
+    <link rel="stylesheet" href="collection.css?v=sync1" />
   </head>
   <body>
     <nav>
@@ -98,6 +98,7 @@
         const filters = collection.querySelector('.filters');
         const grid = collection.querySelector('.grid');
         const fields = ['디자인', '음악', '과학', '수학·공학'];
+        let liveCount = 0;
         const categories = ['전체', ...fields];
         document.getElementById('author').textContent = works[0].author;
         document.getElementById('fields').textContent = fields.join('　·　');
@@ -114,16 +115,19 @@
         // Preserve links to the original category filters and to each individual project.
         function renderCollection() {
           const hash = location.hash.slice(1);
-          const selected = categories.find((c) => encodeURIComponent(c) === hash);
+          const selected = [...categories, '스튜디오'].find((c) => encodeURIComponent(c) === hash);
           const expanded = hash === 'instructors' || !!selected;
-          const category = selected || '전체';
+          const category = selected === '스튜디오' && !liveCount ? '전체' : selected || '전체';
           collection.hidden = !expanded;
           toggle.setAttribute('aria-expanded', String(expanded));
           document.getElementById('toggleText').textContent = expanded
             ? '작품 접기'
-            : '작품 ' + works.length + '개 보기';
+            : '작품 ' + (works.length + liveCount) + '개 보기';
+          filters.firstElementChild.textContent = '전체 ' + (works.length + liveCount);
           for (const b of filters.children) b.setAttribute('aria-pressed', b.dataset.category === category);
-          works.forEach((w, i) => (grid.children[i].hidden = category !== '전체' && category !== w.category));
+          works.forEach((w, i) => (original[i].hidden = category !== '전체' && category !== w.category));
+          for (const card of grid.querySelectorAll('.live-card'))
+            card.hidden = category !== '전체' && category !== '스튜디오';
         }
         toggle.onclick = () => {
           history.replaceState(
@@ -146,27 +150,107 @@
           filters.append(b);
         }
         window.addEventListener('hashchange', renderCollection);
-        renderCollection();
-        fetch('https://swmirae-studio.donguk9805.workers.dev/api/gallery', { cache: 'no-store' })
-          .then((r) => r.json())
-          .then(({ items }) => {
-            if (!items?.length) return;
-            const students = document.getElementById('students');
-            students.hidden = false;
-            for (const [i, entry] of items.entries()) {
-              const card = document.createElement('a');
-              card.className = 'card copy';
+        // Reconcile by work id, leaving the existing links and keyboard focus in place.
+        const students = document.getElementById('students');
+        const studentGrid = students.querySelector('.grid');
+        const original = Array.from(grid.children);
+        const studioButton = document.createElement('button');
+        studioButton.dataset.category = '스튜디오';
+        studioButton.onclick = () => {
+          history.replaceState(null, '', '#' + encodeURIComponent('스튜디오'));
+          renderCollection();
+        };
+        function syncCards(container, items, teacher) {
+          const existing = new Map(
+            Array.from(container.querySelectorAll('.live-card'), (a) => [a.dataset.id, a]),
+          );
+          let position = container.firstElementChild;
+          for (const [i, entry] of items.entries()) {
+            let card = existing.get(entry.id);
+            if (!card) {
+              card = document.createElement('a');
+              card.className = 'card copy live-card';
               card.href = '../studio/?view=' + encodeURIComponent(entry.id);
-              card.style.background = ['#dbecff', '#ffecc3', '#dff7ed'][i % 3];
-              const title = document.createElement('h3');
-              title.textContent = entry.title;
+              card.dataset.id = entry.id;
               const label = document.createElement('small');
-              label.textContent = 'STUDENT　/　작품 열기 ↗';
-              card.append(label, title);
-              students.querySelector('.grid').append(card);
+              label.textContent = teacher ? '스튜디오' : '학생 작품';
+              const title = document.createElement('h3');
+              const line = document.createElement('div');
+              line.className = 'line';
+              const credit = document.createElement('span');
+              credit.className = 'credit';
+              if (teacher) credit.textContent = works[0].author;
+              const open = document.createElement('b');
+              open.textContent = '열어 보기 →';
+              line.append(credit, open);
+              card.append(label, title, line);
             }
-          })
-          .catch(() => {});
+            card.style.background = ['#dbecff', '#ffecc3', '#dff7ed'][i % 3];
+            card.querySelector('h3').textContent = entry.title;
+            if (card !== position) container.insertBefore(card, position);
+            position = card.nextElementSibling;
+            existing.delete(entry.id);
+          }
+          for (const card of existing.values()) card.remove();
+        }
+        let loading = false,
+          again = false,
+          last = '';
+        async function refreshGallery() {
+          if (loading) {
+            again = true;
+            return;
+          }
+          loading = true;
+          try {
+            const response = await fetch('https://swmirae-studio.donguk9805.workers.dev/api/gallery', {
+              cache: 'no-store',
+              signal: AbortSignal.timeout(10000),
+            });
+            if (!response.ok) throw Error('gallery');
+            const { items = [], instructors = [] } = await response.json();
+            const stamp = JSON.stringify([items, instructors]);
+            if (stamp === last) return;
+            syncCards(studentGrid, items, false);
+            students.hidden = !items.length;
+            syncCards(grid, instructors, true);
+            liveCount = instructors.length;
+            if (liveCount) {
+              studioButton.textContent = '스튜디오 ' + liveCount;
+              if (!studioButton.isConnected) filters.append(studioButton);
+            } else studioButton.remove();
+            last = stamp;
+            renderCollection();
+          } catch {
+            // A title may have been withdrawn while disconnected.
+            last = '';
+            syncCards(studentGrid, [], false);
+            students.hidden = true;
+            syncCards(grid, [], true);
+            liveCount = 0;
+            studioButton.remove();
+            renderCollection();
+          } finally {
+            loading = false;
+            if (again) {
+              again = false;
+              void refreshGallery();
+            }
+          }
+        }
+        renderCollection();
+        refreshGallery();
+        if ('BroadcastChannel' in window) {
+          const updates = new BroadcastChannel('swmirae-gallery');
+          updates.onmessage = refreshGallery;
+        }
+        document.addEventListener('visibilitychange', () => {
+          if (!document.hidden) refreshGallery();
+        });
+        window.addEventListener('focus', refreshGallery);
+        setInterval(() => {
+          if (!document.hidden) refreshGallery();
+        }, 20000);
       </script>
     </main>
   </body>
