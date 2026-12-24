@@ -271,13 +271,15 @@ pre {
   outline-offset: 0;
   border-color: #225fe4;
 }
-#loginError {
+#loginError,
+#teacherError {
   margin-top: 14px;
   font-size: 15px;
   color: #b9241d;
   overflow-wrap: anywhere;
 }
-#join {
+#join,
+#teacherJoin {
   display: flex;
   justify-content: center;
   align-items: center;
@@ -287,9 +289,14 @@ pre {
   font-size: 18px;
   min-height: 55px;
 }
-.entry-form .entry-tip {
+.entry-form .entry-tip,
+.entry-form .entry-switch {
   font-size: 14px;
   text-align: center;
+}
+.entry-form .entry-switch {
+  margin-top: 14px;
+  font-weight: 700;
 }
 @media (max-width: 800px) {
   main:has(#login:not([hidden])) {
@@ -332,7 +339,8 @@ pre {
   #login input {
     height: 48px;
   }
-  #join {
+  #join,
+  #teacherJoin {
     min-height: 49px;
     margin: 20px 0 10px;
   }

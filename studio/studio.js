@@ -28,14 +28,32 @@ function mayReopen() {
     return false;
   }
 }
+// A teacher who signed in with an ID stays signed in for this tab only, so a reload does not ask again.
+// Student works run in a separate origin and cannot read this.
+const ticketKey = 'swmirae-practice-ticket';
+function teacherTicket(value) {
+  try {
+    if (value === null) sessionStorage.removeItem(ticketKey);
+    else if (value) sessionStorage.setItem(ticketKey, value);
+    const ticket = sessionStorage.getItem(ticketKey);
+    return /^[a-f0-9]{32}$/.test(ticket) ? ticket : null;
+  } catch {
+    return null;
+  }
+}
 function lock() {
   const linked = key.startsWith('Device ');
+  const byPassword = linked && key === 'Device ' + teacherTicket();
   key = lesson = '';
   window.onbeforeunload = null;
   $('libraryDialog').close();
   $('editor').hidden = true;
-  // A registered browser signs in again by itself and returns to the same work.
+  // A registered browser or a saved sign-in opens again by itself and returns to the same work.
   if (linked && mayReopen()) return location.replace('./');
+  if (byPassword) {
+    teacherTicket(null);
+    return location.replace('./?teacher=1&closed');
+  }
   location.replace($('practiceBadge').hidden ? './?closed' : './?practice=1&closed');
 }
 let key = '',
@@ -52,7 +70,7 @@ async function api(path, data = {}, credential = key) {
   const body = JSON.stringify(lesson ? { ...data, lesson } : data);
   const r = await fetch(
     base + path,
-    credential || path === 'device-challenge' || path === 'device-login'
+    credential || path.startsWith('device-') || path.startsWith('practice-')
       ? {
           method: 'POST',
           ...(isAdminPage ? { redirect: 'error', credentials: 'omit', cache: 'no-store' } : {}),
@@ -71,7 +89,8 @@ async function api(path, data = {}, credential = key) {
                   path === 'complete-work' ||
                   path === 'check-task' ||
                   path === 'undo-plan' ||
-                  path.startsWith('device-')
+                  path.startsWith('device-') ||
+                  path.startsWith('practice-')
                 ? AbortSignal.timeout(12000)
                 : // The server gives up on its own well before this. It only covers a connection that went silent.
                   AbortSignal.timeout(430000),
@@ -221,6 +240,24 @@ function headingOf(value) {
 // outside the website. Student browsers never have to open a database.
 const deviceFlag = 'swmirae-practice-linked';
 const hex = (data) => Array.from(new Uint8Array(data), (n) => n.toString(16).padStart(2, '0')).join('');
+// The slow hashing of a password happens here, and the password itself never leaves the browser.
+// Treat the result as a secret too. Never persist or log it.
+const practiceLabel = 'swmirae-practice/v1/';
+async function passwordProof(password, salt) {
+  if (!window.isSecureContext || !crypto.subtle)
+    throw Error('학원 홈페이지의 안전한 연결에서 다시 열어 주세요.');
+  const encoder = new TextEncoder();
+  const material = await crypto.subtle.importKey('raw', encoder.encode(password), 'PBKDF2', false, [
+    'deriveBits',
+  ]);
+  return hex(
+    await crypto.subtle.deriveBits(
+      { name: 'PBKDF2', hash: 'SHA-256', iterations: 600000, salt: encoder.encode(salt) },
+      material,
+      256,
+    ),
+  );
+}
 async function deviceStore(value) {
   const db = await new Promise((resolve, reject) => {
     const req = indexedDB.open('swmirae-practice', 1);
@@ -1016,9 +1053,18 @@ function start() {
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   };
   const entryOptions = new URLSearchParams(location.search);
+  const teacherLogin = entryOptions.has('teacher');
   if (entryOptions.has('closed')) {
-    notice('수업이 종료됐어요. 다음 수업에서 다시 만나요!');
-    history.replaceState(null, '', location.pathname + (practiceLogin ? '?practice=1' : ''));
+    notice(
+      teacherLogin
+        ? '로그인 시간이 끝났어요. 다시 로그인해 주세요.'
+        : '수업이 종료됐어요. 다음 수업에서 다시 만나요!',
+    );
+    history.replaceState(
+      null,
+      '',
+      location.pathname + (teacherLogin ? '?teacher=1' : practiceLogin ? '?practice=1' : ''),
+    );
   }
   for (const id of ['lesson', 'key']) {
     $(id).onkeydown = (e) => {
@@ -1035,11 +1081,44 @@ function start() {
     if (!/^[a-f0-9]{32}$/.test(token)) throw Error('개인 입장 코드를 확인하세요.');
     await enter(entry, token);
   });
-  async function enter(entry, token) {
+  function teacherError(message) {
+    $('teacherError').textContent = message;
+    $('teacherError').hidden = !message;
+  }
+  $('teacherId').oninput = $('teacherPassword').oninput = () => teacherError('');
+  $('teacherEntry').onsubmit = async (event) => {
+    event.preventDefault();
+    const join = $('teacherJoin'),
+      id = $('teacherId').value.trim(),
+      password = $('teacherPassword').value;
+    if (join.disabled) return;
+    if (!id || !password) return teacherError('아이디와 비밀번호를 모두 입력해 주세요.');
+    join.disabled = true;
+    join.textContent = '로그인하고 있어요';
+    teacherError('');
+    try {
+      const { salt } = await api('practice-salt', { id });
+      const proof = await passwordProof(password, practiceLabel + salt);
+      const { token } = await api('practice-login', { id, salt, proof });
+      await enter('TESTDESK', 'Device ' + token, true);
+      teacherTicket(token);
+      $('teacherPassword').value = '';
+    } catch (e) {
+      const offline = e instanceof TypeError || e instanceof SyntaxError || e.name === 'TimeoutError';
+      const message = offline ? '연결하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.' : e.message;
+      if (lesson) notice(message);
+      else teacherError(message);
+    } finally {
+      join.disabled = false;
+      join.textContent = '로그인';
+    }
+  };
+  // byPassword: the teacher typed an ID and password, instead of using a registered browser.
+  async function enter(entry, token, byPassword = false) {
     const s = await api('load', { lesson: entry, library: true }, token);
     const linked = token.startsWith('Device ');
     if (linked && !s.practice) throw Error('강사 테스트 자리가 아니에요.');
-    $('unlinkDevice').hidden = !linked;
+    $('unlinkDevice').hidden = !linked || byPassword;
     $('checkingDevice').hidden = true;
     key = token;
     lesson = entry;
@@ -1059,7 +1138,9 @@ function start() {
         () =>
           notice(
             linked
-              ? '5분 뒤에 작업실을 새로 열어요. 저장 상태를 확인해 주세요.'
+              ? byPassword
+                ? '5분 뒤에 다시 로그인해야 할 수 있어요. 저장 상태를 확인해 주세요.'
+                : '5분 뒤에 작업실을 새로 열어요. 저장 상태를 확인해 주세요.'
               : '수업이 5분 후에 끝나요. 저장 상태를 확인해 주세요.',
           ),
         left - 300000,
@@ -1115,12 +1196,11 @@ function start() {
         liveTimer = setTimeout(run, 250);
       });
     }
-    if (linked) {
+    if (linked && !byPassword)
       window.addEventListener('storage', (event) => {
         if (lesson && (event.key === deviceFlag || event.key === null) && !event.newValue) lock();
       });
-      if (sessionAI) $('prompt').focus();
-    }
+    if (linked && sessionAI) $('prompt').focus();
   }
   // Keep unsent text in this tab only, separate from saved conversations.
   const drafts = new Map();
@@ -1429,9 +1509,15 @@ function start() {
   on($('exit'), async () => {
     if ((await flush()) || confirm('저장되지 않은 내용이 있어요. 변경 사항을 버리고 나갈까요?')) {
       clearTimeout(saveTimer);
+      const ticket = teacherTicket(),
+        byPassword = ticket && key === 'Device ' + ticket;
       lesson = key = '';
       window.onbeforeunload = null;
-      if (practice) location.replace('./?student=1');
+      if (byPassword) {
+        teacherTicket(null);
+        await api('practice-logout', { lesson: 'TESTDESK' }, 'Device ' + ticket).catch(() => {});
+        location.replace('./?teacher=1');
+      } else if (practice) location.replace('./?student=1');
       else location.reload();
     }
   });
@@ -1849,16 +1935,44 @@ function start() {
         'p',
         refused ? '이 기기는 아직 등록되지 않았거나 등록이 풀렸어요. ' : '등록한 기기예요. ',
       ),
-      link = el('a', refused ? '등록 화면 열기 →' : '작업실 바로 열기 →');
+      link = el('a', refused ? '아이디로 로그인 →' : '작업실 바로 열기 →');
     help.className = 'deviceHelp';
-    link.href = refused ? './?register=1' : './';
+    link.href = refused ? './?teacher=1' : './';
     help.append(link);
     $('entryHeading').after(help);
+  }
+  function showTeacher(message = '') {
+    $('studentEntry').hidden = true;
+    $('teacherEntry').hidden = false;
+    $('login').setAttribute('aria-labelledby', 'teacherHeading');
+    $('login').hidden = false;
+    teacherError(message);
+    if (matchMedia('(hover: hover)').matches) $('teacherId').focus();
   }
   async function begin() {
     let linked = false,
       refused = false;
-    if (window.top === window.self) {
+    const top = window.top === window.self,
+      ticket = top && !entryOptions.has('student') && !entryOptions.has('closed') && teacherTicket();
+    if (ticket) {
+      $('checkingDevice').hidden = false;
+      try {
+        await enter('TESTDESK', 'Device ' + ticket, true);
+        return;
+      } catch (e) {
+        if (lesson) throw e;
+        if (e.status === 401) teacherTicket(null);
+        return showTeacher(
+          e.status === 401
+            ? '로그인 시간이 끝났어요. 다시 로그인해 주세요.'
+            : '연결하지 못했어요. 새로고침하거나 다시 로그인해 주세요.',
+        );
+      } finally {
+        $('checkingDevice').hidden = true;
+      }
+    }
+    if (teacherLogin && top) return showTeacher();
+    if (top) {
       try {
         linked = localStorage.getItem(deviceFlag) === '1';
         if (linked && !entryOptions.has('student') && !entryOptions.has('closed')) {

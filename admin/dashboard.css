@@ -217,7 +217,8 @@ body[data-admin] {
   line-height: 1.5;
   margin: 16px 0 7px;
 }
-.adminPasswordForm input {
+.adminPasswordForm input,
+.adminPasswordForm select {
   display: block;
   width: 100%;
   min-width: 0;
@@ -233,11 +234,14 @@ body[data-admin] {
 .adminPasswordForm input::placeholder {
   color: #687894;
 }
-.adminPasswordForm input:focus {
+.adminPasswordForm input:focus,
+.adminPasswordForm select:focus {
   outline: 3px solid #dfeaff;
   border-color: var(--desk-blue);
 }
 #teacher #passwordHint,
+#teacher #accountHint,
+#teacher #accountState,
 #firstPasswordForm #firstHint {
   font-size: 14px;
   line-height: 1.55;
@@ -247,7 +251,8 @@ body[data-admin] {
   color: var(--desk-muted);
   margin: 0;
 }
-#savePassword {
+#savePassword,
+#accountSave {
   margin-top: 18px;
   background: var(--desk-blue);
   min-height: 48px;
@@ -270,6 +275,7 @@ body[data-admin] {
 }
 #loginMessage:not(:empty),
 #securityMessage:not(:empty),
+#accountMessage:not(:empty),
 #aiNote:not(:empty) {
   font-size: 14px;
   margin-top: 14px;
@@ -279,7 +285,8 @@ body[data-admin] {
   background: #eff4ff;
 }
 #loginMessage[data-error='true'],
-#securityMessage[data-error='true'] {
+#securityMessage[data-error='true'],
+#accountMessage[data-error='true'] {
   background: #fff0ed;
   color: #992a28;
 }

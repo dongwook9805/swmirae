@@ -1476,6 +1476,172 @@ test('a registered browser stays open for a working day, a personal code for two
   db.prepare('UPDATE seats SET expires=? WHERE id=?').run(now() + 3 * 3600000, id);
   assert.equal(hours((await use('load', await (await browser()).login())).ends), 3);
 });
+async function accountFixture(t) {
+  const fixture = await deviceFixture(t);
+  const { db, env, id, admin } = fixture;
+  env.ADMIN_PEPPER = 'test-pepper-'.repeat(4);
+  const other = token();
+  db.prepare('INSERT INTO seats(id,hash,expires,updated) VALUES(?,?,?,?)').run(
+    other,
+    digest(token()),
+    now() + 30 * 86400000,
+    now(),
+  );
+  db.prepare('INSERT INTO practice(seat,week,ends) VALUES(?,1,0)').run(other);
+  db.prepare('INSERT INTO practice_names VALUES(?,?)').run(other, '원장 선생님');
+  async function post(path, data, { key, status = 200, ip = '203.0.113.5', origin } = {}) {
+    const body = JSON.stringify(data);
+    const response = await worker.fetch(
+      new Request('https://test/api/' + path, {
+        method: 'POST',
+        body,
+        headers: {
+          'Content-Type': 'application/json',
+          'Content-Length': String(Buffer.byteLength(body)),
+          'CF-Connecting-IP': ip,
+          Origin: origin ?? 'https://www.swmirae.ai.kr',
+          ...(key ? { Authorization: key } : {}),
+        },
+      }),
+      env,
+    );
+    assert.equal(response.status, status, path);
+    return response.json();
+  }
+  // The browser derives the proof from the password and the salt. Any stable function will do here.
+  const proof = (password, salt) => digest(password + salt);
+  const accounts = async () => (await post('accounts', {}, { key: 'Bearer ' + admin })).accounts;
+  async function setAccount(seat, login, password, status = 200) {
+    const salt = token();
+    const { changedAt } = (await accounts()).find((account) => account.seat === seat);
+    const data = { seat, id: login, changedAt, salt, proof: proof(password, salt) };
+    return post('save-account', data, { key: 'Bearer ' + admin, status });
+  }
+  async function signIn(login, password, options = {}) {
+    const { salt } = await post('practice-salt', { id: login });
+    return (await post('practice-login', { id: login, salt, proof: proof(password, salt) }, options)).token;
+  }
+  return { ...fixture, mine: id, other, post, proof, accounts, setAccount, signIn };
+}
+
+test('a teacher signs in with an ID and password to their own studio and nothing else', async (t) => {
+  const { db, use, post, setAccount, signIn, accounts, mine, other, call, admin, seats } =
+    await accountFixture(t);
+  assert.deepEqual(
+    (await accounts()).map(({ seat, name, login }) => [seat, name, login]),
+    [
+      [other, '원장 선생님', null],
+      [mine, null, null],
+    ],
+  );
+  assert.deepEqual(await setAccount(other, ' Director ', 'long enough'), { ok: true, id: 'director' });
+  const key = await signIn('DIRECTOR ', 'long enough');
+  const opened = await use('load', key);
+  assert.deepEqual(
+    [opened.workId, opened.author, opened.practice, opened.ai],
+    [other, '원장 선생님', true, true],
+  );
+  assert.equal(Math.round((opened.ends - now()) / 3600000), 12);
+  await use('save', key, manualSave(opened, 'hers'));
+  assert.equal((await call('gallery')).instructors[0].author, '원장 선생님');
+  await use('test-week', key, { week: 3 });
+  assert.equal((await use('load', key)).week, 3);
+  // Not a way into another teacher's library, a class, a student's work or the instructor's office.
+  await use('load', key, { workId: mine }, 404);
+  for (const path of ['desk', 'accounts', 'save-account', 'open', 'dashboard', 'device-unlink'])
+    await use(path, key, {}, 'denied');
+  await post('accounts', {}, { key: 'Bearer ' + key, status: 401 });
+  await post('admin-session', {}, { key: 'Bearer ' + key, status: 401 });
+  await post('accounts', {}, { key: 'Bearer ' + seats[0].code, status: 401 });
+  await post('load', { lesson: 'TESTDESK' }, { key: 'Bearer ' + key, status: 401 });
+  // Only hashes of the session are kept, and the server never stores what the browser sends.
+  const stored = JSON.stringify([
+    db.prepare('SELECT * FROM practice_accounts').all(),
+    db.prepare('SELECT * FROM practice_account_sessions').all(),
+  ]);
+  const { salt } = await post('practice-salt', { id: 'director' });
+  for (const secret of [key, digest('long enough' + salt)]) assert(!stored.includes(secret));
+});
+
+test('a wrong password, an unknown ID and too many tries are all refused the same way', async (t) => {
+  const { db, post, proof, setAccount, signIn, other } = await accountFixture(t);
+  await setAccount(other, '원장님', 'long enough');
+  const wrong = { status: 401 };
+  await signIn('원장님', 'not this one', wrong);
+  await signIn('nobody', 'long enough', wrong);
+  await signIn('', 'long enough', wrong);
+  const salts = [];
+  for (const id of ['nobody', 'nobody', 'someone', '원장님'])
+    salts.push((await post('practice-salt', { id })).salt);
+  assert.equal(salts[0], salts[1]);
+  assert.equal(new Set(salts).size, 3);
+  for (const salt of salts) assert.match(salt, /^[a-f0-9]{32}$/);
+  // A salt of the caller's own choosing is not accepted, even with a matching proof.
+  const salt = token();
+  await post('practice-login', { id: '원장님', salt, proof: proof('long enough', salt) }, wrong);
+  await post('practice-salt', { id: '원장님' }, { origin: 'https://example.com', status: 403 });
+  for (let i = 0; i < 4; i++) await signIn('원장님', 'guess ' + i, wrong);
+  await signIn('원장님', 'long enough', { status: 429 });
+  // Another network still gets in. One IPv6 network counts as one, however many addresses it uses.
+  await signIn('원장님', 'long enough', { ip: '198.51.100.7' });
+  for (let i = 0; i < 8; i++)
+    await signIn('원장님', 'guess', { ip: '2001:db8:1:2:' + (i ? i + '::' + i : ':9'), status: 401 });
+  await signIn('원장님', 'long enough', { ip: '2001:db8:1:2:abcd:1:2:3', status: 429 });
+  await signIn('원장님', 'long enough', { ip: '2001:db8:1:3::1' });
+  assert.equal(db.prepare('SELECT count(*) AS n FROM practice_account_sessions').get().n, 2);
+});
+
+test('a new password or signing out ends the session, and two teachers cannot share an ID', async (t) => {
+  const { db, use, post, setAccount, signIn, accounts, mine, other, browser, env, admin } =
+    await accountFixture(t);
+  await setAccount(other, 'director', 'first password');
+  await setAccount(mine, 'director', 'another one', 422);
+  for (const bad of ['a', 'has space', 'x'.repeat(21), '<b>', ''])
+    await setAccount(mine, bad, 'another one', 400);
+  await setAccount(mine, 'teacher', 'another one');
+  const [first, second] = [
+    await signIn('director', 'first password'),
+    await signIn('director', 'first password'),
+  ];
+  const teacher = await signIn('teacher', 'another one');
+  const linked = await (await browser()).login();
+  for (const key of [first, second, teacher, linked]) await use('load', key);
+  await use('practice-logout', first);
+  await use('load', first, {}, 401);
+  await use('load', second);
+  const before = (await accounts()).find((account) => account.seat === other);
+  await setAccount(other, 'director2', 'second password');
+  await use('load', second, {}, 401);
+  await use('save', second, draft('late'), 401);
+  await signIn('director', 'first password', { status: 401 });
+  await signIn('director2', 'first password', { status: 401 });
+  await use('load', await signIn('director2', 'second password'));
+  // A form left open from before the change cannot overwrite it.
+  const salt = token();
+  await post(
+    'save-account',
+    { seat: other, id: 'stale', changedAt: before.changedAt, salt, proof: digest('x' + salt) },
+    { key: 'Bearer ' + admin, status: 409 },
+  );
+  // The other teacher's sign-in and registered browser are untouched.
+  for (const key of [teacher, linked]) await use('load', key);
+  db.prepare('UPDATE practice_account_sessions SET expires=0').run();
+  await use('load', teacher, {}, 401);
+  await worker.scheduled({}, env);
+  assert.equal(db.prepare('SELECT count(*) AS n FROM practice_account_sessions').get().n, 0);
+  assert.equal(db.prepare('SELECT count(*) AS n FROM practice_accounts').get().n, 2);
+  db.prepare('UPDATE seats SET expires=1 WHERE id=?').run(other);
+  await signIn('director2', 'second password', { status: 401 });
+  await worker.scheduled({}, env);
+  assert.deepEqual(
+    db
+      .prepare('SELECT login FROM practice_accounts')
+      .all()
+      .map((row) => row.login),
+    ['teacher'],
+  );
+});
+
 test('a teacher takedown between reading a work and writing it wins over direct publication', async (t) => {
   const { call, start, seats, admin, env } = await fixture(t);
   const { code, id } = seats[0];
