@@ -483,6 +483,12 @@ async function generate(env, seat, work, body, db, lessonHash) {
           await new Promise((resolve) => setTimeout(resolve, 1200));
           r = await send();
         }
+        if (!r.ok) {
+          // For the operator's live log only: a status and a fixed code, never the student's words.
+          const { error } = await r.json().catch(() => ({}));
+          console.error('openai', path, r.status, String(error?.code ?? error?.type ?? '').slice(0, 60));
+        }
+        check(r.status !== 429, '지금은 AI가 바빠요. 잠시 뒤 다시 보내 주세요.', 502);
         check(r.ok, 'AI 연결에 실패했어요. 선생님에게 알려 주세요.', 502);
         return await r.json();
       } catch (e) {

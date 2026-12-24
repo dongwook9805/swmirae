@@ -1888,6 +1888,7 @@ test('the screen shows the same stage names as the server', async () => {
 });
 
 test('a request the AI service turns away at once is sent one more time, and never more', async (t) => {
+  const logged = t.mock.method(console, 'error', () => {});
   const { start, call, ask, talk, seats } = await fixture(t);
   await start(1);
   const key = seats[0].code,
@@ -1897,6 +1898,7 @@ test('a request the AI service turns away at once is sent one more time, and nev
     [[429], 200],
     [[500, 500], 502],
     [[400], 502],
+    [[429, 429], 502],
   ]) {
     const left = [...refusals],
       sent = [];
@@ -1915,4 +1917,9 @@ test('a request the AI service turns away at once is sent one more time, and nev
   }
   globalThis.fetch = answer;
   assert.equal((await call('load', key)).turns.length, 2);
+  // The live log names the failure and nothing about the student.
+  assert.deepEqual(
+    logged.mock.calls.map((c) => c.arguments),
+    [500, 400, 429].map((status) => ['openai', 'responses', status, '']),
+  );
 });

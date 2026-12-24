@@ -59,7 +59,8 @@ async function api(path, data = {}, credential = key) {
                   path === 'check-task' ||
                   path.startsWith('device-')
                 ? AbortSignal.timeout(12000)
-                : undefined,
+                : // The server gives up on its own well before this. It only covers a connection that went silent.
+                  AbortSignal.timeout(420000),
           headers: {
             ...(credential
               ? { Authorization: credential.startsWith('Device ') ? credential : 'Bearer ' + credential }
@@ -1688,7 +1689,11 @@ function start() {
       sent.remove();
       // Give the sentence back so a short outage does not mean typing it again.
       if (!prompt.value) prompt.value = request;
-      say(e instanceof TypeError ? '연결이 끊겼어요. 인터넷 연결을 확인해 주세요.' : e.message, 'failed');
+      const lost =
+        e.name === 'TimeoutError'
+          ? '답이 오지 않아요. 잠시 뒤 다시 보내 주세요.'
+          : '연결이 끊겼어요. 인터넷 연결을 확인해 주세요.';
+      say(e.status ? e.message : lost, 'failed');
       bottom();
     } finally {
       waits.forEach(clearTimeout);
