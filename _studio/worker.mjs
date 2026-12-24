@@ -370,7 +370,8 @@ async function handle(req, env, path) {
       hash,
       now,
     ).run();
-    check(revoked.meta.changes === 1, deviceDenied, 401);
+    // D1 also counts the sessions removed by the cascading foreign key.
+    check(revoked.meta.changes > 0, deviceDenied, 401);
     return { ok: true };
   }
   if (['desk', 'start', 'stop', 'open', 'publish', 'hide', 'remove'].includes(path)) {

@@ -509,7 +509,24 @@ function start() {
     task.then(finish, finish);
     return task;
   }
+  // Refuse local unlink while a different tab still has unsaved changes.
+  const editLock = 'swmirae-practice-editing';
+  let releaseEditing,
+    generating = false;
+  function protectEditing() {
+    if (!key.startsWith('Device ') || !navigator.locks) return;
+    if (!dirty() && !generating) {
+      releaseEditing?.();
+      releaseEditing = null;
+    } else if (!releaseEditing) {
+      const untilSaved = new Promise((resolve) => {
+        releaseEditing = resolve;
+      });
+      navigator.locks.request(editLock, { mode: 'shared' }, () => untilSaved).catch(() => {});
+    }
+  }
   function state(text, kind = '') {
+    protectEditing();
     $('state').textContent = text;
     $('state').dataset.kind = kind;
     $('state').title = conflict || text;
@@ -518,6 +535,7 @@ function start() {
     clearTimeout(saveTimer);
     retryCount = 0;
     previewOnly = false;
+    protectEditing();
     if (!lesson || conflict) return;
     if (!dirty() && !writing) return state(revision ? '저장됨' : '자동 저장 켜짐');
     if (!code.value.trim()) return state('빈 작품 · 미저장');
@@ -777,16 +795,28 @@ function start() {
       )
     )
       return;
-    if (!(await flush())) throw Error('저장되지 않은 내용이 있어요. 저장한 뒤 해제해 주세요.');
-    await api('device-unlink');
-    clearTimeout(saveTimer);
-    lesson = key = '';
-    window.onbeforeunload = null;
+    if (generating) throw Error('AI가 작업을 마친 뒤 해제해 주세요.');
+    $('editor').inert = true;
     try {
-      localStorage.removeItem(deviceFlag);
-      await deviceStore(null);
+      if (!(await flush())) throw Error('저장되지 않은 내용이 있어요. 저장한 뒤 해제해 주세요.');
+      protectEditing();
+      const unlink = async (lock) => {
+        if (!lock) throw Error('다른 탭에 저장되지 않은 내용이 있어요. 저장한 뒤 해제해 주세요.');
+        await api('device-unlink');
+        clearTimeout(saveTimer);
+        lesson = key = '';
+        window.onbeforeunload = null;
+        try {
+          localStorage.removeItem(deviceFlag);
+          await deviceStore(null);
+        } finally {
+          location.replace('./?student=1');
+        }
+      };
+      if (navigator.locks) await navigator.locks.request(editLock, { ifAvailable: true }, unlink);
+      else await unlink(true);
     } finally {
-      location.replace('./?student=1');
+      if (lesson) $('editor').inert = false;
     }
   });
   on($('exit'), async () => {
@@ -920,6 +950,8 @@ function start() {
     if (new TextEncoder().encode(original).length > 10000)
       throw Error('작품이 길어요. 코드를 줄인 뒤 다시 요청해 주세요.');
     prompt.value = '';
+    generating = true;
+    protectEditing();
     $('clearChat').disabled = true;
     $('pastChat').open = false;
     $('memory').disabled = true;
@@ -968,6 +1000,8 @@ function start() {
     } finally {
       $('clearChat').disabled = false;
       $('memory').disabled = false;
+      generating = false;
+      protectEditing();
       if (!code.value.trim()) emptyState();
     }
   });
