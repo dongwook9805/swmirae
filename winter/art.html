@@ -1,0 +1,81 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>빛의 만화경 | SW스튜디오 수업 예시</title></head><body><style>
+*{box-sizing:border-box}html,body{height:100%;margin:0}body{background:#0c1031;color:white;font:15px Pretendard,"Apple SD Gothic Neo",sans-serif}
+main{margin:auto;height:100%;max-width:840px;display:flex;flex-direction:column;gap:9px;padding:12px;min-height:200px}
+header,footer,.group{display:flex;align-items:center;gap:5px}header,footer{justify-content:space-between}
+header{padding:0 3px}strong{letter-spacing:-.035em;font-size:17px}b{color:#6bf5e9;font-size:18px}
+small{font-size:12px;color:#a6b6e6;font-weight:600}section{flex:1;min-height:0;position:relative;overflow:hidden;background:radial-gradient(circle,#202765 0%,#101738 55%,#0a102c 100%);border:1px solid #303960;border-radius:16px}
+canvas{height:100%;width:100%;display:block;touch-action:none;cursor:crosshair;position:absolute;inset:0}
+button{border:0;cursor:pointer;background:#232c50;color:white;border-radius:10px;font:inherit;font-size:14px;font-weight:700;min-height:37px;min-width:38px;padding:0 12px;touch-action:manipulation}
+button[aria-pressed=true]{background:#78f8e5;color:#0c2544}button:disabled{opacity:.5}button:active{transform:scale(.95)}
+#hint{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;font-weight:600;font-size:16px;color:#d1e5ff}
+#hint[hidden], [hidden]{display:none}#cancel{background:#d0d6ff;color:#1d2551}
+#group span{margin:0 6px 0 3px;font-size:13px;color:#c6d1f5}
+@media(max-width:409px){#group span{display:none}button{min-width:33px;padding:0 9px;font-size:13px}}
+@media(max-height:360px){main{padding:7px;gap:5px}button{min-height:32px}strong{font-size:16px}}
+@media(max-width:320px){small{display:none}button{min-width:26px;padding:0 6px}}
+</style>
+<main><header><strong><b>✳</b> 빛의 만화경</strong><small id="caption">화면에 선을 그어 보세요</small></header>
+<section><canvas aria-label="손가락이나 마우스로 그리는 대칭 그림판"></canvas><div id="hint">여기에 한 줄을 그어 보세요</div></section>
+<footer><div id="group" class="group" ><span>갈래</span><button data-n="4">4</button><button data-n="6">6</button><button data-n="8">8</button></div>
+<div class="group"><button id="cancel" >한 획 취소</button><button id="clear">비우기</button></div></footer></main>
+<script>
+(()=>{
+const stage=3, $=s=>document.querySelector(s),cv=$('canvas'),g=cv.getContext('2d');
+let paths=[],n=6,active=null,w,h,r;
+const seed=()=>[
+ [[.04,0],[.25,.18],[.58,.16],[.85,0],[.6,.05],[.3,.08],[.04,0]],
+ [[.33,.08],[.46,.24],[.68,.24],[.77,.15],[.93,.11]],
+ [[.15,.06],[.32,.1],[.45,0],[.55,.1],[.66,.12]],
+ [[.23,0],[.47,-.04],[.72,-.08],[.94,0],[.72,.08],[.54,.01]],
+ [[.15,0],[.24,.11],[.4,0],[.24,.045],[.15,0]],
+ [[.69,.205],[.75,.19],[.8,.24],[.74,.26],[.69,.205]]
+];
+let example=stage===3;
+if(example)paths=seed();
+let store;try{if(window.parent!==window){store=window.localStorage;const data=JSON.parse(store.getItem('art')||'null');if(data){paths=data.paths;n=data.n;example=false}}}catch{}
+function keep(){try{store?.setItem('art',JSON.stringify({paths,n}))}catch{}}
+function draw(){
+ const ratio=Math.min(3,window.devicePixelRatio||1);
+ w=cv.clientWidth;h=cv.clientHeight;r=Math.min(w,h)*.49;
+ const W=Math.round(w*ratio),H=Math.round(h*ratio);if(!W||!H)return;
+ if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
+ g.setTransform(ratio,0,0,ratio,w/2*ratio,h/2*ratio);g.clearRect(-w/2,-h/2,w,h);
+ g.globalCompositeOperation='source-over';
+ for(let i=0;i<180;i++){
+ const a=Math.sin(i*78.15)*78,b=Math.cos(i*41.79)*32;
+ g.fillStyle=i%8===0?'#c8eaff9e':'#8fa6ff60';g.beginPath();g.arc(((a-Math.floor(a))-.5)*w,((b-Math.floor(b))-.5)*h,i%8===0?1:.55,0,7);g.fill();
+ }
+ g.lineJoin='round';g.lineCap='round';
+ const colors=[['#24ffdc','#63ceff','#8975ff'],['#ffbe4a','#ff6486','#ad78ff'],['#c7fffa','#78d7ff','#8b74ff'],['#a9ff6d','#41fed7','#25daff'],['#ffd77b','#ffd77b','#ff82a0'],['#fff2ba','#ff7ad3','#df8aff']];
+ g.globalCompositeOperation='lighter';
+ paths.forEach((path,index)=>{
+ const stops=colors[index%colors.length],grad=g.createRadialGradient(0,0,0,0,0,r);
+ stops.forEach((color,i)=>grad.addColorStop(i/2,color));
+ const full=new Path2D();
+ for(let j=0;j<n;j++)for(let sign of [-1,1]){
+ const a=2*Math.PI*j/n-Math.PI/2,A=Math.cos(a)*r,B=Math.sin(a)*r;
+ const xy=([x,y])=>[x*A-y*sign*B,x*B+y*sign*A];
+ const pts=path.map(xy);if(!pts.length)continue;
+ full.moveTo(...pts[0]);
+ if(pts.length===1){full.lineTo(pts[0][0]+.1,pts[0][1]);continue}
+ for(let k=1;k<pts.length-1;k++){const [x,y]=pts[k],[xx,yy]=pts[k+1];full.quadraticCurveTo(x,y,(x+xx)/2,(y+yy)/2)}
+ full.lineTo(...pts[pts.length-1])
+ }
+ g.strokeStyle=grad;
+ for(const [thick,alpha] of [[.075,.055],[.042,.12],[.019,.28],[.010,.94]]){g.globalAlpha=alpha;g.lineWidth=Math.max(1.45,r*thick);g.stroke(full)}
+ g.globalAlpha=1;
+ });
+ $('#hint').hidden=!!paths.length;
+ $('#cancel').disabled=paths.length===0;
+ $('#caption').textContent=example?'직접 그리면 새로 시작해요':paths.length?n+'갈래 대칭':'화면에 선을 그어 보세요';
+ document.querySelectorAll('[data-n]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.n)===n)));
+}
+function point(e){const b=cv.getBoundingClientRect();return [Number(((e.clientX-b.left-w/2)/r).toFixed(4)),Number(((e.clientY-b.top-h/2)/r).toFixed(4))]}
+cv.onpointerdown=e=>{if(active!==null)return;if(example){paths=[];example=false}cv.setPointerCapture(e.pointerId);active=e.pointerId;paths.push([point(e)]);draw()};
+cv.onpointermove=e=>{if(active!==e.pointerId)return;const p=paths[paths.length-1];if(p&&p.length<700){p.push(point(e));draw()}};
+cv.onpointerup=cv.onpointercancel=cv.onlostpointercapture=()=>{active=null;keep()};
+document.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{n=Number(b.dataset.n);draw();if(!example)keep()});
+$('#cancel').onclick=()=>{paths.pop();example=false;draw();keep()};$('#clear').onclick=()=>{paths=[];example=false;draw();keep()};new ResizeObserver(draw).observe(cv);draw()
+})();
+</script>
+</body></html>
