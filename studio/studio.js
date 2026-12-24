@@ -36,13 +36,15 @@ function notice(s) {
 }
 async function api(path, data = {}, credential = key) {
   if (isAdminPage && !credential) throw Error('강사실에 다시 로그인해 주세요.');
+  const body = JSON.stringify(lesson ? { ...data, lesson } : data);
   const r = await fetch(
     base + path,
     credential || path === 'device-challenge' || path === 'device-login'
       ? {
           method: 'POST',
           ...(isAdminPage ? { redirect: 'error', credentials: 'omit', cache: 'no-store' } : {}),
-          keepalive: path === 'save',
+          // Browsers refuse a keepalive request over 64 KB, and a large game can exceed that.
+          keepalive: path === 'save' && new Blob([body]).size < 60000,
           signal:
             path === 'status'
               ? AbortSignal.timeout(7000)
@@ -63,7 +65,7 @@ async function api(path, data = {}, credential = key) {
               : {}),
             'Content-Type': 'application/json',
           },
-          body: JSON.stringify(lesson ? { ...data, lesson } : data),
+          body,
         }
       : { cache: 'no-store', signal: AbortSignal.timeout(12000) },
   );
@@ -100,70 +102,46 @@ function action(parent, label, fn) {
   on(b, fn);
   parent.append(b);
 }
-// Rebuild only inert HTML from template nodes. The opaque iframe has no script or network permissions.
-function preview(frame, code) {
-  const t = document.createElement('template');
-  t.innerHTML = code;
-  const allowed =
-    'div span p h1 h2 h3 h4 b i br strong em small mark ul ol li header footer section article main details summary style hr button table tr td th tbody thead label input pre code'.split(
-      ' ',
-    );
-  let count = 0;
-  function copy(src, dst, depth) {
-    for (const node of src.childNodes) {
-      if (++count > 600 || depth > 25) break;
-      if (node.nodeType === 3) {
-        dst.append(document.createTextNode(node.data));
-        continue;
-      }
-      if (node.namespaceURI !== 'http://www.w3.org/1999/xhtml' || !allowed.includes(node.localName)) continue;
-      const a = document.createElement(node.localName);
-      if (a.localName === 'style' && /<|@import|url\s*\(/i.test(node.textContent)) continue;
-      if (a.localName === 'input') a.type = 'checkbox';
-      for (const name of ['id', 'class', 'style', 'open', 'checked', 'for'])
-        if (node.hasAttribute(name)) a.setAttribute(name, node.getAttribute(name));
-      copy(node, a, depth + 1);
-      dst.append(a);
+// A work runs only inside play.html, in a sandbox whose origin is opaque and which cannot reach the network.
+// Whatever comes back from it is untrusted: show it as text and never act on it alone.
+const players = new Map(),
+  records = new Map();
+function player(title, code, { keep, lazy, on } = {}) {
+  const frame = document.createElement('iframe');
+  frame.title = title;
+  frame.setAttribute('sandbox', 'allow-scripts allow-forms');
+  if (lazy) frame.loading = 'lazy';
+  frame.src = '/studio/play.html?v=open1';
+  players.set(frame, { code, keep, on });
+  return frame;
+}
+window.addEventListener('message', (e) => {
+  const kind = e.data?.studio;
+  if (typeof kind !== 'string') return;
+  for (const [frame, { code, keep, on }] of players) {
+    if (!frame.isConnected) players.delete(frame);
+    else if (frame.contentWindow === e.source) {
+      // A work that reloads itself announces ready again and gets the same code back.
+      if (kind === 'ready') e.source.postMessage({ code, store: records.get(keep) }, '*');
+      const { store } = e.data;
+      if (kind === 'store' && keep && Array.isArray(store) && JSON.stringify(store).length < 50000)
+        records.set(keep, store);
+      on?.(kind, e.data);
     }
   }
-  const out = document.createElement('div');
-  copy(t.content, out, 0);
-  frame.srcdoc =
-    '<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src &apos;none&apos;; style-src &apos;unsafe-inline&apos;; base-uri &apos;none&apos;; form-action &apos;none&apos;"><style>body{margin:0;font:18px/1.5 system-ui;overflow-wrap:anywhere}summary{cursor:pointer}</style>' +
-    out.innerHTML;
-}
+});
+const scripted = (code) => /<script\b|\son[a-z]+\s*=/i.test(code);
 function portfolioUrl(profile) {
   return '../gallery/creator/?id=' + encodeURIComponent(profile.creatorId);
 }
 function weekOptions(select) {
   for (let week = 1; week <= 8; week++) select.append(new Option(week + '주차', String(week)));
 }
-// Prices are relative to Sol. Real model IDs and prices are listed in _studio/README.md.
-// Built here, not in the HTML, so a cached older page keeps working with this script.
-function aiPicker() {
-  const box = el('div', ''),
-    model = el('select', ''),
-    effort = el('select', '');
-  box.className = 'aiPick';
-  for (const [value, price] of [
-    ['astra', '요금 4배'],
-    ['sol', '기본'],
-    ['terra', '요금 절반'],
-    ['luna', '요금 1/20'],
-  ])
-    model.append(new Option(aiName(value) + ' · ' + price, value));
-  for (const value of ['low', 'medium', 'high', 'xhigh']) effort.append(new Option(value));
-  model.value = 'sol';
-  model.setAttribute('aria-label', 'AI 모델');
-  effort.setAttribute('aria-label', 'AI effort');
-  model.title = 'AI 모델';
-  effort.title = 'effort · 높을수록 오래 생각하고 요금이 늘어요';
-  box.append(model, effort);
-  return { box, model, effort };
-}
+// The teacher dashboard labels past usage by model.
 const aiName = (model) => model[0].toUpperCase() + model.slice(1);
 function savedIdeas(title, html) {
-  const words = title + ' ' + html.replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '').replace(/<[^>]+>/g, ' ');
+  const words =
+    title + ' ' + html.replace(/<(style|script)\b[^>]*>[\s\S]*?<\/\1>/gi, '').replace(/<[^>]+>/g, ' ');
   if (/축구|야구|농구|선수|스포츠/.test(words))
     return [
       '선수마다 펼쳐 보는 소개를 만들자',
@@ -367,11 +345,7 @@ function start() {
       timeZone: 'Asia/Seoul',
     });
     $('weekTitle').textContent = chosen + '주차 · ' + selected.title + ' · ' + date;
-    const prior = el('iframe', '');
-    prior.title = '주차별 작품 미리보기';
-    prior.setAttribute('sandbox', '');
-    preview(prior, selected.code);
-    $('pastView').append(prior);
+    $('pastView').append(player('주차별 작품 미리보기', selected.code));
   }
   function historyVisibility(open) {
     $('historyPanel').hidden = !open;
@@ -435,40 +409,133 @@ function start() {
       $('testWeek').disabled = false;
     }
   };
-  const shortcut = $('ai').querySelector('.shortcut'),
-    pick = aiPicker();
-  pick.box.hidden = true;
-  shortcut.after(pick.box);
-  for (const field of ['model', 'effort']) {
-    const select = pick[field],
-      name = 'swmirae-practice-' + field;
-    // A blocked store only means the choice is not remembered.
-    try {
-      const last = localStorage.getItem(name);
-      if (Array.from(select.options, (o) => o.value).includes(last)) select.value = last;
-    } catch {}
-    select.onchange = () => {
-      try {
-        localStorage.setItem(name, select.value);
-      } catch {}
-    };
-  }
   const project = () => ({ title: title.value, code: code.value });
-  let rendered = '';
-  const run = () => {
-    rendered = code.value;
-    // A frame restored from a hidden tab can retain a non-rendering document in Chrome.
-    const next = document.createElement('iframe');
-    next.title = frame.title;
-    next.setAttribute('sandbox', '');
-    preview(next, rendered);
-    frame.replaceWith(next);
-    frame = next;
-    emptyState();
-  };
   const workspace = $('editor').querySelector('.workspace'),
     stage = frame.parentElement,
     source = code.parentElement;
+  // Built here, not in the HTML, so a cached older page keeps working with this script.
+  const playBar = el('div', ''),
+    halt = el('button', '멈춤');
+  playBar.className = 'playBar';
+  playBar.setAttribute('role', 'status');
+  playBar.hidden = halt.hidden = true;
+  halt.id = 'halt';
+  halt.title = '작품 멈추기';
+  stage.append(playBar);
+  $('run').before(halt);
+  function playNote(text, ...actions) {
+    playBar.replaceChildren(el('span', text));
+    for (const [label, fn] of actions) {
+      const b = el('button', label);
+      b.type = 'button';
+      b.onclick = fn;
+      playBar.append(b);
+    }
+    playBar.hidden = false;
+  }
+  const closeNote = ['닫기', () => (playBar.hidden = true)];
+  const askAbout = (label, text) =>
+    sessionAI
+      ? [
+          label,
+          () => {
+            playBar.hidden = true;
+            pickIdea(text);
+          },
+        ]
+      : closeNote;
+  // A work that freezes the tab never reports that it started. Remember that across a reload,
+  // so opening the project again does not freeze it again.
+  const frozenKey = 'swmirae-running';
+  let starting = false;
+  function unfinished(id) {
+    try {
+      const last = localStorage.getItem(frozenKey);
+      starting = id !== undefined;
+      if (id === undefined) localStorage.removeItem(frozenKey);
+      else localStorage.setItem(frozenKey, id);
+      return last;
+    } catch {
+      return null;
+    }
+  }
+  let rendered = '',
+    heard = 0,
+    grabKeys = false;
+  function replaceFrame(next) {
+    // A frame restored from a hidden tab can retain a non-rendering document in Chrome.
+    frame.replaceWith(next);
+    frame = next;
+    emptyState();
+  }
+  function stopWork(text = '작품을 멈췄어요.') {
+    heard = 0;
+    unfinished();
+    halt.hidden = true;
+    const blank = el('iframe', '');
+    blank.title = frame.title;
+    blank.setAttribute('sandbox', '');
+    replaceFrame(blank);
+    playNote(text, ['다시 실행', () => run()]);
+  }
+  halt.onclick = () => stopWork();
+  function run() {
+    rendered = code.value;
+    playBar.hidden = true;
+    const live = scripted(rendered);
+    halt.hidden = !live;
+    heard = live ? Date.now() : 0;
+    if (live) unfinished(workId || 'new');
+    let told = false;
+    const next = player(frame.title, rendered, {
+      keep: workId,
+      on(kind, data) {
+        if (next !== frame) return;
+        if (heard) heard = Date.now();
+        if (kind === 'started') {
+          unfinished();
+          if (grabKeys) next.contentWindow.focus();
+          grabKeys = false;
+        }
+        if (told || (kind !== 'error' && kind !== 'blocked')) return;
+        told = true;
+        const detail = String(data.text ?? '').slice(0, 160);
+        if (kind === 'error')
+          playNote(
+            '작품에서 오류가 났어요. ' + detail,
+            askAbout('AI에게 고쳐 달라고 하기', '작품에서 오류가 났어. 원인을 찾아서 고쳐 줘. ' + detail),
+            closeNote,
+          );
+        else
+          playNote(
+            '작품에서는 다른 사이트로 연결하거나 인터넷의 그림과 도구를 가져올 수 없어요.',
+            askAbout('AI에게 다른 방법 부탁하기', '인터넷에서 가져오는 것 대신 직접 그리거나 만들어 줘'),
+            closeNote,
+          );
+      },
+    });
+    replaceFrame(next);
+  }
+  setInterval(() => {
+    if (!heard) return;
+    // Hidden frames are throttled by the browser, which is not the same as being stuck.
+    if (document.hidden || stage.hidden) heard = Date.now();
+    else if (Date.now() - heard > 8000) {
+      playNote(
+        '작품이 멈춘 것 같아요.',
+        ['멈추기', () => stopWork()],
+        [
+          '기다리기',
+          () => {
+            heard = Date.now();
+            playBar.hidden = true;
+          },
+        ],
+      );
+    }
+  }, 1000);
+  // Leaving normally before the start signal is not a freeze.
+  window.addEventListener('pagehide', () => starting && unfinished());
   function showCode(editing) {
     $('showPreview').setAttribute('aria-pressed', !editing);
     $('showCode').setAttribute('aria-pressed', editing);
@@ -528,6 +595,7 @@ function start() {
   $('showCode').onclick = () => showCode(true);
   $('showPreview').onclick = () => showCode(false);
   $('run').onclick = () => {
+    grabKeys = true;
     if (stage.hidden) showCode(false);
     else run();
   };
@@ -880,8 +948,7 @@ function start() {
     sessionAI = s.ai;
     practice = s.practice === true;
     $('myProjects').hidden = !s.workId || !s.works;
-    $('practiceBadge').hidden = pick.box.hidden = !practice;
-    shortcut.hidden = practice;
+    $('practiceBadge').hidden = !practice;
     $('until').textContent = time(s.ends) + (practice ? ' 테스트 종료' : ' 수업 종료');
     endsAt = s.ends;
     const left = s.ends - Date.now();
@@ -978,7 +1045,10 @@ function start() {
     buttons();
     stage.classList.remove('narrow');
     $('phone').setAttribute('aria-pressed', 'false');
-    run();
+    if (scripted(code.value) && unfinished() === workId) {
+      rendered = code.value;
+      stopWork('지난번에 이 작품이 멈췄어요. 고친 뒤 실행하거나 다시 실행해 보세요.');
+    } else run();
     if (sessionAI) {
       showCode(false);
       $('memory').checked = s.memory !== false;
@@ -1380,7 +1450,7 @@ function start() {
       return;
     }
 
-    if (new TextEncoder().encode(original).length > 10000)
+    if (new TextEncoder().encode(original).length > 40000)
       throw Error('작품이 길어요. 코드를 줄인 뒤 다시 요청해 주세요.');
     prompt.value = '';
     generating = true;
@@ -1394,9 +1464,10 @@ function start() {
     }
     const sent = say(request, 'mine');
     const pending = say('작품을 살펴보고 있어요', 'waiting');
-    const slow = setTimeout(() => {
-      pending.querySelector('.bubble').textContent = '조금 더 생각하고 있어요. 이 창을 그대로 두세요';
-    }, 20000);
+    const waits = [
+      [20000, '조금 더 생각하고 있어요. 이 창을 그대로 두세요'],
+      [60000, '작품 전체를 다시 쓰고 있어요. 큰 작품은 몇 분 걸릴 수 있어요'],
+    ].map(([ms, text]) => setTimeout(() => (pending.querySelector('.bubble').textContent = text), ms));
     try {
       const result = await api('ai', {
         workId,
@@ -1405,7 +1476,6 @@ function start() {
         memory: $('memory').checked,
         prompt: request,
         code: original.trim() ? original : '<main></main>',
-        ...(practice ? { model: pick.model.value, effort: pick.effort.value } : {}),
       });
       pending.remove();
       if (!lesson) return;
@@ -1436,7 +1506,7 @@ function start() {
       say(e instanceof TypeError ? '연결이 끊겼어요. 인터넷 연결을 확인해 주세요.' : e.message, 'failed');
       bottom();
     } finally {
-      clearTimeout(slow);
+      waits.forEach(clearTimeout);
       $('clearChat').disabled = false;
       $('memory').disabled = false;
       generating = false;
@@ -1484,9 +1554,13 @@ async function init() {
   const viewer = $('viewer'),
     caption = viewer.querySelector('small'),
     heading = viewer.querySelector('h1'),
-    frame = viewer.querySelector('iframe'),
     status = $('viewStatus'),
     creator = $('creatorLink');
+  let frame = viewer.querySelector('iframe');
+  const show = (next) => {
+    frame.replaceWith(next);
+    frame = next;
+  };
   function showCreator(profile) {
     creator.hidden = !profile;
     creator.removeAttribute('href');
@@ -1518,14 +1592,15 @@ async function init() {
       heading.textContent = p.title;
       status.hidden = true;
       // Preserve an open accordion or checked item when the public code did not change.
-      if (displayed !== p.code) preview(frame, p.code);
+      if (displayed !== p.code) show(player('전시 작품', p.code, { keep: view }));
       displayed = p.code;
-      frame.hidden = false;
     } catch (e) {
       if (again) return;
       displayed = undefined;
-      frame.hidden = true;
-      frame.removeAttribute('srcdoc');
+      // Removing the frame also stops any sound or timer in a work that was just taken down.
+      const blank = el('iframe', '');
+      blank.hidden = true;
+      show(blank);
       heading.textContent = '';
       showCreator(null);
       caption.textContent = 'SW MIRAE';
