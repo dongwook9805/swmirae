@@ -223,43 +223,14 @@ main:has(#editor:not([hidden])) {
 #hello {
   color: #52627e;
 }
-.buddy {
-  display: grid;
-  place-items: center;
-  border-radius: 17px;
-  background: linear-gradient(145deg, #6f94ff, #224ee7);
-  width: 48px;
-  height: 46px;
-  position: relative;
-  transform: rotate(-6deg);
-  box-shadow: 0 4px 8px #305bee22;
+/* The academy's monitor logo, cropped from images/logo.png. */
+.mark {
+  flex: none;
+  background: url('../images/mark.png') center / contain no-repeat;
 }
-.buddy:after {
-  content: '✦';
-  color: #ffb529;
-  font-size: 23px;
-  position: absolute;
-  top: -16px;
-  right: -11px;
-  text-shadow: 0 0 2px white;
-}
-.buddy span {
-  width: 32px;
-  height: 21px;
-  background: white;
-  border-radius: 11px;
-  position: relative;
-}
-.buddy span:after {
-  content: '';
-  background: #2244b9;
-  position: absolute;
-  top: 6px;
-  left: 8px;
-  width: 5px;
-  height: 9px;
-  border-radius: 6px;
-  box-shadow: 11px 0 #2244b9;
+.intro .mark {
+  width: 64px;
+  height: 55px;
 }
 #suggestions {
   display: grid;
@@ -308,12 +279,9 @@ main:has(#editor:not([hidden])) {
   font-weight: 800;
   color: #324568;
 }
-/* The academy's monitor logo, cropped from images/logo.png. */
 .speaker .mark {
-  flex: none;
   width: 32px;
   height: 28px;
-  background: url('../images/mark.png') center / contain no-repeat;
 }
 .bubble {
   white-space: pre-wrap;
@@ -650,7 +618,7 @@ main:has(#editor:not([hidden])) {
   .bubble {
     font-size: 14px;
   }
-  .intro .buddy {
+  .intro .mark {
     display: none;
   }
   .intro h2 {
@@ -1723,7 +1691,7 @@ main:has(#editor:not([hidden])) {
   padding: 6px 10px;
   overflow-wrap: anywhere;
 }
-.intro.brief .buddy {
+.intro.brief .mark {
   display: none;
 }
 .intro.brief h2 {
