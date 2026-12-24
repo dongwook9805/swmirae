@@ -100,7 +100,7 @@ function parseReply(text, coach) {
 }
 const closed = '수업 코드와 개인 코드를 확인하세요. 수업이 끝났을 수도 있어요.';
 const practiceCode = 'TESTDESK';
-const revisionOf = (seat) => (seat.draft === null ? null : digest(seat.id + ':' + seat.draft));
+const revisionOf = (work) => (work.draft === null ? null : digest(work.id + ':' + work.draft));
 const conflict = '다른 창에서 작품이나 주차가 바뀌었어요. 지금 코드를 내려받은 뒤 다시 입장해 주세요.';
 const regularSeat = 'NOT EXISTS (SELECT 1 FROM practice WHERE seat=seats.id)';
 const deviceDenied = '이 브라우저의 자동 입장을 확인할 수 없어요.';
@@ -200,6 +200,114 @@ function access(seat, hash) {
         args: [seat.id, now, hash, now],
       };
 }
+const libraryActions = ['new-work', 'list-works', 'complete-work'];
+const missingWork = '내 프로젝트에서 작품을 다시 선택해 주세요.';
+function validId(value) {
+  return typeof value === 'string' && /^[0-9a-f]{32}$/.test(value);
+}
+const workTitle = "coalesce(json_extract(w.draft,'$.title'),m.blank_title,w.initial_title)";
+const nextOpening = 'MAX(?,coalesce((SELECT MAX(opened)+1 FROM work_state WHERE seat=?),0))';
+const joinedWorks = 'studio_works w LEFT JOIN work_state m ON m.seat=w.seat AND m.work=w.id';
+async function library(db, seat, lessonHash) {
+  const gate = access(seat, lessonHash);
+  const { results } = await db(
+    `SELECT w.id,${workTitle} AS title,max(w.updated,coalesce(m.renamed_at,0)) AS updated,coalesce(m.completed,0) AS completed,
+      w.version IS NOT NULL AS pending,w.published IS NOT NULL AS visible,w.draft IS NOT NULL AS hasDraft
+      FROM ${joinedWorks} WHERE w.seat IN (SELECT id FROM seats WHERE ${gate.sql})
+      ORDER BY coalesce(m.opened,0) DESC,w.updated DESC,w.id`,
+    ...gate.args,
+  ).all();
+  check(results.length, closed, 401);
+  return results.map(({ id, title, updated, completed, pending, visible, hasDraft }) => ({
+    id,
+    title,
+    updated,
+    completed: !!completed,
+    pending: !!pending,
+    visible: !!visible,
+    hasDraft: !!hasDraft,
+  }));
+}
+// Resolve ownership from the authenticated seat, never from an ID supplied by a client.
+// Without an explicit library opt-in, older editors always stay on the original work.
+async function selectWork(db, seat, lessonHash, path, body) {
+  let id = seat.id;
+  if (path === 'new-work') {
+    check(validId(body.requestId));
+    const initial = body.title === undefined || body.title === '' ? '새 작품' : content(body.title, 100);
+    screen(initial);
+    const gate = access(seat, lessonHash);
+    await db(
+      `INSERT INTO extra_works(id,seat,request_id,initial_title,updated)
+       SELECT ?,id,?,?,? FROM seats WHERE ${gate.sql}
+       ON CONFLICT(seat,request_id) DO NOTHING`,
+      token(),
+      body.requestId,
+      initial,
+      Date.now(),
+      ...gate.args,
+    ).run();
+    const created = await db(
+      'SELECT id FROM extra_works WHERE seat=? AND request_id=?',
+      seat.id,
+      body.requestId,
+    ).first();
+    check(created, closed, 401);
+    id = created.id;
+  } else if ('workId' in body || path === 'complete-work') {
+    check(validId(body.workId));
+    id = body.workId;
+  } else if (path === 'load' && body.library === true) {
+    const recent = await db(
+      'SELECT work FROM work_state WHERE seat=? ORDER BY opened DESC LIMIT 1',
+      seat.id,
+    ).first();
+    if (recent) id = recent.work;
+  }
+  const work = await db(
+    `SELECT w.id,w.draft,${workTitle} AS title,w.version IS NOT NULL AS pending,
+     w.published IS NOT NULL AS visible,coalesce(m.completed,0) AS completed
+     FROM ${joinedWorks} WHERE w.seat=? AND w.id=?`,
+    seat.id,
+    id,
+  ).first();
+  check(work, missingWork, 404);
+  // Only these fixed identifiers, never request values, are interpolated into SQL.
+  return Object.assign(
+    work,
+    id === seat.id
+      ? { source: 'seats', weeks: 'projects', chat: 'turns', column: 'seat' }
+      : { source: 'extra_works', weeks: 'extra_weeks', chat: 'extra_turns', column: 'work' },
+  );
+}
+function markOpened(db, seat, work, gate, savedCondition = '', args = []) {
+  return db(
+    `INSERT INTO work_state(seat,work,opened)
+      SELECT id,?,${nextOpening}
+      FROM seats WHERE ${gate.sql} ${savedCondition}
+      ON CONFLICT(seat,work) DO UPDATE SET opened=excluded.opened`,
+    work.id,
+    Date.now(),
+    seat.id,
+    ...gate.args,
+    ...args,
+  );
+}
+async function changeCompletion(db, seat, work, body, lessonHash) {
+  check(typeof body.completed === 'boolean');
+  check(!body.completed || work.draft !== null, '작품을 먼저 저장해 주세요.');
+  const gate = access(seat, lessonHash);
+  const changed = await db(
+    `INSERT INTO work_state(seat,work,completed)
+       SELECT id,?,? FROM seats WHERE ${gate.sql}
+       ON CONFLICT(seat,work) DO UPDATE SET completed=excluded.completed`,
+    work.id,
+    Number(body.completed),
+    ...gate.args,
+  ).run();
+  check(changed.meta.changes === 1, closed, 401);
+  return { works: await library(db, seat, lessonHash) };
+}
 function screen(...values) {
   // Screen both fields before sending even a moderation request. This is not a substitute for ZDR.
   for (const value of values) {
@@ -218,13 +326,14 @@ function screen(...values) {
     );
   }
 }
-async function generate(env, seat, body, db, lessonHash) {
+async function generate(env, seat, work, body, db, lessonHash) {
   check(ready(env) && seat.ai === 1, '현재 AI 요청은 닫혀 있어요.', 403);
   const prompt = content(body.prompt, 900),
     code = content(body.code, 10000);
   screen(prompt, code);
   const permit = access(seat, lessonHash);
-  const ticket = token();
+  // The lock belongs to the student. Its work prefix lets forget cancel just that work.
+  const ticket = work.id + ':' + token();
   const reserved = await db(
     `INSERT INTO generations(seat,ticket,until_ms)
      SELECT id,?,? FROM seats WHERE ${permit.sql}
@@ -255,8 +364,8 @@ async function generate(env, seat, body, db, lessonHash) {
     const recent = remember
       ? (
           await db(
-            'SELECT week,prompt,reply FROM turns WHERE seat=? ORDER BY seq DESC LIMIT 3',
-            seat.id,
+            `SELECT week,prompt,reply FROM ${work.chat} WHERE ${work.column}=? ORDER BY seq DESC LIMIT 3`,
+            work.id,
           ).all()
         ).results.reverse()
       : [];
@@ -310,9 +419,10 @@ async function generate(env, seat, body, db, lessonHash) {
     if (remember) {
       const gate = access(seat, lessonHash);
       const logged = await db(
-        `INSERT INTO turns(seat,week,prompt,reply)
-         SELECT id,?,?,? FROM seats WHERE ${gate.sql}
+        `INSERT INTO ${work.chat}(${work.column},week,prompt,reply)
+         SELECT ?,?,?,? FROM seats WHERE ${gate.sql}
          AND EXISTS(SELECT 1 FROM generations WHERE seat=seats.id AND ticket=?) AND NOT EXISTS(SELECT 1 FROM memory_off WHERE seat=seats.id)`,
+        work.id,
         seat.week,
         prompt,
         reply,
@@ -336,12 +446,12 @@ async function handle(req, env, path) {
   if (req.method === 'GET') {
     if (path === 'gallery') {
       const { results } = await env.DB.prepare(
-        "SELECT id,json_extract(published,'$.title') AS title FROM seats WHERE published IS NOT NULL ORDER BY published_at DESC LIMIT 100",
+        "SELECT id,json_extract(published,'$.title') AS title FROM studio_works WHERE published IS NOT NULL ORDER BY published_at DESC LIMIT 100",
       ).all();
       return { items: results };
     }
     check(/^view\/[a-f0-9]{32}$/.test(path), '작품을 찾을 수 없어요.', 404);
-    const row = await db('SELECT published FROM seats WHERE id=?', path.slice(5)).first();
+    const row = await db('SELECT published FROM studio_works WHERE id=?', path.slice(5)).first();
     check(row?.published, '비공개 작품이에요.', 404);
     return JSON.parse(row.published);
   }
@@ -357,7 +467,17 @@ async function handle(req, env, path) {
   if (device)
     check(
       body.lesson === practiceCode &&
-        ['load', 'save', 'ai', 'forget', 'preference', 'status', 'test-week', 'device-unlink'].includes(path),
+        [
+          'load',
+          'save',
+          'ai',
+          'forget',
+          'preference',
+          'status',
+          'test-week',
+          'device-unlink',
+          ...libraryActions,
+        ].includes(path),
       deviceDenied,
       401,
     );
@@ -406,11 +526,48 @@ async function handle(req, env, path) {
     }
     if (path === 'desk') {
       const before = body.before ?? Number.MAX_SAFE_INTEGER;
-      check(Number.isSafeInteger(before));
+      const cursor = body.reviewBefore ?? Number.MAX_SAFE_INTEGER;
+      const focus = body.reviewSeat;
+      check(Number.isSafeInteger(before) && Number.isSafeInteger(cursor));
+      check(focus === undefined || validId(focus));
       const { results } = await db(
-        "SELECT rowid AS cursor,id,expires,updated,pending,version,json_extract(published, '$.title') AS liveTitle FROM seats WHERE NOT EXISTS (SELECT 1 FROM practice WHERE seat=seats.id) AND rowid < ? ORDER BY rowid DESC LIMIT 25",
-        before,
+        `SELECT rowid AS cursor,id,expires,updated,pending,version,json_extract(published, '$.title') AS liveTitle
+         FROM seats WHERE ${regularSeat} AND ${focus ? 'id=?' : 'rowid < ?'} ORDER BY rowid DESC LIMIT 25`,
+        focus || before,
       ).all();
+      const rows = results.slice(0, 24);
+      // Rank only public/submitted IDs, then fetch the bounded page of code for each student.
+      // Stable row numbers keep subsequent pages reachable even while other students submit.
+      if (rows.length) {
+        const size = focus ? 6 : 2;
+        const ids = rows.map((row) => row.id);
+        const condition = `seat IN (${ids.map(() => '?').join(',')}) AND (pending IS NOT NULL OR published IS NOT NULL)`;
+        const totals = await db(
+          `SELECT seat,count(pending) AS waiting,count(published) AS live FROM extra_works WHERE ${condition} GROUP BY seat`,
+          ...ids,
+        ).all();
+        const extra = await db(
+          `WITH ranked AS (
+             SELECT rowid AS n,row_number() OVER(PARTITION BY seat ORDER BY rowid DESC) AS pos
+             FROM extra_works WHERE ${condition} AND rowid<?
+           )
+           SELECT w.seat,w.id,w.pending,w.version,json_extract(w.published,'$.title') AS liveTitle,r.n
+           FROM ranked r JOIN extra_works w ON w.rowid=r.n WHERE r.pos<=? ORDER BY r.n DESC`,
+          ...ids,
+          cursor,
+          size + 1,
+        ).all();
+        for (const row of rows) {
+          const counts = totals.results.find((v) => v.seat === row.id);
+          row.extraPending = counts?.waiting ?? 0;
+          row.extraVisible = counts?.live ?? 0;
+          const page = extra.results.filter((v) => v.seat === row.id);
+          row.extraNext = page.length > size ? page[size - 1].n : null;
+          row.extra = page
+            .slice(0, size)
+            .map(({ id, pending, version, liveTitle }) => ({ id, pending, version, liveTitle }));
+        }
+      }
       const session = await db(
         'SELECT ends,ai,coalesce(week,0) as week FROM lesson LEFT JOIN lesson_weeks USING(hash) WHERE ends>?',
         now,
@@ -418,7 +575,7 @@ async function handle(req, env, path) {
       return {
         session: session ?? null,
         ready: ready(env),
-        rows: results.slice(0, 24),
+        rows,
         next: results.length > 24 ? results[23].cursor : null,
       };
     }
@@ -443,28 +600,57 @@ async function handle(req, env, path) {
       await env.DB.batch(rows.map((r) => r.stmt));
       return { seats: rows.map(({ id, code }) => ({ id, code })) };
     }
-    check(/^[0-9a-f]{32}$/.test(body.id));
+    check(validId(body.id));
     check(
       !(await db('SELECT 1 FROM practice WHERE seat=?', body.id).first()),
       '테스트 자리는 전시할 수 없어요.',
       403,
     );
+    if (path === 'remove') {
+      check(!('workId' in body), '자리 전체를 삭제하려면 자리 번호를 확인해 주세요.');
+      await db(`DELETE FROM seats WHERE id=? AND ${regularSeat}`, body.id).run();
+      return { ok: true };
+    }
+    const workId = 'workId' in body ? body.workId : body.id;
+    check(validId(workId));
+    const extra = workId !== body.id;
+    if (extra)
+      check(
+        await db('SELECT 1 FROM extra_works WHERE seat=? AND id=?', body.id, workId).first(),
+        missingWork,
+        404,
+      );
+    const table = extra ? 'extra_works' : 'seats';
+    const scope = extra ? 'seat=? AND id=?' : `id=? AND ${regularSeat}`;
+    const args = extra ? [body.id, workId] : [body.id];
     if (path === 'publish') {
       check(body.consent === true && typeof body.version === 'string', '동의와 검토가 필요해요.');
       const r = await db(
-        'UPDATE seats SET published_at=?,published=pending,pending=NULL,version=NULL,updated=? WHERE id=? AND version=? AND pending IS NOT NULL',
+        `UPDATE ${table} SET published_at=?,published=pending,pending=NULL,version=NULL,updated=? WHERE ${scope} AND version=? AND pending IS NOT NULL`,
         now,
         now,
-        body.id,
+        ...args,
         body.version,
       ).run();
       check(r.meta.changes === 1, '제출본이 바뀌었어요. 다시 확인하세요.', 409);
-    } else if (path === 'hide')
-      await db('UPDATE seats SET published=NULL,published_at=NULL WHERE id=?', body.id).run();
-    else await db('DELETE FROM seats WHERE id=?', body.id).run();
+    } else {
+      await db(`UPDATE ${table} SET published=NULL,published_at=NULL WHERE ${scope}`, ...args).run();
+    }
     return { ok: true };
   }
-  check(['status', 'load', 'ai', 'submit', 'save', 'forget', 'preference', 'test-week'].includes(path));
+  check(
+    [
+      'status',
+      'load',
+      'ai',
+      'submit',
+      'save',
+      'forget',
+      'preference',
+      'test-week',
+      ...libraryActions,
+    ].includes(path),
+  );
   check(typeof body.lesson === 'string' && /^[A-HJ-NP-Z2-9]{8}$/.test(body.lesson), closed, 401);
   const lessonHash = await digest(body.lesson);
   const testing = body.lesson === practiceCode;
@@ -483,14 +669,14 @@ async function handle(req, env, path) {
   }
   const seat = testing
     ? await db(
-        `SELECT s.id,s.draft,p.ends,1 AS ai,p.week FROM seats s JOIN practice p ON p.seat=s.id
+        `SELECT s.id,p.ends,1 AS ai,p.week FROM seats s JOIN practice p ON p.seat=s.id
       WHERE ${identity} AND s.expires>? AND p.ends>?`,
         ...bindIdentity,
         now,
         now,
       ).first()
     : await db(
-        `SELECT s.id,s.draft,s.version,s.published IS NOT NULL AS visible,l.ends,l.ai,
+        `SELECT s.id,l.ends,l.ai,
         coalesce(w.week,0) AS week FROM seats s CROSS JOIN lesson l LEFT JOIN lesson_weeks w ON w.hash=l.hash
         WHERE s.hash=? AND s.expires>? AND l.singleton=1 AND l.hash=? AND l.ends>?
         AND NOT EXISTS(SELECT 1 FROM practice WHERE seat=s.id)`,
@@ -516,36 +702,50 @@ async function handle(req, env, path) {
     check(changed.meta.changes === 1, closed, 401);
     return { ok: true };
   }
+  if (path === 'list-works') return { works: await library(db, seat, lessonHash) };
+  const work = await selectWork(db, seat, lessonHash, path, body);
+  if (path === 'complete-work') return changeCompletion(db, seat, work, body, lessonHash);
   if (path === 'preference' || path === 'forget') {
     const forget = path === 'forget';
     if (!forget) check(typeof body.enabled === 'boolean');
     const gate = access(seat, lessonHash);
-    const allowed = `SELECT id FROM seats WHERE ${gate.sql}`;
+    // Old tabs promise to clear all chat. Once there are multiple works, never
+    // guess which conversations the student intended to remove.
+    const legacyClear = forget && !('workId' in body);
+    const allowed = `SELECT id FROM seats WHERE ${gate.sql}${legacyClear ? ' AND NOT EXISTS(SELECT 1 FROM extra_works WHERE seat=seats.id)' : ''}`;
     const statements = [db(allowed, ...gate.args)];
     if (forget || !body.enabled) {
       statements.push(
         db(
-          `UPDATE generations SET ticket='cleared:'||ticket WHERE seat IN (${allowed}) AND ticket NOT LIKE 'cleared:%'`,
+          `UPDATE generations SET ticket='cleared:'||ticket WHERE seat IN (${allowed}) AND ticket NOT LIKE 'cleared:%'
+             ${forget ? "AND (substr(ticket,1,32)=? OR instr(ticket,':')=0)" : ''}`,
           ...gate.args,
+          ...(forget ? [work.id] : []),
         ),
       );
     }
     const change = forget
-      ? `DELETE FROM turns WHERE seat IN (${allowed})`
+      ? `DELETE FROM ${work.chat} WHERE ${work.column}=? AND EXISTS (${allowed})`
       : body.enabled
         ? `DELETE FROM memory_off WHERE seat IN (${allowed})`
         : `INSERT OR IGNORE INTO memory_off(seat) ${allowed}`;
-    statements.push(db(change, ...gate.args));
+    statements.push(db(change, ...(forget ? [work.id] : []), ...gate.args));
     // A valid, already-empty conversation and a closed lesson can both affect zero rows.
     // Confirm access inside the same transaction, including when the operation is idempotent.
     const [authorized] = await env.DB.batch(statements);
+    if (
+      legacyClear &&
+      !authorized.results.length &&
+      (await db(`SELECT 1 FROM seats WHERE ${gate.sql}`, ...gate.args).first())
+    )
+      check(false, '새로고침한 후 원하는 프로젝트를 열어 대화를 지워 주세요.', 409);
     check(authorized.results.length === 1, closed, 401);
     return { ok: true };
   }
   if (!seat.week) {
     const prior = await db(
-      'SELECT MIN(first_saved) AS start, MAX(week) AS latest FROM projects WHERE seat=?',
-      seat.id,
+      `SELECT MIN(first_saved) AS start, MAX(week) AS latest FROM ${work.weeks} WHERE ${work.column}=?`,
+      work.id,
     ).first();
     const day = (t) => Math.floor((t + 9 * 3600000) / 86400000);
     seat.week = Math.min(
@@ -553,74 +753,131 @@ async function handle(req, env, path) {
       Math.max(prior.latest || 1, 1 + Math.floor((day(seat.ends - 7200000) - day(prior.start ?? now)) / 7)),
     );
   }
-  if (path === 'load') {
+  if (path === 'load' || path === 'new-work') {
     const history = (
-      await db('SELECT week,data,updated FROM projects WHERE seat=? ORDER BY week', seat.id).all()
+      await db(
+        `SELECT week,data,updated FROM ${work.weeks} WHERE ${work.column}=? ORDER BY week`,
+        work.id,
+      ).all()
     ).results.map(({ week, data, updated }) => ({ week, updated, ...JSON.parse(data) }));
     const turns =
       seat.ai && ready(env)
-        ? (await db('SELECT week,prompt,reply FROM turns WHERE seat=? ORDER BY seq LIMIT 40', seat.id).all())
-            .results
+        ? (
+            await db(
+              `SELECT week,prompt,reply FROM ${work.chat} WHERE ${work.column}=? ORDER BY seq LIMIT 40`,
+              work.id,
+            ).all()
+          ).results
         : [];
-    const gate = access(seat, lessonHash);
-    check(await db(`SELECT 1 FROM seats WHERE ${gate.sql}`, ...gate.args).first(), closed, 401);
+    if (path === 'new-work' || 'workId' in body) {
+      const opened = await markOpened(db, seat, work, access(seat, lessonHash)).run();
+      check(opened.meta.changes === 1, closed, 401);
+    }
+    const memory = !(await db('SELECT 1 FROM memory_off WHERE seat=?', seat.id).first());
     return {
-      draft: JSON.parse(seat.draft),
-      revision: await revisionOf(seat),
-      pending: !!seat.version,
-      visible: !!seat.visible,
+      workId: work.id,
+      title: work.title,
+      completed: !!work.completed,
+      works: await library(db, seat, lessonHash),
+      draft: JSON.parse(work.draft),
+      revision: await revisionOf(work),
+      pending: !!work.pending,
+      visible: !!work.visible,
       ends: seat.ends,
       ai: ready(env) && seat.ai === 1,
       practice: testing,
-      memory: !(await db('SELECT 1 FROM memory_off WHERE seat=?', seat.id).first()),
+      memory,
       week: seat.week,
       history,
       turns,
     };
   }
-  if (path === 'ai') return generate(env, seat, body, db, lessonHash);
+  if (path === 'ai') return generate(env, seat, work, body, db, lessonHash);
   check(!testing || path !== 'submit', '강사 테스트 작품은 제출할 수 없어요.', 403);
-  const data = project(body);
-  screen(body.title, body.code);
   const gate = access(seat, lessonHash);
-  // Older, already-open manual editors don't send a revision. A retry after a lost
-  // response can safely repeat a save when the server already has exactly these bytes.
-  if ('revision' in body)
-    check(
-      body.revision === (await revisionOf(seat)) || (path === 'save' && data === seat.draft),
-      conflict,
-      409,
-    );
   if ('expectedWeek' in body) check(body.expectedWeek === seat.week, conflict, 409);
   if (testing) {
     gate.sql += ' AND EXISTS (SELECT 1 FROM practice WHERE seat=seats.id AND week=?)';
     gate.args.push(seat.week);
   }
-  // Compare the actual bytes in the same transaction as the write, including a null first draft.
-  const condition = gate.sql + ' AND draft IS ?';
-  const write =
-    path === 'submit'
-      ? db(
-          `UPDATE seats SET draft=?,pending=?,version=?,updated=? WHERE ${condition}`,
-          data,
-          data,
-          token(),
-          now,
-          ...gate.args,
-          seat.draft,
-        )
-      : db(`UPDATE seats SET draft=?,updated=? WHERE ${condition}`, data, now, ...gate.args, seat.draft);
+  if (path === 'save' && body.emptyTitle === true) {
+    check(
+      validId(body.workId) &&
+        body.code === '' &&
+        body.revision === null &&
+        typeof body.previousTitle === 'string',
+    );
+    const title = content(body.title, 100);
+    screen(title);
+    // A title alone is not code and must not turn an empty project into a weekly snapshot.
+    const renamed = await db(
+      `INSERT INTO work_state(seat,work,blank_title,renamed_at,opened)
+        SELECT w.seat,w.id,?,?,${nextOpening} FROM ${joinedWorks}
+        WHERE w.id=? AND w.seat IN (SELECT id FROM seats WHERE ${gate.sql})
+         AND w.draft IS NULL AND ${workTitle} IN (?,?)
+        ON CONFLICT(seat,work) DO UPDATE SET blank_title=excluded.blank_title,renamed_at=excluded.renamed_at,opened=excluded.opened`,
+      title,
+      now,
+      now,
+      seat.id,
+      work.id,
+      ...gate.args,
+      body.previousTitle,
+      title,
+    ).run();
+    check(renamed.meta.changes === 1, conflict, 409);
+    return { ok: true, revision: null, title, updated: now, week: seat.week, emptyTitle: true };
+  }
+  const data = project(body);
+  screen(body.title, body.code);
+  // Old manual editors don't send revisions. Lost replies can be retried with the same bytes.
+  if ('revision' in body)
+    check(
+      body.revision === (await revisionOf(work)) || (path === 'save' && data === work.draft),
+      conflict,
+      409,
+    );
+  // All statements guard both ownership and session validity. A stale tab cannot
+  // switch its destination by changing the seat's last-opened pointer.
+  const owner = work.source === 'seats' ? 'id' : 'seat';
+  const scope = `id=? AND ${owner} IN (SELECT id FROM seats WHERE ${gate.sql})`;
+  const where = [work.id, ...gate.args];
+  // Empty canvases have no revision yet. Protect a rename in a second tab, too.
+  const guardTitle = work.draft === null && 'previousTitle' in body;
+  if (guardTitle) check(typeof body.previousTitle === 'string');
+  const titleCondition = guardTitle
+    ? ` AND EXISTS(SELECT 1 FROM ${joinedWorks} WHERE w.seat=? AND w.id=? AND ${workTitle} IN (?,?))`
+    : '';
+  const submitted = path === 'submit';
+  const write = db(
+    `UPDATE ${work.source} SET draft=?,updated=?${submitted ? ',pending=?,version=?' : ''}
+       WHERE ${scope} AND draft IS ?${titleCondition}`,
+    data,
+    now,
+    ...(submitted ? [data, token()] : []),
+    ...where,
+    work.draft,
+    ...(guardTitle ? [seat.id, work.id, body.previousTitle, body.title.trim()] : []),
+  );
   const snapshot = db(
-    `INSERT INTO projects(seat,week,data,first_saved,updated)
-    SELECT id,?,draft,?,updated FROM seats WHERE ${gate.sql} AND updated=? AND draft=?
-    ON CONFLICT(seat,week) DO UPDATE SET data=excluded.data,updated=excluded.updated`,
+    `INSERT INTO ${work.weeks}(${work.column},week,data,first_saved,updated)
+     SELECT id,?,draft,?,updated FROM ${work.source} WHERE ${scope} AND updated=? AND draft=?
+     ON CONFLICT(${work.column},week) DO UPDATE SET data=excluded.data,updated=excluded.updated`,
     seat.week,
     now,
-    ...gate.args,
+    ...where,
     now,
     data,
   );
-  const [written, captured] = await env.DB.batch([write, snapshot]);
+  const opened = markOpened(
+    db,
+    seat,
+    work,
+    gate,
+    `AND EXISTS(SELECT 1 FROM ${work.source} WHERE id=? AND updated=? AND draft=?)`,
+    [work.id, now, data],
+  );
+  const [written, captured] = await env.DB.batch([write, snapshot, opened]);
   if (written.meta.changes !== 1 || captured.meta.changes !== 1) {
     const live = access(seat, lessonHash);
     check(await db(`SELECT 1 FROM seats WHERE ${live.sql}`, ...live.args).first(), closed, 401);
@@ -630,7 +887,7 @@ async function handle(req, env, path) {
     ok: true,
     week: seat.week,
     updated: now,
-    revision: await revisionOf({ id: seat.id, draft: data }),
+    revision: await revisionOf({ id: work.id, draft: data }),
   };
 }
 export default {
@@ -642,6 +899,13 @@ export default {
         env.DB.prepare(`DELETE FROM ${table} WHERE seat IN (SELECT id FROM seats WHERE expires<=?)`).bind(
           now,
         ),
+      ),
+      ...['extra_turns', 'extra_weeks'].map((table) =>
+        env.DB.prepare(
+          `DELETE FROM ${table} WHERE work IN (
+          SELECT w.id FROM extra_works w JOIN seats s ON s.id=w.seat WHERE s.expires<=?
+        )`,
+        ).bind(now),
       ),
       env.DB.prepare('DELETE FROM practice_sessions WHERE expires<=?').bind(now),
     ]);
