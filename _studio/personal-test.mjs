@@ -320,3 +320,52 @@ test('closing a lesson immediately before the transaction must not signal deleti
   await call('forget', key);
   assert.deepEqual((await call('load', key)).turns, []);
 });
+
+test('autosave guards against stale tabs, preserves a submission and tolerates a lost reply', async (t) => {
+  const { admin, seats, start, call } = await fixture(t);
+  const { code, id } = seats[0];
+  await start(1);
+  const first = await call('load', code);
+  assert.equal(first.revision, null);
+  const v1 = await call('save', code, { ...draft('first'), revision: null, expectedWeek: 1 });
+  assert.equal(typeof v1.revision, 'string');
+  assert.equal((await call('load', code)).revision, v1.revision);
+  const retried = await call('save', code, { ...draft('first'), revision: null, expectedWeek: 1 });
+  assert.equal(retried.revision, v1.revision);
+  const submitted = await call('submit', code, {
+    ...draft('review'),
+    revision: v1.revision,
+    expectedWeek: 1,
+  });
+  const last = await call('save', code, { ...draft('later'), revision: submitted.revision, expectedWeek: 1 });
+  for (const op of ['save', 'submit']) {
+    await call(op, code, { ...draft('old-tab'), revision: v1.revision }, 409);
+    await call(op, code, { ...draft('wrong-week'), revision: last.revision, expectedWeek: 2 }, 409);
+  }
+  await call('save', code, { ...draft(''), revision: last.revision }, 400);
+  const restored = await call('load', code);
+  assert.deepEqual(restored.draft, draft('later'));
+  assert.equal(restored.history[0].title, 'later');
+  assert.equal(restored.revision, last.revision);
+  const row = (await call('desk', admin)).rows.find((r) => r.id === id);
+  assert.deepEqual(JSON.parse(row.pending), draft('review'));
+  assert.equal(row.liveTitle, null);
+});
+
+test('a concurrent write after the revision check cannot overwrite the winning draft or weekly version', async (t) => {
+  const { db, env, seats, start, call } = await fixture(t);
+  const { code, id } = seats[0];
+  await start(1);
+  const a = await call('save', code, { ...draft('a'), revision: null });
+  const batch = env.DB.batch;
+  env.DB.batch = (stmts) => {
+    const winning = JSON.stringify(draft('b'));
+    db.prepare('UPDATE seats SET draft=? WHERE id=?').run(winning, id);
+    db.prepare('UPDATE projects SET data=? WHERE seat=? AND week=1').run(winning, id);
+    return batch(stmts);
+  };
+  await call('save', code, { ...draft('late'), revision: a.revision }, 409);
+  const b = await call('load', code);
+  assert.equal(b.draft.title, 'b');
+  assert.equal(b.history[0].title, 'b');
+});

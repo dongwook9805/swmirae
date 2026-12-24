@@ -31,7 +31,13 @@ async function api(path, data = {}, credential = key) {
     credential
       ? {
           method: 'POST',
-          signal: path === 'status' ? AbortSignal.timeout(7000) : undefined,
+          keepalive: path === 'save',
+          signal:
+            path === 'status'
+              ? AbortSignal.timeout(7000)
+              : path === 'save' || path === 'submit' || path === 'test-week' || path === 'load'
+                ? AbortSignal.timeout(12000)
+                : undefined,
           headers: { Authorization: 'Bearer ' + credential, 'Content-Type': 'application/json' },
           body: JSON.stringify(lesson ? { ...data, lesson } : data),
         }
@@ -40,7 +46,7 @@ async function api(path, data = {}, credential = key) {
   const out = await r.json();
   if (!r.ok) {
     if (r.status === 401 && lesson) lock();
-    throw Error(out.error);
+    throw Object.assign(Error(out.error), { status: r.status });
   }
   return out;
 }
@@ -258,7 +264,9 @@ function start() {
       $('historyOpen').focus();
     }
   }
-  $('historyOpen').onclick = () => {
+  on($('historyOpen'), async () => {
+    if (writing || dirty()) await flush();
+    if (!lesson) return;
     $('historyList').replaceChildren();
     for (let n = 1; n <= 8; n++) {
       const recorded = versions.some((v) => v.week === n);
@@ -271,7 +279,7 @@ function start() {
     historyVisibility(true);
     const latest = versions.reduce((v, x) => (!v || v.updated < x.updated ? x : v), null);
     showWeek(latest?.week ?? week);
-  };
+  });
   $('historyClose').onclick = () => historyVisibility(false);
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !$('historyPanel').hidden) historyVisibility(false);
@@ -284,10 +292,10 @@ function start() {
       return;
     historyVisibility(false);
     title.value = selected.title;
-    update(selected.code);
+    update(selected.code, 'preview');
     if (sessionAI) showCode(false);
     welcome();
-    notice('작품을 불러왔어요. 저장을 누르면 ' + week + '주차에 반영돼요.');
+    notice('작품을 불러왔어요. 편집하거나 저장을 누르면 ' + week + '주차에 반영돼요.');
   };
   weekOptions($('testWeek'));
   $('testWeek').onchange = async () => {
@@ -295,9 +303,12 @@ function start() {
     const pick = Number($('testWeek').value);
     $('testWeek').disabled = true;
     try {
-      await api('test-week', { week: pick });
-      setWeek(pick);
-      notice('저장하면 ' + pick + '주차에 기록돼요.');
+      if (!(await flush())) throw Error('작품을 먼저 저장한 뒤 주차를 바꿔 주세요.');
+      await serialize(async () => {
+        await api('test-week', { week: pick });
+        setWeek(pick);
+        notice('이제부터 바꾼 내용은 ' + pick + '주차에 기록돼요.');
+      });
     } catch (e) {
       setWeek(week);
       notice(e.message);
@@ -338,10 +349,14 @@ function start() {
     $('undo').disabled = !historyBack.length;
     $('redo').disabled = !historyForward.length;
   }
-  function refresh() {
+  function refresh(mode) {
     buttons();
     if (!stage.hidden) run();
-    $('state').textContent = dirty() ? '저장 전' : '';
+    if (mode === 'preview') {
+      clearTimeout(saveTimer);
+      previewOnly = dirty();
+      if (!conflict) state(previewOnly ? '불러옴 · 미저장' : '저장됨');
+    } else schedule(mode === 'ai' ? 0 : 1000);
   }
   function remember(value) {
     if (historyBack.at(-1) !== value) historyBack.push(value);
@@ -354,11 +369,11 @@ function start() {
     editStart = null;
     buttons();
   }
-  function update(value) {
+  function update(value, mode) {
     finishEdit();
     if (value !== code.value) remember(code.value);
     code.value = value;
-    refresh();
+    refresh(mode);
   }
   code.addEventListener('beforeinput', () => {
     if (editStart === null) editStart = code.value;
@@ -366,10 +381,10 @@ function start() {
   code.oninput = () => {
     clearTimeout(editTimer);
     editTimer = setTimeout(finishEdit, 600);
-    $('state').textContent = dirty() ? '저장 전' : '';
+    schedule();
   };
   title.oninput = () => {
-    $('state').textContent = dirty() ? '저장 전' : '';
+    schedule();
   };
   code.onblur = finishEdit;
   $('showCode').onclick = () => showCode(true);
@@ -400,16 +415,145 @@ function start() {
   }
   $('undo').onclick = () => move(historyBack, historyForward);
   $('redo').onclick = () => move(historyForward, historyBack);
+  // All writes for this tab share a queue. A delayed response can only acknowledge
+  // its own snapshot. Edits made while it was in flight stay dirty.
+  let revision = null,
+    uncertain = null,
+    endsAt = 0,
+    writing,
+    saveTimer,
+    retryCount = 0,
+    conflict = '',
+    previewOnly = false;
+  function serialize(fn) {
+    const task = writing ? writing.then(fn, fn) : fn();
+    writing = task;
+    const finish = () => {
+      if (writing === task) writing = null;
+    };
+    task.then(finish, finish);
+    return task;
+  }
+  function state(text, kind = '') {
+    $('state').textContent = text;
+    $('state').dataset.kind = kind;
+    $('state').title = conflict || text;
+  }
+  function schedule(delay = 1000) {
+    clearTimeout(saveTimer);
+    retryCount = 0;
+    previewOnly = false;
+    if (!lesson || conflict) return;
+    if (!dirty() && !writing) return state(revision ? '저장됨' : '자동 저장 켜짐');
+    if (!code.value.trim()) return state('빈 작품 · 미저장');
+    state('저장 대기 중');
+    if (delay === 0 || endsAt - Date.now() <= 10000) auto();
+    else saveTimer = setTimeout(auto, delay);
+  }
+  function auto() {
+    clearTimeout(saveTimer);
+    if (!lesson || previewOnly || conflict || !code.value.trim()) return;
+    return serialize(async () => {
+      if (!lesson || previewOnly || conflict || !dirty() || !code.value.trim()) return;
+      await persist('save', project(), true);
+    });
+  }
+  async function persist(cmd, data, automatic) {
+    if (!lesson || conflict) {
+      if (conflict) notice(conflict);
+      return;
+    }
+    if (!data.title.trim() || data.title === '새 작품') {
+      const name = headingOf(data.code) || '새 작품';
+      if (title.value === data.title && code.value === data.code) title.value = name;
+      data.title = name;
+    }
+    const submitted = cmd === 'submit';
+    state(submitted ? '제출 중…' : '저장 중…');
+    try {
+      // The server may have committed a write even when we never saw the response.
+      // Adopt its revision only if it matches our own attempt, never another tab's edits.
+      if (uncertain) {
+        const current = await api('load');
+        if (!lesson) return;
+        const ours =
+          current.draft?.code === uncertain.code.trim() && current.draft?.title === uncertain.title.trim();
+        if (current.week !== week || (current.revision !== revision && !ours))
+          throw Object.assign(
+            Error('다른 창에서 작품이나 주차가 바뀌었어요. 지금 코드를 내려받은 뒤 다시 입장해 주세요.'),
+            { status: 409 },
+          );
+        revision = current.revision;
+        versions = current.history;
+        saved = current.draft
+          ? JSON.stringify(current.draft)
+          : JSON.stringify({ title: '새 작품', code: '' });
+        uncertain = null;
+      }
+      const result = await api(cmd, { ...data, revision, expectedWeek: week });
+      if (!lesson) return;
+      revision = result.revision;
+      retryCount = 0;
+      const recorded = result.week || week;
+      versions = versions.filter((v) => v.week !== recorded);
+      versions.push({ ...data, week: recorded, updated: result.updated || Date.now() });
+      if (!practice) setWeek(recorded);
+      saved = JSON.stringify(data);
+      if (!dirty()) {
+        previewOnly = false;
+        state(submitted ? '제출 완료 · 검토 대기' : automatic ? '자동 저장됨' : '저장 완료', 'done');
+      } else if (!previewOnly) {
+        state(code.value.trim() ? '저장 대기 중' : '빈 작품 · 미저장');
+      }
+      if (!automatic) notice(submitted ? '제출 완료 · 검토 대기' : '개인 저장 완료');
+    } catch (e) {
+      if (!lesson) return;
+      if (e.status === 409) {
+        conflict = e.message;
+        clearTimeout(saveTimer);
+        state('저장 충돌', 'error');
+        notice(conflict);
+      } else if (!e.status || e.status >= 500 || e.status === 429) {
+        uncertain ??= data;
+        const retry = !previewOnly && dirty() && !!code.value.trim();
+        state(retry ? '저장 재시도 중' : submitted ? '제출 미확인' : '저장 미확인', 'error');
+        if (!automatic)
+          notice(
+            submitted
+              ? '제출을 확인하지 못했어요. 검토 상태를 확인해 주세요.'
+              : '저장 연결을 다시 시도할게요.',
+          );
+        // Only retry a private save, never an uncertain submission.
+        if (retry) {
+          clearTimeout(saveTimer);
+          saveTimer = setTimeout(auto, Math.min(15000, 2000 * 2 ** Math.min(retryCount++, 3)));
+        }
+      } else {
+        state(submitted ? '제출 실패' : '저장 실패', 'error');
+        notice(e.message);
+      }
+    }
+  }
+  async function flush() {
+    clearTimeout(saveTimer);
+    if (writing) await writing.catch(() => {});
+    if (dirty() && !previewOnly && !conflict) await auto();
+    return !writing && !dirty();
+  }
   function dirty() {
-    return saved !== JSON.stringify(project());
+    return !!uncertain || saved !== JSON.stringify(project());
   }
   saved = JSON.stringify(project());
   window.onbeforeunload = (e) => {
-    if (dirty()) {
+    if (dirty() || writing) {
       e.preventDefault();
       e.returnValue = true;
     }
   };
+  const saveOnHide = () => {
+    if (dirty() || writing) auto();
+  };
+  window.addEventListener('pagehide', saveOnHide);
   $('color').onclick = () =>
     update(
       code.value + '\n<style>body{background:hsl(' + Math.floor(Math.random() * 360) + ' 58% 24%)}</style>',
@@ -456,14 +600,18 @@ function start() {
     $('lesson').value = '';
     $('editor').hidden = false;
     sessionAI = s.ai;
+    revision = s.revision ?? null;
     practice = s.practice === true;
     versions = s.history || [];
     setWeek(s.week || 1);
     $('practiceBadge').hidden = !practice;
     $('submit').hidden = practice;
     $('until').textContent = time(s.ends) + (practice ? ' 테스트 종료' : ' 수업 종료');
+    endsAt = s.ends;
     const left = s.ends - Date.now();
-    if (left > 300000) setTimeout(() => notice('수업이 5분 후에 끝나요. 지금 저장하세요.'), left - 300000);
+    if (left > 300000)
+      setTimeout(() => notice('수업이 5분 후에 끝나요. 저장 상태를 확인해 주세요.'), left - 300000);
+    if (left > 10000) setTimeout(saveOnHide, left - 10000);
     if (left > 0) setTimeout(lock, left);
     let checking = false;
     function pause() {
@@ -476,8 +624,10 @@ function start() {
       try {
         const current = await api('status');
         if (!lesson || current.ends !== s.ends) return lock();
+        const reconnecting = !$('reconnect').hidden;
         $('editor').hidden = false;
         $('reconnect').hidden = true;
+        if (reconnecting && dirty()) auto();
       } catch {
         if (lesson) pause();
       } finally {
@@ -488,7 +638,8 @@ function start() {
     window.addEventListener('offline', pause);
     window.addEventListener('online', verify);
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden) {
+      if (document.hidden) saveOnHide();
+      else {
         pause();
         verify();
       }
@@ -530,30 +681,23 @@ function start() {
         say(item.reply, '', $('pastTurns'));
       }
     }
-    $('state').textContent = s.pending ? '검토 대기' : s.visible ? '전시 중' : s.draft ? '저장됨' : '';
+    state(s.pending ? '검토 대기' : s.visible ? '전시 중' : s.draft ? '저장됨' : '자동 저장 켜짐');
   });
-  $('exit').onclick = () => {
-    if (!dirty() || confirm('저장하지 않은 변경 사항을 버릴까요?')) {
+  on($('exit'), async () => {
+    if ((await flush()) || confirm('저장되지 않은 내용이 있어요. 변경 사항을 버리고 나갈까요?')) {
+      clearTimeout(saveTimer);
+      lesson = key = '';
       window.onbeforeunload = null;
       location.reload();
     }
-  };
+  });
   for (const cmd of ['save', 'submit'])
     on($(cmd), async () => {
       if (!code.value.trim()) throw Error('먼저 작품을 만들어 주세요.');
-      if (!title.value.trim() || title.value === '새 작품') title.value = headingOf(code.value) || '새 작품';
       const data = project();
       if (cmd === 'submit' && !confirm('작품에 개인정보가 없나요? 지금 버전을 선생님께 제출할까요?')) return;
-      const result = await api(cmd, data);
-      const recorded = result.week || week;
-      versions = versions.filter((v) => v.week !== recorded);
-      versions.push({ ...data, week: recorded, updated: result.updated || Date.now() });
-      if (!practice) setWeek(recorded);
-
-      saved = JSON.stringify(data);
-      const status = cmd === 'save' ? '개인 저장 완료' : '제출 완료 · 검토 대기';
-      $('state').textContent = dirty() ? '저장 전' : status;
-      notice(dirty() ? status + ' · 방금 바꾼 부분은 다시 저장해 주세요.' : status);
+      clearTimeout(saveTimer);
+      await serialize(() => persist(cmd, data, false));
     });
   const prompt = $('prompt'),
     feed = $('feed'),
@@ -666,7 +810,7 @@ function start() {
         return;
       }
       if (!title.value.trim() || title.value === '새 작품') title.value = headingOf(result.code) || '새 작품';
-      update(result.code);
+      update(result.code, 'ai');
       showCode(false);
       const turn = say(result.reply || '수정한 작품을 미리보기에서 확인해 봐.');
       action(turn, '수정 전으로 되돌리기', () => {

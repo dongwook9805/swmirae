@@ -971,3 +971,57 @@ main:has(#editor:not([hidden])) {
     display: none;
   }
 }
+.projectName {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 12px;
+}
+.projectName .nameField {
+  min-width: 0;
+}
+.projectName #state {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  letter-spacing: -0.03em;
+}
+#state[data-kind='done'] {
+  color: #197058;
+}
+#state[data-kind='error'] {
+  color: #b03722;
+  font-weight: 700;
+}
+@media (max-width: 1150px) {
+  .projectName {
+    flex: 1;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+  }
+  .projectName .nameField {
+    width: 100%;
+  }
+  .projectName #state {
+    font-size: 11px;
+    max-width: 100%;
+    padding-left: 5px;
+  }
+  #title {
+    padding-block: 2px;
+  }
+}
+@media (max-width: 365px) {
+  .projectbar {
+    flex-wrap: wrap;
+    padding-block: 5px;
+  }
+  .projectName {
+    min-width: 105px;
+  }
+  .projectbar .actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
