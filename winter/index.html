@@ -55,7 +55,8 @@ h1{font-size:clamp(41px,5.2vw,66px);line-height:1.13;margin:18px 0 22px;letter-s
 .primary{background:var(--lime);color:#091525}
 .secondary{border:1px solid #93a2b9;background:#08132c77}
 .btn:hover{filter:brightness(1.1);box-shadow:inset 0 0 0 2px currentColor}
-.actions .link{color:var(--ice);margin-top:10px}
+.resources{display:flex;flex-wrap:wrap;gap:0 22px;margin-top:10px}
+.resources .link{color:var(--ice)}
 .band{padding-block:clamp(52px,6vw,80px)}
 .lesson{border-top:1px solid #ffffff26;background:#0e182b}
 .example{display:grid;grid-template-columns:39% minmax(0,1fr);gap:7%;align-items:center}
@@ -126,7 +127,8 @@ footer span{display:inline-block;margin-right:14px}
  .facts li+li:before{margin-inline:.65em}
  .buttons{margin:auto;max-width:440px;gap:8px}
  .buttons .btn{flex:1;padding-inline:8px;min-height:52px;font-size:clamp(14px,4.1vw,17px);gap:5px}
- .actions .link{margin:5px auto 0;font-size:15px}
+ .resources{justify-content:center;margin-top:5px;column-gap:14px}
+ .resources .link{font-size:15px;gap:4px}
  .example,.columns,.steps{grid-template-columns:1fr}
  .example{gap:25px}
  figure{width:min(100%,375px);width:min(100%,375px,max(280px,47svh))}
@@ -149,7 +151,7 @@ footer span{display:inline-block;margin-right:14px}
 }
 @media(max-width:360px){
  .nav:last-child{font-size:14px}
- .lead{font-size:15px}
+ .lead,.resources .link{font-size:14px}
  .buttons .btn svg{width:15px;height:15px}
  .facts{font-size:13px}
  .facts li+li:before{margin-inline:.5em}
@@ -175,7 +177,7 @@ footer span{display:inline-block;margin-right:14px}
   </header>
   <section class="wrap hero" aria-labelledby="headline">
    <div class="intro">
-    <p class="kicker">2027 겨울방학 AI 코딩 특강</p>
+    <p class="kicker">김해 율하 · 겨울방학 AI 코딩 특강</p>
     <h1 id="headline">내가 상상한 앱을<br><em>직접 코딩해요</em></h1>
     <p class="lead">주제도 기능도 아이가 고릅니다. 선생님과 코드를 읽고 친구와 함께 테스트하며 나만의 웹 앱을 완성합니다.</p>
    </div>
@@ -186,10 +188,13 @@ footer span{display:inline-block;margin-right:14px}
    <div class="actions">
     <ul class="facts" aria-label="개강일과 모집 대상"><li>1월 11일(월) 개강</li><li>초4~고2</li><li>반당 6명</li></ul>
     <div class="buttons">
-     <a id="watch" class="btn primary" href="#film"><svg width="19" height="19" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M4 3.3a1.3 1.3 0 0 1 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L6 17.8a1.3 1.3 0 0 1-2-1.1z"/></svg>제작 영상 보기</a>
-     <a class="btn secondary try" href="art.html?v=orbit2">직접 비행하기 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+     <a id="watch" class="btn primary" href="#film"><svg width="19" height="19" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M4 3.3a1.3 1.3 0 0 1 2-1.1l11 6.7a1.3 1.3 0 0 1 0 2.2L6 17.8a1.3 1.3 0 0 1-2-1.1z"/></svg>30초 영상 보기</a>
+     <a class="btn secondary" href="../#winter-consult">무료 상담 신청</a>
     </div>
-    <a class="link" href="course.pdf?v=orbit2"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M14 2H5v20h14V7L14 2v5h5M9 12h6m-6 4h4"/></svg> 커리큘럼과 설계지 PDF <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+    <div class="resources">
+     <a class="link try" href="art.html?v=orbit2">직접 비행하기 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+     <a class="link" href="course.pdf?v=orbit2"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M14 2H5v20h14V7L14 2v5h5M9 12h6m-6 4h4"/></svg> 커리큘럼 PDF <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+    </div>
    </div>
   </section>
  </div>
@@ -213,6 +218,7 @@ footer span{display:inline-block;margin-right:14px}
     </div>
     <a href="art.html?v=orbit2" class="link">비행 속도 직접 비교하기 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
     <p class="note" style="color:var(--ice);margin-top:0">‘비행 시작’을 누르고 화면을 좌우로 밀어 보세요. 도착하면 감속을 시작할 거리와 속도를 직접 바꿀 수 있어요. 마지막 구간을 지나는 시간이 어떻게 달라질까요?</p>
+    <a href="../#winter-consult" class="link">겨울특강 무료 상담 신청 <span aria-hidden="true">→</span></a>
    </div>
   </section>
  </div>
@@ -251,9 +257,9 @@ footer span{display:inline-block;margin-right:14px}
      <dt>위치</dt><dd>김해시 율하1로 102 경보코아 203호</dd>
     </dl>
     <div class="contact">
-     <p>자녀의 학년과 평일에 수업이 가능한 요일과 시간을 알려 주세요.</p>
+     <p>자녀의 학년과 가능한 평일 시간대를 알려 주세요. 전화 상담으로 반 편성과 수업 시간, 교습비를 안내해 드립니다.</p>
      <a class="call" href="tel:050714155007">0507-1415-5007</a>
-     <a class="btn" href="https://www.swmirae.ai.kr/#trial">무료 상담 신청 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+     <a class="btn" href="../#winter-consult">무료 상담 신청 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
     </div>
    </section>
    <section aria-labelledby="feesTitle">
