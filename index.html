@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>율하 코딩학원 SW미래영재컴퓨터학원 | 김해·장유 초중등 코딩·파이썬·AI</title>
-  <meta name="description" content="김해 율하동 경보코아 코딩학원. 초등 엔트리·스크래치부터 파이썬, AI 앱 만들기까지 수준별 소수 그룹 수업. KAIST 출신 강사, 2027 겨울방학 특강 1월 11일 개강, 무료 상담. 상담 신청 후 온라인 게임 만들기를 체험할 수 있어요.">
+  <meta name="description" content="김해 율하동 경보코아 코딩학원. 초등 엔트리·스크래치부터 파이썬, AI 앱 만들기까지 수준별 소수 그룹 수업. KAIST 출신 강사, 2027 겨울방학 특강 1월 11일 개강, 무료 상담.">
   <link rel="canonical" href="https://www.swmirae.ai.kr/">
   <meta name="theme-color" content="#F7F3EA">
   <meta name="naver-site-verification" content="9ae78bd66d848ff5fcc7ff760eb2fac3dd759fb8" />
@@ -60,8 +60,6 @@
     "mainEntity": [
       {"@type": "Question", "name": "겨울방학 특강은 언제 시작하고 반은 어떻게 정하나요?",
        "acceptedAnswer": {"@type": "Answer", "text": "2027년 1월 11일(월)에 개강하는 평일 수업이에요. 반당 6명이고, 상담 신청 때 학년과 가능한 요일·시간을 알려 주시면 모인 시간에 맞춰 반을 정해 안내드려요."}},
-      {"@type": "Question", "name": "온라인 게임 만들기 체험은 어떻게 하나요?",
-       "acceptedAnswer": {"@type": "Answer", "text": "상담 신청 후 학생이 직접 게임 아이디어를 적고, 점수나 목숨 같은 규칙을 정해 코드를 만들어요. 실행해 보고 규칙을 고친 뒤 내 게임을 HTML 파일로 가져갈 수 있어요."}},
       {"@type": "Question", "name": "코딩을 처음 하는 초등학생도 괜찮나요?",
        "acceptedAnswer": {"@type": "Answer", "text": "엔트리·스크래치 같은 블록코딩부터 시작해요. 학생 수준에 따라 개인별 맞춤 수업을 진행하므로 처음이어도 따라올 수 있어요."}},
       {"@type": "Question", "name": "자격증 수업도 하나요?",
@@ -339,10 +337,10 @@
     .t-facts { display: flex; flex-direction: column; border-bottom: 1px solid var(--줄); }
     .t-facts li { padding: 14px 0; border-top: 1px solid var(--줄); line-height: 1.5; }
 
-    /* ── 코딩 스튜디오 · 온라인 게임 만들기 체험 ── */
-    .online { background: var(--하늘); padding: 88px var(--옆); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .o-item { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding-right: 56px; }
-    .o-item + .o-item { padding: 0 0 0 56px; border-left: 2px solid var(--먹); }
+    /* ── 코딩 스튜디오 ── */
+    .online { background: var(--하늘); padding: 64px var(--옆); }
+    .o-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px 48px; }
+    .o-item .link { grid-column: 2; grid-row: 1 / 3; align-self: center; }
     .o-item h3 { font-size: var(--글자-소제목); letter-spacing: -0.035em; line-height: 1.3; }
     .o-item p { color: var(--쥐색); }
 
@@ -426,7 +424,7 @@
     .box:focus { outline: none; border-color: var(--파랑); box-shadow: 0 0 0 3px var(--하늘); }
     select.box { padding-right: 52px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2314161A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 16px center; background-size: 22px; }
     textarea.box { display: block; min-height: 116px; padding: 14px 18px; resize: vertical; }
-    .form .btn, .done .btn { width: 100%; }
+    .form .btn { width: 100%; }
     .btn[disabled] { background: var(--쥐색); cursor: default; }
     .m-error { padding: 14px 18px; border: 2px solid var(--먹); border-radius: 12px; background: var(--노랑); font-weight: 700; line-height: 1.5; }
     .m-error a { text-decoration: underline; text-underline-offset: 4px; }
@@ -436,9 +434,7 @@
     .check svg { width: 40px; height: 40px; fill: none; stroke: var(--먹); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
     .done-text { display: flex; flex-direction: column; gap: 8px; }
     .done h3 { font-size: var(--글자-큰수); letter-spacing: -0.04em; line-height: 1.25; }
-    .done-text p, .done-note { color: var(--쥐색); }
-    .done-act { align-self: stretch; display: flex; flex-direction: column; align-items: center; gap: 8px; }
-    .done-status:empty { display: none; }
+    .done-text p { color: var(--쥐색); }
 
     /* 휴대폰 하단 고정 줄 */
     /* 커서가 「나만의 기능 넣기」를 빈칸에 끼우면 실행 화면이 켜지는 움직임. 글자 그대로의 자리가 기본값이라 움직임을 줄인 화면에서는 멈춰 있다 */
@@ -579,9 +575,9 @@
       .t-card + .t-card { padding: 24px 0 0; border-left: 0; border-top: 2px solid var(--먹); }
       .t-facts li { padding: 10px 0; }
 
-      .online { grid-template-columns: minmax(0, 1fr); padding: 44px var(--옆); }
-      .o-item { padding: 0 0 22px; gap: 6px; }
-      .o-item + .o-item { padding: 24px 0 0; border-left: 0; border-top: 2px solid var(--먹); }
+      .online { padding: 44px var(--옆); }
+      .o-item { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+      .o-item .link { align-self: flex-start; }
 
       .tuition { padding: 56px var(--옆); gap: 24px; }
       .f-head { grid-template-columns: minmax(0, 1fr); gap: 20px; }
@@ -1035,17 +1031,12 @@
       </div>
     </section>
 
-    <!-- 9. 코딩 스튜디오 · 온라인 게임 만들기 체험 -->
+    <!-- 9. 코딩 스튜디오 -->
     <section class="online" id="studio">
       <div class="o-item">
         <h3>코딩 스튜디오</h3>
         <p>수업 때 쓰는 온라인 작업실이에요. 수업 코드와 개인 코드로 들어오면 회원가입 없이 내 작품을 이어서 만들 수 있어요.</p>
         <a href="studio/" class="link">코딩 스튜디오 열기<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-      </div>
-      <div class="o-item">
-        <h3>온라인 게임 만들기 체험</h3>
-        <p>ChatGPT로 만든 예시를 보고, 학생이 직접 새 게임의 목표와 규칙을 정해요. 실행해 보고 원하는 대로 고친 다음 HTML 파일로 가져갈 수 있어요. <span class="nb">무료 상담을</span> 신청한 학생에게 열려요.</p>
-        <a href="game/" class="link">게임 만들기 코너<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
       </div>
     </section>
 
@@ -1091,10 +1082,6 @@
           <details class="q-item" open>
             <summary class="q-q"><span>겨울방학 특강은 언제 시작하고 반은 어떻게 정하나요?</span><svg viewBox="0 0 24 24" aria-hidden="true"><path class="q-plus" d="M12 5v14"/><path d="M5 12h14"/></svg></summary>
             <p class="q-a">2027년 1월 11일(월)에 개강하는 평일 수업이에요. 반당 6명이고, 상담 신청 때 학년과 가능한 <span class="nb">요일·시간을</span> 알려 주시면 모인 시간에 맞춰 반을 정해 안내드려요.</p>
-          </details>
-          <details class="q-item">
-            <summary class="q-q"><span>온라인 게임 만들기 체험은 <span class="nb">어떻게 하나요?</span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path class="q-plus" d="M12 5v14"/><path d="M5 12h14"/></svg></summary>
-            <p class="q-a">상담 신청 후 학생이 직접 게임 아이디어를 적고, 점수나 목숨 같은 규칙을 정해 코드를 만들어요. 실행해 보고 규칙을 고친 뒤 내 게임을 HTML 파일로 가져갈 수 있어요.</p>
           </details>
           <details class="q-item">
             <summary class="q-q"><span>코딩을 처음 하는 초등학생도 괜찮나요?</span><svg viewBox="0 0 24 24" aria-hidden="true"><path class="q-plus" d="M12 5v14"/><path d="M5 12h14"/></svg></summary>
@@ -1193,7 +1180,6 @@
           <div class="fld"><label for="input-program">관심 프로그램</label>
             <select class="box" id="input-program">
               <option value="전화상담신청">상담 후 결정</option>
-              <option value="온라인 게임 만들기 체험">온라인 게임 만들기 체험</option>
               <option value="겨울방학 맞춤 그룹">겨울방학 특강 (1월 11일 개강)</option>
               <option value="정규 과정">정규 과정</option>
             </select>
@@ -1210,13 +1196,6 @@
           <span class="check"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
           <div class="done-text"><h3>신청 완료!</h3><p>담당자가 확인하고<br> 전화로 상담을 안내해 드립니다.</p></div>
         </div>
-        <div class="done-act" id="game-access" hidden>
-          <a id="open-game" href="game/" class="btn">온라인 게임 만들기 시작<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-          <button type="button" id="copy-game-link" class="link">다른 기기에서 열 링크 복사</button>
-          <input class="box" id="game-link" type="text" readonly aria-label="다른 기기에서 열 게임 체험 링크" hidden>
-          <p class="done-note done-status" id="game-link-status" role="status"></p>
-        </div>
-        <p class="done-note" id="game-access-notice" hidden>체험이 열리지 않으면 상담 연락 때 학원에 말씀해 주세요.</p>
       </div>
     </div>
   </dialog>
@@ -1255,7 +1234,6 @@
     const TEACHER = '상담전담팀';
     const $ = id => document.getElementById(id);
     const modal = $('booking-modal'), form = $('booking-form'), done = $('success-view'), errorBox = $('booking-error');
-    const gameLink = $('game-link'), gameLinkStatus = $('game-link-status');
 
     function showModal() {
       if (!modal.open) { if (modal.showModal) modal.showModal(); else modal.setAttribute('open', ''); }
@@ -1281,18 +1259,6 @@
     let pressedOutside = false;
     modal.addEventListener('pointerdown', e => { pressedOutside = e.target === modal; });
     modal.addEventListener('click', e => { if (e.target === modal && pressedOutside) closeBooking(); });
-
-    $('copy-game-link').addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText(gameLink.value);
-        gameLinkStatus.textContent = '체험 링크를 복사했어요. 복사한 링크는 7일 동안 열 수 있어요.';
-      } catch (_) {
-        gameLink.hidden = false; gameLink.focus(); gameLink.select();
-        gameLinkStatus.textContent = '위에 표시된 링크를 복사해 주세요.';
-      }
-    });
-
-    if (new URLSearchParams(location.search).get('consult') === 'game') openBooking('온라인 게임 만들기 체험');
 
     form.addEventListener('submit', async e => {
       e.preventDefault();
@@ -1326,13 +1292,6 @@
           if (!(res.status === 409 || (json && json.error === 'CONFLICT'))) break; // 겹침이 아닌 오류는 재시도 안 함
         }
         if (!receipt) throw new Error('booking rejected');
-        const grant = typeof receipt.gameAccess === 'string' ? receipt.gameAccess : '';
-        const url = new URL('game/', document.baseURI);
-        if (grant) url.hash = new URLSearchParams({ access: grant }).toString();
-        $('open-game').href = url.href;
-        gameLink.value = url.href; gameLink.hidden = true; gameLinkStatus.textContent = '';
-        $('game-access').hidden = !grant;
-        $('game-access-notice').hidden = Boolean(grant);
         form.reset(); form.hidden = true; done.hidden = false;
         showModal(); // 처리 중에 창을 닫았어도 결과는 다시 띄워 알린다
         done.focus();
