@@ -198,6 +198,10 @@
     .hero { display: grid; grid-template-columns: var(--가름) minmax(0, 1fr); min-height: 760px; overflow: hidden; }
     .hero-text { padding: 48px 48px 56px var(--옆); display: flex; flex-direction: column; justify-content: center; gap: 44px; }
     .hero-copy { display: flex; flex-direction: column; gap: 28px; }
+    .winter-link { display: inline-flex; align-items: center; align-self: flex-start; gap: 10px; min-height: 46px; padding: 7px 14px 7px 8px; border: 1px solid var(--줄); border-radius: 12px; background: var(--흰); font-size: clamp(14px, 4vw, 17px); line-height: 1.25; font-weight: 750; letter-spacing: -.035em; }
+    .winter-link b { padding: 6px 9px; background: var(--노랑); color: var(--먹); border-radius: 6px; font-weight: 800; white-space: nowrap; }
+    .winter-link svg { width: 18px; height: 18px; flex: none; }
+    .winter-link:hover { color: var(--파랑); border-color: currentColor; }
     .hero h1 { font-size: var(--글자-첫제목); line-height: 1.1; letter-spacing: -0.045em; }
     .lead { font-size: var(--글자-이끔); line-height: 1.75; color: var(--쥐색); }
     .lead b { color: var(--먹); font-weight: 800; }
@@ -671,6 +675,7 @@
     <section class="hero">
       <div class="hero-text">
         <div class="hero-copy">
+          <a class="winter-link" href="winter/"><b>1/11 개강</b>겨울특강 영상·커리큘럼<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
           <h1>내 아이가<br>만드는 첫 앱</h1>
           <p class="lead"><b>김해 율하동 코딩학원.</b> <span class="nb">엔트리·스크래치부터</span> <span class="nb">파이썬·AI까지,</span><br class="br-d"> 앱과 탐구 결과물을 아이가 끝까지 완성해요.<br class="br-d"> <span class="nb">컴퓨터·코딩</span> 교육 20년이 넘은 원장과<br class="br-d"> KAIST 전자공학 <span class="nb">학·석사</span> 강사가 가르칩니다.</p>
         </div>
@@ -771,6 +776,7 @@
           <div class="w-copy">
             <h2 class="h2">겨울방학 특강,<br>1월 11일 개강</h2>
             <p>방학 동안 아이가 직접 정한 주제로 결과물 하나를 끝까지 만들어요. AI에게 말로 정확히 설명해서 만들고, 고장 나면 어디가 문제인지 스스로 찾아 고치는 연습을 합니다.</p>
+            <a href="winter/" class="link">30초 수업 영상과 커리큘럼 보기<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
           </div>
           <dl class="facts">
             <div><dt>개강</dt><dd>2027년 1월 11일(월)</dd></div>
@@ -817,7 +823,7 @@
         </div>
         <div class="s-act">
           <div class="act-row">
-            <button type="button" class="btn open-booking" data-program="겨울방학 맞춤 그룹">무료 상담 신청<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+            <button type="button" class="btn open-booking" id="winter-consult" data-program="겨울방학 맞춤 그룹">무료 상담 신청<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
             <a href="tel:050714155007" class="tel">
               <span class="tel-num"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>0507-1415-5007</span>
               <span class="tel-hours">평일 13:00~20:00<span class="hide-m"> · 주말 휴무</span></span>
@@ -1255,6 +1261,16 @@
     });
     $('booking-close').addEventListener('click', closeBooking);
     modal.addEventListener('close', () => document.body.classList.remove('is-locked'));
+    // 특강 페이지에서 신청한 경우에만 기존 상담 창을 연다. 주소로 입력값을 받지 않는다.
+    function openWinterConsult() {
+      if (location.hash === '#winter-consult' && !modal.open) {
+        const trigger = $('winter-consult');
+        trigger.focus({ preventScroll: true });
+        openBooking(trigger.dataset.program);
+      }
+    }
+    window.addEventListener('hashchange', openWinterConsult);
+    openWinterConsult();
     // 창 바깥(어두운 곳)을 눌렀을 때만 닫는다. 창 안에서 글자를 끌다가 밖에서 놓은 경우는 닫지 않는다.
     let pressedOutside = false;
     modal.addEventListener('pointerdown', e => { pressedOutside = e.target === modal; });
