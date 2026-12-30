@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f9f8f0">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="referrer" content="no-referrer">
+  <title>율하천 아기 오리 찾기 | SW미래영재컴퓨터학원</title>
+  <meta name="description" content="율하천을 상상해 그린 강사 작품이에요. 손가락으로 물길을 그리고, 간격을 바꿔 숨어 있는 아기 오리를 찾아보세요.">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="ko_KR">
+  <meta property="og:site_name" content="SW미래영재컴퓨터학원">
+  <meta property="og:title" content="율하천 아기 오리 찾기">
+  <meta property="og:description" content="분명 세 마리를 그렸는데 왜 한 마리만 보일까요? 간격을 바꿔서 찾아보세요.">
+  <meta property="og:url" content="https://www.swmirae.ai.kr/yulha/">
+  <meta property="og:image" content="https://www.swmirae.ai.kr/yulha/share.jpg">
+  <meta property="og:image:alt" content="눈 내리는 율하천을 상상한 그림 위로 노란 아기 오리가 엄마 오리를 따라 헤엄치는 모습">
+  <link rel="icon" href="./duck.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header class="wrap">
+    <a class="school" href="/"><img src="./duck.svg" width="35" height="35" alt="">SW미래영재컴퓨터학원</a>
+    <span class="by">이동욱 강사 시연</span>
+  </header>
+  <main class="wrap">
+    <article>
+      <div class="intro">
+        <p class="kicker"><span aria-hidden="true">●</span> 코딩으로 그린 김해 율하천</p>
+        <h1>아기 오리는 세 마리인데<br>왜 <mark>한 마리</mark>만 보일까?</h1>
+      </div>
+      <div class="scene">
+        <div class="stage">
+          <canvas id="stream" width="1000" height="1000" tabindex="0" role="img" aria-label="율하천에서 엄마 오리를 따라 헤엄치는 아기 오리 세 마리" aria-describedby="directions status">아기 오리 세 마리가 같은 위치에서 헤엄치고 있어요.</canvas>
+          <div class="tools">
+            <button type="button" id="play">잠깐 멈춤</button>
+            <button type="button" id="reset"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></svg>처음으로</button>
+          </div>
+        </div>
+        <p class="hint" id="directions"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 3 16 8-7 2-2 7zM14 14l6 6"/></svg>물 위를 눌러 움직여 봐요. <span class="keys">방향키도 돼요.</span></p>
+      </div>
+      <div class="experiment">
+        <section class="settings">
+          <div class="row">
+            <h2 id="selector">아기 오리 사이 간격</h2>
+            <button type="button" id="guide" role="switch" aria-checked="false">물길 표시<span class="switch" aria-hidden="true"></span></button>
+          </div>
+          <div class="choices" role="group" aria-labelledby="selector">
+            <button type="button" data-gap="0" aria-pressed="true">0칸</button>
+            <button type="button" data-gap="1" aria-pressed="false">1칸</button>
+            <button type="button" data-gap="2" aria-pressed="false">2칸</button>
+          </div>
+          <p id="status" role="status">1칸을 눌러 보세요. 몇 마리가 보이나요?</p>
+          <div class="readout">
+            <div class="numbers">
+              <span>첫째</span><span>둘째</span><span>셋째</span>
+              <b>0칸</b><b>0칸</b><b>0칸</b>
+            </div>
+            <p>첫째가 있는 곳부터 물길을 따라 뒤로 잰 거리예요.</p>
+          </div>
+          <details>
+            <summary>오리 세 마리의 위치를 정하는 코드</summary>
+            <pre><code>const gap = <strong id="value">0</strong>
+const steps = [0, gap, 2 * gap]</code></pre>
+            <p><code>gap</code>은 오리 사이의 간격이에요. 첫째는 기준점인 0칸, 둘째는 간격 한 번, 셋째는 간격 두 번만큼 뒤에서 따라와요.</p>
+          </details>
+        </section>
+      </div>
+    </article>
+    <section class="family">
+      <div>
+        <h2>아이와 함께 한 번 더</h2>
+        <p>“넷째 오리가 생기면 몇 칸 뒤에서 따라올까?”</p>
+        <p>간격이 1칸일 때와 2칸일 때를 따로 생각해 보세요.</p>
+      </div>
+      <details>
+        <summary>정답 확인하기</summary>
+        <p>첫째부터 0, 1, 2, <b>3칸</b>이에요. 간격이 2칸이면 0, 2, 4, <b>6칸</b>이 돼요. 넷째는 첫째보다 간격 세 번만큼 뒤에서 따라와요.</p>
+      </details>
+    </section>
+    <div class="outreach">
+      <button type="button" id="share">이 문제 함께 풀기 <span aria-hidden="true">↗</span></button>
+      <a href="https://www.instagram.com/swmirae/" rel="noreferrer">학원 인스타그램 @swmirae ↗</a>
+    </div>
+    <p role="status" id="shared"></p>
+    <section class="more">
+      <div>
+        <h2>우리 아이는 뭘 만들고 싶을까요?</h2>
+        <p>오리 가족은 율하천을 상상해 그린 강사 작품이에요.<br>수업에서는 아이가 직접 주제를 고르고 움직임을 설계하고 고쳐 봐요.</p>
+        <div class="links">
+          <a href="/winter/">수업 과정 보기 ↗</a><a href="/gallery/">작품 전시관 ↗</a>
+        </div>
+      </div>
+      <a class="consult" href="/#winter-consult">겨울특강 무료 상담 신청 <span aria-hidden="true">→</span></a>
+    </section>
+  </main>
+  <footer class="wrap">
+    <p>SW미래영재컴퓨터학원 · 김해시 율하1로 102 경보코아 203호</p>
+    <p>김해교육지원청 등록 제3777호 · 교습과정 컴퓨터 · <a href="/#tuition">등록 교습비 보기</a></p>
+    <details class="fees">
+      <summary>등록 교습비표 펼쳐 보기</summary>
+      <table>
+        <thead><tr><th scope="col">교습과목</th><th scope="col">월 교습비</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">초급 컴퓨터A</th><td>120,000원</td></tr>
+          <tr><th scope="row">초급 컴퓨터B</th><td>140,000원</td></tr>
+          <tr><th scope="row">중급 컴퓨터A</th><td>160,000원</td></tr>
+          <tr><th scope="row">중급 컴퓨터B</th><td>180,000원</td></tr>
+          <tr><th scope="row">중급 컴퓨터C</th><td>200,000원</td></tr>
+          <tr><th scope="row">고급 컴퓨터A</th><td>220,000원</td></tr>
+          <tr><th scope="row">고급 컴퓨터B</th><td>240,000원</td></tr>
+          <tr><th scope="row">고급 컴퓨터C</th><td>260,000원</td></tr>
+          <tr><th scope="row">고급 컴퓨터D</th><td>280,000원</td></tr>
+          <tr><th scope="row">고급 컴퓨터E</th><td>300,000원</td></tr>
+        </tbody>
+      </table>
+    </details>
+  </footer>
+  <noscript>오리 가족을 움직이려면 브라우저에서 자바스크립트를 켜 주세요.</noscript>
+  <script type="module" src="./play.js"></script>
+</body>
+</html>
